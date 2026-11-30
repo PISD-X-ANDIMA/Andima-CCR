@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/server/admin";
+import { prisma } from "@/lib/prisma";
 
 export type CcrRole = "STAFF" | "MANAGEMENT";
 
@@ -25,10 +26,42 @@ function role(value: unknown): CcrRole | null {
 }
 
 export async function getCcrProfile(
-  client: SupabaseClient,
+  client: SupabaseClient | any,
   userId: string,
   options: { includeOrgDetails?: boolean } = {},
 ): Promise<CcrProfile | null> {
+  try {
+    const reg = await prisma.b2Register.findFirst({
+      where: {
+        OR: [{ authUserId: userId }, { id: userId }],
+      },
+      include: {
+        position: true,
+        department: true,
+      },
+    });
+    if (reg) {
+      return {
+        auth_user_id: reg.authUserId || reg.id || userId,
+        employee_id: reg.employeeId,
+        full_name: reg.fullName,
+        email: reg.email,
+        phone: reg.phone,
+        position_id: reg.positionId,
+        department_id: reg.departmentId,
+        position_title: reg.position?.title ?? null,
+        department_name: reg.department?.name ?? null,
+        registration_status: reg.registrationStatus,
+        resolved_role: role(reg.resolvedRole),
+        is_active: Boolean(reg.isActive),
+      };
+    }
+  } catch {
+    // fallback to client
+  }
+
+  if (!client || typeof client.from !== "function") return null;
+
   const { data: registration, error } = await client
     .from("b2_register")
     .select("auth_user_id, id, employee_id, full_name, email, phone, position_id, departement_id, registration_status, resolved_role, is_active")
