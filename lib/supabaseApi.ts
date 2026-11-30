@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/server/admin";
+import { prisma } from "@/lib/prisma";
 import { CustomerAnalyticsItem, CustomerCodeDetail, CustomerCodeOutstandingRow, CustomerCodeSalesRow, CustomerTransactionItem, InvoiceDetail, KpiSummary } from '@/types/customer';
 import { INITIAL_KPI_SUMMARY } from './customerData';
 
@@ -70,6 +71,31 @@ function normalizeCustomerAnalyticsKpi(value: unknown): KpiSummary {
 /** Fetch company-level customer analytics from the validated C1 RPC. */
 export async function fetchCustomerAnalyticsFromSupabase(options: CustomerAnalyticsQuery = {}) {
   try {
+    try {
+      const rawRes = await prisma.$queryRawUnsafe<any[]>(
+        "SELECT public.c1_get_customer_analytics($1, $2, $3, $4, $5, $6::integer, $7::integer) as data",
+        options.branch ?? null,
+        options.search ?? "",
+        options.paymentCycle ?? "",
+        options.sortBy ?? "sales_profit",
+        options.sortOrder ?? "desc",
+        options.page ?? 1,
+        options.limit ?? 5
+      );
+      const data = rawRes?.[0]?.data;
+      if (data && typeof data === "object" && Array.isArray((data as { customers?: unknown }).customers)) {
+        const result = data as { customers: CustomerAnalyticsItem[]; kpi?: unknown; total_items?: number };
+        return {
+          customers: result.customers,
+          kpi: normalizeCustomerAnalyticsKpi(result.kpi),
+          totalItems: Number(result.total_items) || 0,
+          fromDb: true,
+        };
+      }
+    } catch {
+      // fallback to supabase rpc
+    }
+
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.rpc('c1_get_customer_analytics', {
       p_branch: options.branch ?? null,

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
 import { createAdminClient } from "@/lib/server/admin";
 import { canUseCcr, getCcrProfile } from "@/lib/server/authorization";
+import { getSignedStorageUrl } from "@/lib/server/neonStorage";
+import { prisma } from "@/lib/prisma";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
   const total = Math.round(performance.now() - startedAt);
@@ -60,12 +62,24 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       customer_code: row.company_code ?? "",
       customer_name: row.company_name,
     }));
-  const signed = document.validation_status === "rejected"
-    ? { data: null, error: null }
-    : await admin.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
+
+  let signedUrl: string | null = null;
+  if (document.validation_status !== "rejected") {
+    try {
+      signedUrl = await getSignedStorageUrl(document.storage_path, 300, document.storage_bucket || "c1-document-uploads");
+    } catch {
+      // fallback to Supabase
+      try {
+        const signed = await admin.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
+        signedUrl = signed.data?.signedUrl ?? null;
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   const databaseDuration = performance.now() - databaseStarted;
   if (errorsResult.error || rowsResult.error || customerError) return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load document preview data." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
-  if (signed.error) return timed(NextResponse.json({ error: { code: "STORAGE_ERROR", message: "Unable to create document preview URL." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
 
-  return timed(NextResponse.json({ data: { document, errors: errorsResult.data ?? [], rows: rowsResult.data ?? [], customers: customersData, signedUrl: signed.data?.signedUrl ?? null } }), startedAt, { auth: authDuration, db: databaseDuration });
+  return timed(NextResponse.json({ data: { document, errors: errorsResult.data ?? [], rows: rowsResult.data ?? [], customers: customersData, signedUrl } }), startedAt, { auth: authDuration, db: databaseDuration });
 }

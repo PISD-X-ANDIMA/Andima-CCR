@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiError, checkOrigin, requireSession } from "@/lib/server/http";
 import { getCcrProfile, canUseCcr } from "@/lib/server/authorization";
 import { createAdminClient } from "@/lib/server/admin";
+import { uploadStorageFile, getSignedStorageUrl } from "@/lib/server/neonStorage";
 import {
   recordFollowUpProgressInSupabase,
   updateFollowUpProgressInSupabase,
@@ -51,28 +52,38 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
         if (file.size > 5 * 1024 * 1024) {
           return apiError("Lampiran bukti maksimal 5MB.", 422, "FILE_TOO_LARGE");
         }
-        const admin = createAdminClient();
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const storagePath = `evidence/${cleanInvoiceId}/${crypto.randomUUID()}-${safeName}`;
         const buffer = Buffer.from(await file.arrayBuffer());
 
-        const { error: uploadError } = await admin.storage
-          .from("c1-document-uploads")
-          .upload(storagePath, buffer, {
-            contentType: file.type || "application/octet-stream",
-            upsert: false,
-          });
+        try {
+          await uploadStorageFile(storagePath, buffer, file.type || "application/octet-stream", "c1-document-uploads");
+          attachmentUrl = await getSignedStorageUrl(storagePath, 60 * 60 * 24 * 30, "c1-document-uploads");
+        } catch (storageErr) {
+          // Fallback to Supabase Storage if configured
+          try {
+            const admin = createAdminClient();
+            const { error: uploadError } = await admin.storage
+              .from("c1-document-uploads")
+              .upload(storagePath, buffer, {
+                contentType: file.type || "application/octet-stream",
+                upsert: false,
+              });
 
-        if (uploadError) {
-          console.error("Failed to upload evidence file", uploadError);
-          return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
+            if (uploadError) {
+              console.error("Failed to upload evidence file", uploadError);
+              return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
+            }
+
+            const { data: signedData } = await admin.storage
+              .from("c1-document-uploads")
+              .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
+
+            attachmentUrl = signedData?.signedUrl ?? storagePath;
+          } catch {
+            return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
+          }
         }
-
-        const { data: signedData } = await admin.storage
-          .from("c1-document-uploads")
-          .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
-
-        attachmentUrl = signedData?.signedUrl ?? storagePath;
       }
     } else {
       const body = (await req.json()) as {
@@ -162,28 +173,38 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
         if (file.size > 5 * 1024 * 1024) {
           return apiError("Lampiran bukti maksimal 5MB.", 422, "FILE_TOO_LARGE");
         }
-        const admin = createAdminClient();
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const storagePath = `evidence/${cleanInvoiceId}/${crypto.randomUUID()}-${safeName}`;
         const buffer = Buffer.from(await file.arrayBuffer());
 
-        const { error: uploadError } = await admin.storage
-          .from("c1-document-uploads")
-          .upload(storagePath, buffer, {
-            contentType: file.type || "application/octet-stream",
-            upsert: false,
-          });
+        try {
+          await uploadStorageFile(storagePath, buffer, file.type || "application/octet-stream", "c1-document-uploads");
+          attachmentUrl = await getSignedStorageUrl(storagePath, 60 * 60 * 24 * 30, "c1-document-uploads");
+        } catch (storageErr) {
+          // Fallback to Supabase Storage if configured
+          try {
+            const admin = createAdminClient();
+            const { error: uploadError } = await admin.storage
+              .from("c1-document-uploads")
+              .upload(storagePath, buffer, {
+                contentType: file.type || "application/octet-stream",
+                upsert: false,
+              });
 
-        if (uploadError) {
-          console.error("Failed to upload evidence file", uploadError);
-          return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
+            if (uploadError) {
+              console.error("Failed to upload evidence file", uploadError);
+              return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
+            }
+
+            const { data: signedData } = await admin.storage
+              .from("c1-document-uploads")
+              .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
+
+            attachmentUrl = signedData?.signedUrl ?? storagePath;
+          } catch {
+            return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
+          }
         }
-
-        const { data: signedData } = await admin.storage
-          .from("c1-document-uploads")
-          .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
-
-        attachmentUrl = signedData?.signedUrl ?? storagePath;
       }
     } else {
       const body = (await req.json()) as {

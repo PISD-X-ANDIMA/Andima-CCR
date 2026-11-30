@@ -2,6 +2,7 @@ import "server-only";
 
 import { type SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/server/admin";
+import { prisma } from "@/lib/prisma";
 import type { OverdueInvoiceItem, OverdueKpiSummary, RiskStatus } from "@/types/overdue";
 
 export const getSupabaseClient = createAdminClient;
@@ -231,8 +232,27 @@ async function readValidatedOutstanding(client: SupabaseClient) {
 }
 
 export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), client?: SupabaseClient) {
-  const supabase = client ?? getSupabaseClient();
   const evaluationDate = dateOnly(currentDate);
+
+  try {
+    const rawResult = await prisma.$queryRawUnsafe<any[]>(
+      "SELECT public.c1_refresh_overdue_alerts($1::date) as result",
+      evaluationDate
+    );
+    const result = rawResult?.[0]?.result as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
+    if (result) {
+      return {
+        evaluated: Number(result?.evaluated ?? 0),
+        overdue: Number(result?.overdue ?? 0),
+        deleted: Number(result?.deleted ?? 0),
+        evaluationDate: result?.evaluationDate ?? evaluationDate,
+      };
+    }
+  } catch (prismaErr) {
+    // fallback to supabase client
+  }
+
+  const supabase = client ?? getSupabaseClient();
   const { data, error } = await supabase.rpc("c1_refresh_overdue_alerts", { p_evaluation_date: evaluationDate });
   if (error) throw error;
   const result = data as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;

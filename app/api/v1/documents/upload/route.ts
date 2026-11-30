@@ -1,4 +1,4 @@
-import { checkOrigin } from "@/lib/server/http";
+import { checkOrigin, requireSession } from "@/lib/server/http";
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -8,6 +8,9 @@ import { describeSupabaseError, evaluateOverdueAlertsInSupabase } from "@/lib/su
 import { getCcrProfile, canUpload } from "@/lib/server/authorization";
 import { normalize, validateRows } from "@/lib/documentUploadValidation";
 import { parseDocumentRows, parseFailureMessage } from "@/lib/server/documentUploadParser";
+import { uploadStorageFile, deleteStorageFile } from "@/lib/server/neonStorage";
+
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
@@ -35,34 +38,50 @@ function withTiming(response: NextResponse, startedAt: number, phases: Record<st
   return response;
 }
 
-async function getCustomerMap(supabase: ReturnType<typeof createClient>) {
-  const { data, error } = await supabase
-    .from("a1_customers")
-    .select("id, company_name, company_code")
-    .is("deleted_at", null);
-  if (error) throw error;
-  const map = new Map<string, string>();
-  for (const row of data ?? []) {
-    if (row.company_name) map.set(normalize(row.company_name), row.id);
-    if (row.company_code) map.set(normalize(row.company_code), row.id);
+async function getCustomerMap(client?: any) {
+  try {
+    const customers = await prisma.a1Customer.findMany({
+      where: { deletedAt: null },
+      select: { id: true, companyName: true, companyCode: true },
+    });
+    const map = new Map<string, string>();
+    for (const row of customers) {
+      if (row.companyName) map.set(normalize(row.companyName), row.id);
+      if (row.companyCode) map.set(normalize(row.companyCode), row.id);
+    }
+    return map;
+  } catch {
+    if (client?.from) {
+      const { data, error } = await client
+        .from("a1_customers")
+        .select("id, company_name, company_code")
+        .is("deleted_at", null);
+      if (error) throw error;
+      const map = new Map<string, string>();
+      for (const row of data ?? []) {
+        if (row.company_name) map.set(normalize(row.company_name), row.id);
+        if (row.company_code) map.set(normalize(row.company_code), row.id);
+      }
+      return map;
+    }
+    return new Map<string, string>();
   }
-  return map;
 }
 
 export async function POST(request: NextRequest) {
   const originError = checkOrigin(request); if (originError) return originError;
   const startedAt = performance.now();
   const phaseStarted = performance.now();
-  const supabase = createClient(await cookies());
-  const { data: userData } = await supabase.auth.getUser();
+  const session = await requireSession();
   const authDuration = performance.now() - phaseStarted;
-  if (!userData.user) return withTiming(jsonError("Authentication is required.", 401, "UNAUTHENTICATED"), startedAt, { auth: authDuration });
-  const profile = await getCcrProfile(supabase, userData.user.id);
+  if (session.error || !session.user) return withTiming(jsonError("Authentication is required.", 401, "UNAUTHENTICATED"), startedAt, { auth: authDuration });
+  const profile = await getCcrProfile(session.client, session.user.id);
   if (!canUpload(profile)) return withTiming(jsonError("Only CCR staff users can upload documents.", 403, "FORBIDDEN"), startedAt, { auth: authDuration });
   // Authorization uses the request session above. Persistence uses the
   // server-only client so C1 writes are not blocked by unrelated legacy RLS
   // policies from other modules.
   const persistenceClient = createAdminClient();
+  const userId = session.user.id;
 
   const form = await request.formData();
   const file = form.get("file");
@@ -78,7 +97,7 @@ export async function POST(request: NextRequest) {
   const parseStarted = performance.now();
   try {
     rows = await parseDocumentRows(file, documentType);
-    try { customerMap = await getCustomerMap(supabase); }
+    try { customerMap = await getCustomerMap(session.client); }
     catch (error) { console.warn("[document-upload] A1 customer lookup unavailable; proceeding with C1 resolution", error); }
     result = validateRows(rows, documentType, customerMap);
   } catch (error) {
@@ -86,7 +105,7 @@ export async function POST(request: NextRequest) {
     const parseError: ValidationError = { field: "file", code: parseCode, message: parseFailureMessage(parseCode) };
     const bytes = Buffer.from(await file.arrayBuffer());
     const checksum = createHash("sha256").update(bytes).digest("hex");
-    const storagePath = `${userData.user.id}/${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const storagePath = `${userId}/${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
     const { data: rejectedDoc } = await persistenceClient
       .from("c1_document_uploads")
       .insert({
@@ -96,7 +115,7 @@ export async function POST(request: NextRequest) {
         mime_type: file.type || "application/octet-stream",
         file_size_bytes: file.size,
         checksum,
-        uploader_user_id: userData.user.id,
+        uploader_user_id: userId,
         validation_status: "rejected",
         processing_started_at: new Date().toISOString(),
         processed_at: new Date().toISOString(),
@@ -133,8 +152,8 @@ export async function POST(request: NextRequest) {
 
   const bytes = Buffer.from(await file.arrayBuffer());
   const checksum = createHash("sha256").update(bytes).digest("hex");
-  const storagePath = `${userData.user.id}/${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-  const { data: document, error: documentError } = await persistenceClient.from("c1_document_uploads").insert({ file_name: file.name, document_type: documentType, storage_path: storagePath, mime_type: file.type || "application/octet-stream", file_size_bytes: file.size, checksum, uploader_user_id: userData.user.id, validation_status: "processing", processing_started_at: new Date().toISOString() }).select("id").single();
+  const storagePath = `${userId}/${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+  const { data: document, error: documentError } = await persistenceClient.from("c1_document_uploads").insert({ file_name: file.name, document_type: documentType, storage_path: storagePath, mime_type: file.type || "application/octet-stream", file_size_bytes: file.size, checksum, uploader_user_id: userId, validation_status: "processing", processing_started_at: new Date().toISOString() }).select("id").single();
   if (documentError || !document) return withTiming(jsonError("Unable to create upload record.", 500, "DOCUMENT_CREATE_FAILED"), startedAt, { auth: authDuration, parse: performance.now() - parseStarted });
 
   const validationErrors = [...result.errors];
@@ -150,8 +169,17 @@ export async function POST(request: NextRequest) {
     return withTiming(jsonError("Validasi dokumen gagal.", 422, "VALIDATION_FAILED", validationErrors, { documentId: document.id }), startedAt, { auth: authDuration, parse: performance.now() - parseStarted, validation: 0 });
   }
 
-  const upload = await persistenceClient.storage.from("c1-document-uploads").upload(storagePath, bytes, { contentType: file.type || "application/octet-stream", upsert: false });
-  if (upload.error) {
+  let uploadSuccess = false;
+  try {
+    await uploadStorageFile(storagePath, bytes, file.type || "application/octet-stream", "c1-document-uploads");
+    uploadSuccess = true;
+  } catch (storageErr) {
+    if (persistenceClient?.storage?.from) {
+      const upload = await persistenceClient.storage.from("c1-document-uploads").upload(storagePath, bytes, { contentType: file.type || "application/octet-stream", upsert: false });
+      if (!upload.error) uploadSuccess = true;
+    }
+  }
+  if (!uploadSuccess) {
     await persistenceClient.from("c1_document_uploads").update({ validation_status: "rejected", processed_at: new Date().toISOString(), error_summary: "Storage upload failed." }).eq("id", document.id);
     return withTiming(jsonError("Unable to store uploaded file.", 500, "STORAGE_FAILED"), startedAt, { auth: authDuration, parse: performance.now() - parseStarted, storage: 0 });
   }
@@ -242,7 +270,7 @@ export async function POST(request: NextRequest) {
         invalid_row_count: 0,
       })
       .eq("id", document.id)
-      .eq("uploader_user_id", userData.user.id)
+      .eq("uploader_user_id", userId)
       .eq("validation_status", "processing")
       .select("id")
       .maybeSingle();
@@ -266,7 +294,13 @@ export async function POST(request: NextRequest) {
     }
     return withTiming(NextResponse.json({ data: { documentId: document.id, documentType, validationStatus: "validated", rowCount: result.rows.length, validRowCount: result.rows.length, invalidRowCount: 0, errors: [], warnings: uploadWarnings, unmatchedCustomerCount: 0 } }, { status: 201 }), startedAt, { auth: authDuration, parse: performance.now() - parseStarted, persistence: 0 });
   } catch (error) {
-    await persistenceClient.storage.from("c1-document-uploads").remove([storagePath]);
+    try {
+      await deleteStorageFile(storagePath, "c1-document-uploads");
+    } catch {
+      if (persistenceClient?.storage?.from) {
+        await persistenceClient.storage.from("c1-document-uploads").remove([storagePath]);
+      }
+    }
     await persistenceClient.from("c1_company_sales_staging_rows").delete().eq("document_id", document.id);
     await persistenceClient.from("c1_outstanding_staging_rows").delete().eq("document_id", document.id);
     await persistenceClient.rpc("c1_cleanup_unreferenced_upload_customers", { p_document_id: document.id });
