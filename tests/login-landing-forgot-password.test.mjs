@@ -16,11 +16,18 @@ test("Forgot password page exists with cargo glassmorphic layout", () => {
   assert.match(forgotContent, /href="\/login"/);
 });
 
-test("Landing page exists and links to CCR module", () => {
+test("Landing page implements exact HRMS 6 modules and connects Finance to CCR", () => {
   assert.ok(fs.existsSync("components/landing/LandingPage.tsx"), "components/landing/LandingPage.tsx must exist");
   const landingContent = fs.readFileSync("components/landing/LandingPage.tsx", "utf8");
-  assert.match(landingContent, /Customer Credit Risk/i);
+  assert.match(landingContent, /id:\s*"mid"/);
+  assert.match(landingContent, /id:\s*"commercial"/);
+  assert.match(landingContent, /id:\s*"customer_success"/);
+  assert.match(landingContent, /id:\s*"hr"/);
+  assert.match(landingContent, /id:\s*"it"/);
+  assert.match(landingContent, /id:\s*"finance"/);
+  assert.match(landingContent, /Finance, Accounting & Tax/);
   assert.match(landingContent, /\/sales-overview/);
+  assert.doesNotMatch(landingContent, /id:\s*"ccr"/);
   assert.match(landingContent, /LandingLogoutButton/);
 });
 
