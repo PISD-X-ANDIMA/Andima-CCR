@@ -101,7 +101,7 @@ export default function LoginPage() {
       setLoginAttempts(0);
       setSuccessMessage('Login successful. Redirecting to dashboard...');
       window.setTimeout(() => {
-        router.replace(body?.data?.redirect_to || '/sales-overview');
+        router.replace(body?.data?.redirect_to || '/');
         router.refresh();
       }, 700);
     } catch {
@@ -181,9 +181,17 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F172A] mb-2 font-heading">
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-xs font-bold text-[#0F172A] font-heading">
+                    Password
+                  </label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-semibold text-[#3B6FF5] hover:underline"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}

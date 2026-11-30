@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+test("Login page contains Forgot Password link and redirects to /", () => {
+  const loginContent = fs.readFileSync("app/login/page.tsx", "utf8");
+  assert.match(loginContent, /href="\/forgot-password"/);
+  assert.match(loginContent, /Forgot Password\?/i);
+  assert.match(loginContent, /router\.replace\([^)]*'\/'/);
+});
+
+test("Forgot password page exists with cargo glassmorphic layout", () => {
+  assert.ok(fs.existsSync("app/forgot-password/page.tsx"), "app/forgot-password/page.tsx must exist");
+  const forgotContent = fs.readFileSync("app/forgot-password/page.tsx", "utf8");
+  assert.match(forgotContent, /Reset Password/i);
+  assert.match(forgotContent, /href="\/login"/);
+});
+
+test("Landing page exists and links to CCR module", () => {
+  assert.ok(fs.existsSync("components/landing/LandingPage.tsx"), "components/landing/LandingPage.tsx must exist");
+  const landingContent = fs.readFileSync("components/landing/LandingPage.tsx", "utf8");
+  assert.match(landingContent, /Customer Credit Risk/i);
+  assert.match(landingContent, /\/sales-overview/);
+  assert.match(landingContent, /LandingLogoutButton/);
+});
+
+test("Root page renders LandingPage when authenticated", () => {
+  const rootContent = fs.readFileSync("app/page.tsx", "utf8");
+  assert.match(rootContent, /LandingPage/);
+  assert.match(rootContent, /redirect\("\/login"\)/);
+});
