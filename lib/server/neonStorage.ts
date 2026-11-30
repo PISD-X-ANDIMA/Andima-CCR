@@ -54,10 +54,10 @@ export async function listStorageFiles(
   bucket: string = "c1-document-uploads"
 ): Promise<string[]> {
   const client = getStorageClient(bucket);
-  const items = await client.list({ prefix });
-  return items.map((item) => {
+  const result: any = await client.list({ prefix });
+  const items: any[] = Array.isArray(result) ? result : result?.files || result?.items || [];
+  return items.map((item: any) => {
     if (typeof item === "string") return item;
-    const obj = item as { path?: string; key?: string; name?: string };
-    return obj.path || obj.key || obj.name || "";
+    return item?.path || item?.key || item?.name || "";
   }).filter(Boolean);
 }

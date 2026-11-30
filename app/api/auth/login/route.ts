@@ -95,8 +95,8 @@ export async function POST(request: NextRequest) {
       profileError ||
       !profile ||
       profile.is_active === false ||
-      !["APPROVED", "PROVISIONED"].includes(String(profile.registrationStatus)) ||
-      !["STAFF", "MANAGEMENT"].includes(String(profile.resolvedRole ?? profile.resolved_role))
+      !["APPROVED", "PROVISIONED"].includes(String((profile as any).registrationStatus ?? (profile as any).registration_status)) ||
+      !["STAFF", "MANAGEMENT"].includes(String((profile as any).resolvedRole ?? (profile as any).resolved_role))
     ) {
       await client.auth.signOut();
       return apiError("Akun belum diprovision untuk akses CCR.", 403, "CCR_ACCESS_DENIED");

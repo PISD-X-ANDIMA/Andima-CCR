@@ -83,20 +83,11 @@ export async function GET(request: NextRequest) {
   const rpcStarted = performance.now();
   let rpcData: unknown;
   let rpcError: { message?: string } | null = null;
-  try {
-    const rawRes = await prisma.$queryRawUnsafe<any[]>(
-      "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
-      startDate,
-      endDateExclusive
-    );
-    if (rawRes?.[0]?.data) {
-      rpcData = rawRes[0].data;
-    } else {
-      throw new Error("No data returned from Prisma query");
-    }
-  } catch {
+  const adminClient = createAdminClient();
+
+  if (typeof adminClient?.rpc === "function") {
     try {
-      const result = await createAdminClient().rpc("c1_get_sales_overview_analytics", {
+      const result = await adminClient.rpc("c1_get_sales_overview_analytics", {
         p_start_period: startDate,
         p_end_period_exclusive: endDateExclusive,
       });
@@ -104,6 +95,22 @@ export async function GET(request: NextRequest) {
       rpcError = result.error;
     } catch (error) {
       console.error("Sales Overview analytics RPC failed", error instanceof Error ? error.message : error);
+      rpcError = { message: error instanceof Error ? error.message : "Analytics database unavailable" };
+    }
+  } else {
+    try {
+      const rawRes = await prisma.$queryRawUnsafe<any[]>(
+        "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
+        startDate,
+        endDateExclusive
+      );
+      if (rawRes?.[0]?.data) {
+        rpcData = rawRes[0].data;
+      } else {
+        throw new Error("No data returned from Prisma query");
+      }
+    } catch (error) {
+      console.error("Sales Overview analytics Prisma query failed", error instanceof Error ? error.message : error);
       rpcError = { message: error instanceof Error ? error.message : "Analytics database unavailable" };
     }
   }

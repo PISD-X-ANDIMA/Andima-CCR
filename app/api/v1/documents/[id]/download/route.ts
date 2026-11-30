@@ -16,6 +16,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!canUseCcr(profile)) return response(403, "FORBIDDEN", "CCR access is required.");
 
   const { id } = await context.params;
+  const admin = createAdminClient();
   let document: { storage_bucket: string; storage_path: string; validation_status: string; error_summary: string | null } | null = null;
 
   try {
@@ -39,7 +40,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   } catch {
     // fallback to admin client
     try {
-      const admin = createAdminClient();
       const { data, error } = await admin.from("c1_document_uploads")
         .select("storage_bucket, storage_path, validation_status, error_summary")
         .eq("id", id)
@@ -56,27 +56,28 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     return response(409, "ORIGINAL_FILE_UNAVAILABLE", `The original file was not saved because this document was rejected.${reason}`);
   }
 
-  let signedUrl: string | null = null;
-  try {
-    signedUrl = await getSignedStorageUrl(document.storage_path, 300, document.storage_bucket || "c1-document-uploads");
-  } catch (neonErr) {
-    // Fallback to Supabase Storage if configured
-    try {
-      const admin = createAdminClient();
-      const { data, error: storageError } = await admin.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
-      if (!storageError && data?.signedUrl) {
-        signedUrl = data.signedUrl;
-      }
-    } catch {
-      // ignore
+  if (admin?.storage?.from) {
+    const { data, error: storageError } = await admin.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
+    if (storageError || !data?.signedUrl) {
+      const storageMessage = String(storageError?.message ?? "").toLowerCase();
+      const missingObject = (storageError as any)?.statusCode === "404" || storageMessage.includes("not found") || storageMessage.includes("nosuchkey");
+      if (missingObject) return response(404, "ORIGINAL_FILE_NOT_FOUND", "The original file is not available in storage.");
+      return response(500, "STORAGE_ERROR", "Unable to open the original document right now. Please try again later.");
     }
+    const redirect = NextResponse.redirect(data.signedUrl, 302);
+    redirect.headers.set("Cache-Control", "no-store, max-age=0");
+    return redirect;
   }
 
-  if (!signedUrl) {
+  try {
+    const signedUrl = await getSignedStorageUrl(document.storage_path, 300, document.storage_bucket || "c1-document-uploads");
+    const redirect = NextResponse.redirect(signedUrl, 302);
+    redirect.headers.set("Cache-Control", "no-store, max-age=0");
+    return redirect;
+  } catch (storageError: any) {
+    const storageMessage = String(storageError?.message ?? "").toLowerCase();
+    const missingObject = storageError?.statusCode === "404" || storageMessage.includes("not found") || storageMessage.includes("nosuchkey");
+    if (missingObject) return response(404, "ORIGINAL_FILE_NOT_FOUND", "The original file is not available in storage.");
     return response(500, "STORAGE_ERROR", "Unable to open the original document right now. Please try again later.");
   }
-
-  const redirect = NextResponse.redirect(signedUrl, 302);
-  redirect.headers.set("Cache-Control", "no-store, max-age=0");
-  return redirect;
 }

@@ -35,12 +35,20 @@ export async function getCcrProfile(
       where: {
         OR: [{ authUserId: userId }, { id: userId }],
       },
-      include: {
-        position: true,
-        department: true,
-      },
     });
     if (reg) {
+      let positionTitle: string | null = null;
+      let departmentName: string | null = null;
+      if (options.includeOrgDetails !== false) {
+        if (reg.positionId) {
+          const pos = await prisma.d3Position.findUnique({ where: { id: reg.positionId } }).catch(() => null);
+          positionTitle = pos?.title ?? null;
+        }
+        if (reg.departmentId) {
+          const dept = await prisma.d3Department.findUnique({ where: { id: reg.departmentId } }).catch(() => null);
+          departmentName = dept?.name ?? null;
+        }
+      }
       return {
         auth_user_id: reg.authUserId || reg.id || userId,
         employee_id: reg.employeeId,
@@ -49,8 +57,8 @@ export async function getCcrProfile(
         phone: reg.phone,
         position_id: reg.positionId,
         department_id: reg.departmentId,
-        position_title: reg.position?.title ?? null,
-        department_name: reg.department?.name ?? null,
+        position_title: positionTitle,
+        department_name: departmentName,
         registration_status: reg.registrationStatus,
         resolved_role: role(reg.resolvedRole),
         is_active: Boolean(reg.isActive),

@@ -8,8 +8,8 @@ export async function POST(request: NextRequest) {
   if (originError) return originError;
 
   const cookieStore = await cookies();
-  cookieStore.delete("auth_token");
-  cookieStore.delete("session_token");
+  cookieStore.delete?.("auth_token");
+  cookieStore.delete?.("session_token");
 
   try {
     const client = createClient(cookieStore);

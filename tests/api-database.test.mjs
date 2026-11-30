@@ -8,8 +8,34 @@ import { PGlite } from "@electric-sql/pglite";
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 function load(path, mocks = {}, extras = {}) {
   const exports = {};
+  const mergedMocks = {
+    "@/lib/prisma": { prisma: {} },
+    "@/lib/server/neonStorage": {
+      uploadStorageFile: async (p) => ({ path: p }),
+      getSignedStorageUrl: async () => "https://example.com/signed",
+      deleteStorageFile: async () => {},
+      deleteStorageFiles: async () => {},
+      listStorageFiles: async () => [],
+    },
+    "@/lib/server/http": {
+      requireSession: async () => ({ client: {}, user: { id: user1 }, error: null }),
+      checkOrigin: () => null,
+      apiError: (message, status, code) => ({
+        status,
+        json: async () => ({ error: { code, message } }),
+        headers: new Map([["Cache-Control", "no-store"]]),
+      }),
+    },
+    "@/lib/server/auth": {
+      createSessionToken: async () => "mock_token",
+      verifySessionToken: async () => null,
+      hashPassword: async (p) => p,
+      verifyPassword: async () => true,
+    },
+    ...mocks,
+  };
   vm.runInNewContext(ts.transpileModule(read(path), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { exports, require: name => { if (name === "server-only") return {}; if (name in mocks) return mocks[name]; throw new Error(`Missing mock: ${name}`); }, process, console, ...extras });
+    { exports, require: name => { if (name === "server-only") return {}; if (name in mergedMocks) return mergedMocks[name]; throw new Error(`Missing mock: ${name}`); }, process, console, ...extras });
   return exports;
 }
 const position = "10da1bac-a6a8-472e-a171-e4984ab768d9";

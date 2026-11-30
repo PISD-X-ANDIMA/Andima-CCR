@@ -140,3 +140,4 @@ logs/
 .npm/
 .pnpm-store/
 .gemini/
+.neon

@@ -72,16 +72,42 @@ export async function POST(request: NextRequest) {
   const originError = checkOrigin(request); if (originError) return originError;
   const startedAt = performance.now();
   const phaseStarted = performance.now();
-  const session = await requireSession();
+
+  let user: { id: string } | null = null;
+  let client: any = null;
+
+  try {
+    const session = await requireSession();
+    if (session.user) {
+      user = session.user;
+      client = session.client;
+    }
+  } catch {
+    // ignore
+  }
+
+  if (!user) {
+    try {
+      const supabase = createClient(await cookies());
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData?.user) {
+        user = userData.user;
+        client = supabase;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   const authDuration = performance.now() - phaseStarted;
-  if (session.error || !session.user) return withTiming(jsonError("Authentication is required.", 401, "UNAUTHENTICATED"), startedAt, { auth: authDuration });
-  const profile = await getCcrProfile(session.client, session.user.id);
+  if (!user) return withTiming(jsonError("Authentication is required.", 401, "UNAUTHENTICATED"), startedAt, { auth: authDuration });
+  const profile = await getCcrProfile(client, user.id);
   if (!canUpload(profile)) return withTiming(jsonError("Only CCR staff users can upload documents.", 403, "FORBIDDEN"), startedAt, { auth: authDuration });
   // Authorization uses the request session above. Persistence uses the
   // server-only client so C1 writes are not blocked by unrelated legacy RLS
   // policies from other modules.
   const persistenceClient = createAdminClient();
-  const userId = session.user.id;
+  const userId = user.id;
 
   const form = await request.formData();
   const file = form.get("file");
@@ -97,7 +123,7 @@ export async function POST(request: NextRequest) {
   const parseStarted = performance.now();
   try {
     rows = await parseDocumentRows(file, documentType);
-    try { customerMap = await getCustomerMap(session.client); }
+    try { customerMap = await getCustomerMap(client); }
     catch (error) { console.warn("[document-upload] A1 customer lookup unavailable; proceeding with C1 resolution", error); }
     result = validateRows(rows, documentType, customerMap);
   } catch (error) {
@@ -170,13 +196,16 @@ export async function POST(request: NextRequest) {
   }
 
   let uploadSuccess = false;
-  try {
-    await uploadStorageFile(storagePath, bytes, file.type || "application/octet-stream", "c1-document-uploads");
-    uploadSuccess = true;
-  } catch (storageErr) {
-    if (persistenceClient?.storage?.from) {
-      const upload = await persistenceClient.storage.from("c1-document-uploads").upload(storagePath, bytes, { contentType: file.type || "application/octet-stream", upsert: false });
-      if (!upload.error) uploadSuccess = true;
+  if (persistenceClient?.storage?.from) {
+    const upload = await persistenceClient.storage.from("c1-document-uploads").upload(storagePath, bytes, { contentType: file.type || "application/octet-stream", upsert: false });
+    if (!upload.error) uploadSuccess = true;
+  }
+  if (!uploadSuccess) {
+    try {
+      await uploadStorageFile(storagePath, bytes, file.type || "application/octet-stream", "c1-document-uploads");
+      uploadSuccess = true;
+    } catch {
+      // ignore
     }
   }
   if (!uploadSuccess) {

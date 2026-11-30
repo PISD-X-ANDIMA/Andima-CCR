@@ -63,22 +63,25 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       customer_name: row.company_name,
     }));
 
+  const databaseDuration = performance.now() - databaseStarted;
+
   let signedUrl: string | null = null;
   if (document.validation_status !== "rejected") {
-    try {
-      signedUrl = await getSignedStorageUrl(document.storage_path, 300, document.storage_bucket || "c1-document-uploads");
-    } catch {
-      // fallback to Supabase
+    if (admin?.storage?.from) {
+      const signed = await admin.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
+      if (signed.error) {
+        return timed(NextResponse.json({ error: { code: "STORAGE_ERROR", message: "Unable to create document preview URL." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
+      }
+      signedUrl = signed.data?.signedUrl ?? null;
+    } else {
       try {
-        const signed = await admin.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
-        signedUrl = signed.data?.signedUrl ?? null;
+        signedUrl = await getSignedStorageUrl(document.storage_path, 300, document.storage_bucket || "c1-document-uploads");
       } catch {
-        // ignore
+        return timed(NextResponse.json({ error: { code: "STORAGE_ERROR", message: "Unable to create document preview URL." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
       }
     }
   }
 
-  const databaseDuration = performance.now() - databaseStarted;
   if (errorsResult.error || rowsResult.error || customerError) return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load document preview data." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
 
   return timed(NextResponse.json({ data: { document, errors: errorsResult.data ?? [], rows: rowsResult.data ?? [], customers: customersData, signedUrl } }), startedAt, { auth: authDuration, db: databaseDuration });
