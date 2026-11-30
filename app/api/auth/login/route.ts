@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
           const resolvedRole = profile?.resolvedRole || user.role || "STAFF";
 
           if (profile && (profile.isActive === false || !["APPROVED", "PROVISIONED"].includes(String(profile.registrationStatus)))) {
-            return apiError("Akun belum diprovision untuk akses CCR.", 403, "CCR_ACCESS_DENIED");
+            return apiError("Account has not been provisioned for CCR access.", 403, "CCR_ACCESS_DENIED");
           }
 
           const token = await createSessionToken({
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       return apiError(
-        error.code === "email_not_confirmed" ? "Email belum dikonfirmasi." : "Email atau password salah.",
+        error.code === "email_not_confirmed" ? "Email has not been confirmed." : "Invalid email or password.",
         401,
         "LOGIN_FAILED"
       );
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
       !["STAFF", "MANAGEMENT"].includes(String((profile as any).resolvedRole ?? (profile as any).resolved_role))
     ) {
       await client.auth.signOut();
-      return apiError("Akun belum diprovision untuk akses CCR.", 403, "CCR_ACCESS_DENIED");
+      return apiError("Account has not been provisioned for CCR access.", 403, "CCR_ACCESS_DENIED");
     }
 
     return NextResponse.json(
@@ -107,6 +107,6 @@ export async function POST(request: NextRequest) {
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch {
-    return apiError("Login tidak dapat diproses.", 400, "LOGIN_FAILED");
+    return apiError("Login could not be processed.", 400, "LOGIN_FAILED");
   }
 }

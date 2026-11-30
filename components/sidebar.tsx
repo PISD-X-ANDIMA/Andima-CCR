@@ -87,13 +87,10 @@ export default function Sidebar({
     setIsInternalSigningOut(true);
     try {
       setSignOutError(null);
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error("Logout failed. Please try again.");
-      clearAccount();
-      router.replace("/login");
+      router.replace("/");
       router.refresh();
     } catch {
-      setSignOutError("Logout failed. Please try again.");
+      setSignOutError("Navigation failed. Please try again.");
     } finally {
       setIsInternalSigningOut(false);
     }

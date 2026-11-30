@@ -7,8 +7,8 @@ import { createClient } from "@/utils/supabase/server";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
-  title: "Pilih Modul - PT Andima Transportindo",
-  description: "Landing page PT Andima Transportindo: pilih modul operasional.",
+  title: "Select Module - PT Andima Transportindo",
+  description: "Landing page PT Andima Transportindo: select operational module.",
 };
 
 export default async function RootPage() {
