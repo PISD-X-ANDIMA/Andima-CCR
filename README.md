@@ -1,28 +1,5 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Database & Architecture Documentation
-
-The Customer Credit Risk (C1 / CCR) subsystem is powered by **Neon Serverless Postgres** via **Prisma ORM** and **Neon Object Storage**.
-
-- [Database Schema Reference](docs/DATABASE_SCHEMA_REFERENCE.md) - Exhaustive data dictionary covering all 12 C1 models, cross-module relationships, and 11 database stored procedures.
-- [Database Migration & Seeding Runbook](docs/DATABASE_MIGRATION_AND_SEEDING_GUIDE.md) - Step-by-step operational guide for schema migrations (`npm run db:push`), routine deployments (`npm run db:routines`), idempotent database seeding (`npm run db:seed`), and Neon Object Storage setup.
-
-### Database Commands
-
-```bash
-# Push Prisma schema to Neon Serverless Postgres
-npm run db:push
-
-# Deploy C1 stored procedures, functions, and column defaults
-npm run db:routines
-
-# Seed idempotent test and baseline data into Neon
-npm run db:seed
-
-# Migrate historical data and files from legacy Supabase to Neon
-npm run db:migrate-c1
-```
-
 ## Getting Started
 
 First, run the development server:
