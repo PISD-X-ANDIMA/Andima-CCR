@@ -11,7 +11,14 @@ export const id = {
     "logout": "Keluar",
     "switchToEnglish": "Ganti bahasa ke Bahasa Inggris",
     "switchToIndonesian": "Ganti bahasa ke Bahasa Indonesia",
-    "selectLanguage": "Pilih bahasa"
+    "selectLanguage": "Pilih bahasa",
+    "markAllRead": "Tandai semua dibaca",
+    "notifOverdueTitle": "Peringatan Faktur Jatuh Tempo",
+    "notifOverdueDesc": "3 faktur terlambat > 60 hari",
+    "notifDocTitle": "Dokumen Tervalidasi",
+    "notifDocDesc": "Laporan penjualan Oktober 2026",
+    "notifSettleTitle": "Pelunasan Tercatat",
+    "notifSettleDesc": "Pembayaran selesai untuk INV-1002"
   },
   "auth": {
     "confirmLogoutTitle": "Konfirmasi Logout?",

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { ChevronLeft, ChevronRight, X, Calendar as CalendarIcon } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export interface CalendarProps {
   value?: string | Date;
@@ -11,18 +12,26 @@ export interface CalendarProps {
   maxDate?: string;
 }
 
-const MONTH_NAMES = [
+const MONTH_NAMES_EN = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"
 ];
+const MONTH_NAMES_ID = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+];
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_NAMES_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_NAMES_ID = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 export const Calendar: React.FC<CalendarProps> = ({
   value,
   onChange,
   className = "",
 }) => {
+  const { language } = useLanguage();
+  const monthNames = language === "id" ? MONTH_NAMES_ID : MONTH_NAMES_EN;
+  const dayNames = language === "id" ? DAY_NAMES_ID : DAY_NAMES_EN;
   // Parse initial selected date
   const selectedDate = useMemo(() => {
     if (!value) return null;
@@ -74,7 +83,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       {/* Header: Month Year on left, < > arrows on right */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-[15px] font-bold text-slate-900 font-heading">
-          {MONTH_NAMES[currentMonth]} {currentYear}
+          {monthNames[currentMonth]} {currentYear}
         </h3>
         <div className="flex items-center gap-2">
           <button
@@ -98,7 +107,7 @@ export const Calendar: React.FC<CalendarProps> = ({
 
       {/* Days of week: Sun & Sat in red */}
       <div className="grid grid-cols-7 gap-1 text-center mb-2">
-        {DAY_NAMES.map((day, idx) => {
+        {dayNames.map((day, idx) => {
           const isWeekend = idx === 0 || idx === 6;
           return (
             <div
@@ -219,14 +228,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   label,
   disabled = false,
 }) => {
+  const { language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
 
   const formattedDisplay = useMemo(() => {
     if (!value) return null;
     const d = new Date(`${value.slice(0, 10)}T00:00:00`);
     if (isNaN(d.getTime())) return value;
-    return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
-  }, [value]);
+    return d.toLocaleDateString(language === "id" ? "id-ID" : "en-US", { day: "2-digit", month: "short", year: "numeric" });
+  }, [value, language]);
 
   return (
     <div className={`relative w-full ${className}`}>
@@ -280,6 +290,10 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
   title = "Select Period Range",
   disabled = false,
 }) => {
+  const { language, t } = useLanguage();
+  const monthNames = language === "id" ? MONTH_NAMES_ID : MONTH_NAMES_EN;
+  const dayNames = language === "id" ? DAY_NAMES_ID : DAY_NAMES_EN;
+
   const initStart = useMemo(() => startPeriod.slice(0, 7), [startPeriod]);
   const initEnd = useMemo(() => endPeriod.slice(0, 7), [endPeriod]);
 
@@ -361,7 +375,7 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
     const [y, m] = period.split("-").map(Number);
     if (!y || !m) return period;
     const date = new Date(y, m - 1, 1);
-    return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    return date.toLocaleDateString(language === "id" ? "id-ID" : "en-US", { month: "short", year: "numeric" });
   };
 
   const isCurrentMonthStart = currentMonthPeriod === draftStart;
@@ -391,7 +405,7 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
         {/* Calendar Nav: Month Year < > */}
         <div className="flex items-center justify-between mb-3 px-1">
           <h3 className="text-[15px] font-bold text-slate-900 font-heading">
-            {MONTH_NAMES[viewMonth]} {viewYear}
+            {monthNames[viewMonth]} {viewYear}
           </h3>
           <div className="flex items-center gap-1.5">
             <button
@@ -415,7 +429,7 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
 
         {/* Days of week */}
         <div className="grid grid-cols-7 gap-1 text-center mb-1">
-          {DAY_NAMES.map((day, idx) => {
+          {dayNames.map((day, idx) => {
             const isWeekend = idx === 0 || idx === 6;
             return (
               <div
@@ -483,7 +497,7 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
             onClick={onClose}
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
           >
-            Cancel
+            {t("common.cancel", "Cancel")}
           </button>
           <button
             type="button"
@@ -491,7 +505,7 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
             onClick={handleApply}
             className="rounded-xl bg-[#1D60FF] hover:bg-blue-700 text-white px-5 py-2 text-xs font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
           >
-            Apply
+            {t("common.apply", "Apply")}
           </button>
         </div>
       </div>

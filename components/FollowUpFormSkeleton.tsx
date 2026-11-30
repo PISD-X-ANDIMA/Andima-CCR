@@ -3,12 +3,14 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface FollowUpFormSkeletonProps {
   isInnerOnly?: boolean;
 }
 
 export function FollowUpFormSkeleton({ isInnerOnly = false }: FollowUpFormSkeletonProps) {
+  const { t } = useLanguage();
   const innerContent = (
     <div className="w-full space-y-6" aria-label="Loading follow-up form" aria-busy="true">
       {/* 1. Invoice Overview Card Skeleton */}
@@ -145,7 +147,7 @@ export function FollowUpFormSkeleton({ isInnerOnly = false }: FollowUpFormSkelet
             className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700 transition group"
           >
             <ArrowLeft className="size-4 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Back to Overdue Alerts</span>
+            <span>{t("overdue.backToOverdue", "Back to Overdue Alerts")}</span>
           </Link>
           <div className="flex items-center gap-2.5 animate-pulse">
             <div className="w-[32px] h-[32px] rounded-full bg-[#DBEAFE] border border-[#BFDBFE]" />

@@ -414,7 +414,13 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                       <AlertTriangle className="size-4" /> {t("overdue.internalAlert", "Internal Overdue Alert")}
                     </span>
                     <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${riskClasses(invoice.risk_status)}`}>
-                      {invoice.risk_status}
+                      {invoice.risk_status === "High Risk"
+                        ? t("overdue.riskHigh", "High Risk")
+                        : invoice.risk_status === "Medium Risk"
+                          ? t("overdue.riskMedium", "Medium Risk")
+                          : invoice.risk_status === "Watchlist"
+                            ? t("overdue.riskWatchlist", "Watchlist")
+                            : invoice.risk_status}
                     </span>
                     <span className={`inline-flex rounded px-2 py-0.5 text-[11px] font-bold ${agingClasses(invoice.days_overdue)}`}>
                       {t("overdue.colAging", "Aging")}: {invoice.days_overdue} {t("common.days", "Days")}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export interface ActionMenuItem {
   id?: string;
@@ -29,6 +30,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   className = "",
   align = "right",
 }) => {
+  const { t } = useLanguage();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -99,7 +101,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
               }}
               className="block w-full bg-[#E2E8F0] px-4 py-2.5 text-center text-sm font-bold text-slate-800 hover:bg-slate-300 transition cursor-pointer"
             >
-              Edit
+              {t("common.edit", "Edit")}
             </button>
           )}
           {onDelete && (
@@ -112,7 +114,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
               }}
               className="block w-full bg-white border-t border-slate-100 px-4 py-2.5 text-center text-sm font-bold text-[#DC2626] hover:bg-rose-50 transition cursor-pointer"
             >
-              Delete
+              {t("common.delete", "Delete")}
             </button>
           )}
         </>

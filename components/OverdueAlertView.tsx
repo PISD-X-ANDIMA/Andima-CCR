@@ -81,7 +81,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const [selectedInvoice, setSelectedInvoice] = useState<OverdueInvoiceItem | null>(null);
   const [previewModalInvoice, setPreviewModalInvoice] = useState<OverdueInvoiceItem | null>(null);
   const [previewAssignmentHistory, setPreviewAssignmentHistory] = useState<AssignmentRecord[]>([]);
-  const [previewHistoryLoading, setPreviewHistoryLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const historyRequestRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -155,7 +155,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
 
   const refreshAssignmentHistory = useCallback((invoiceId: string) => {
     const requestId = ++historyRequestRef.current;
-    setPreviewHistoryLoading(true);
+    setHistoryLoading(true);
     fetch(`/api/v1/overdue/${encodeURIComponent(invoiceId)}/assign?refresh=${Date.now()}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
       .then(async (response) => ({ ok: response.ok, body: await readJsonResponse<{ data?: AssignmentRecord[]; error?: { message?: string } }>(response) }))
       .then((result) => {
@@ -167,7 +167,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
         if (requestId === historyRequestRef.current) setPreviewAssignmentHistory([]);
       })
       .finally(() => {
-        if (requestId === historyRequestRef.current) setPreviewHistoryLoading(false);
+        if (requestId === historyRequestRef.current) setHistoryLoading(false);
       });
   }, []);
 
@@ -347,7 +347,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
           invoice={previewModalInvoice}
           assignmentHistory={previewAssignmentHistory}
           canAssign={canAssign}
-          historyLoading={previewHistoryLoading}
+          historyLoading={historyLoading}
           onRefreshHistory={() => {
             if (previewModalInvoice) refreshAssignmentHistory(previewModalInvoice.id);
           }}

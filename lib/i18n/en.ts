@@ -11,7 +11,14 @@ export const en = {
     "logout": "Logout",
     "switchToEnglish": "Switch language to English",
     "switchToIndonesian": "Switch language to Indonesian",
-    "selectLanguage": "Select language"
+    "selectLanguage": "Select language",
+    "markAllRead": "Mark all read",
+    "notifOverdueTitle": "Overdue Invoice Alert",
+    "notifOverdueDesc": "3 invoices overdue > 60 days",
+    "notifDocTitle": "Document Validated",
+    "notifDocDesc": "Sales report October 2026",
+    "notifSettleTitle": "Settlement Recorded",
+    "notifSettleDesc": "Payment completed for INV-1002"
   },
   "auth": {
     "confirmLogoutTitle": "Confirm Logout?",
