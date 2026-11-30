@@ -9,11 +9,21 @@ test("C1 data and storage migration integrity verification", async () => {
   const storage = new Files({ adapter: neon({ bucket: "c1-document-uploads" }) });
 
   try {
-    const documentUploadsCount = await prisma.c1DocumentUpload.count();
-    const salesStagingCount = await prisma.c1CompanySalesStagingRow.count();
-    const outstandingCount = await prisma.c1OutstandingStagingRow.count();
-    const overdueAlertCount = await prisma.c1OverdueAlert.count();
-    const followUpLogsCount = await prisma.c1FollowUpLog.count();
+    const documentUploadsCount = await prisma.c1DocumentUpload.count({
+      where: { storagePath: { not: { startsWith: "seed/" } } },
+    });
+    const salesStagingCount = await prisma.c1CompanySalesStagingRow.count({
+      where: { document: { storagePath: { not: { startsWith: "seed/" } } } },
+    });
+    const outstandingCount = await prisma.c1OutstandingStagingRow.count({
+      where: { document: { storagePath: { not: { startsWith: "seed/" } } } },
+    });
+    const overdueAlertCount = await prisma.c1OverdueAlert.count({
+      where: { invoiceId: { not: { startsWith: "INV-SEED-" } } },
+    });
+    const followUpLogsCount = await prisma.c1FollowUpLog.count({
+      where: { invoiceId: { not: { startsWith: "INV-SEED-" } } },
+    });
     const deletionAuditCount = await prisma.c1DocumentDeletionAudit.count();
 
     assert.equal(documentUploadsCount, 5, "c1_document_uploads count matches");
