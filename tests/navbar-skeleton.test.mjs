@@ -53,9 +53,10 @@ test("Sidebar implements tribe color scheme, ANDIMA logo image, active state, an
   assert.match(sidebarContent, /isCollapsed/);
   assert.match(sidebarContent, /md:w-0/);
 
-  // 2. ANDIMA Logo Image
+  // 2. ANDIMA Logo Image linking to landing page /
   assert.match(sidebarContent, /\/images\/Logo ANDIMA\.png/);
   assert.match(sidebarContent, /alt="Logo ANDIMA"/);
+  assert.match(sidebarContent, /href="\/"/);
 
   // 3. CCR Menu button and submenu styling
   assert.match(sidebarContent, /id="ccrToggleBtn"/);
@@ -64,10 +65,18 @@ test("Sidebar implements tribe color scheme, ANDIMA logo image, active state, an
   assert.match(sidebarContent, /bg-\[#B0C6D4\]/);
   assert.match(sidebarContent, /bg-\[#14B8A6\]/);
 
-  // 4. Red pill logout button
+  // 4. Red pill logout button with direct signout
   assert.match(sidebarContent, /id="logoutBtn"/);
   assert.match(sidebarContent, /border-\[#D92D43\]/);
   assert.match(sidebarContent, /text-\[#D92D43\]/);
+  assert.match(sidebarContent, /handleSignOut/);
+  assert.doesNotMatch(sidebarContent, /requestLogout/);
+
+  // 5. All CCR navigation items present
+  assert.match(sidebarContent, /\/sales-overview/);
+  assert.match(sidebarContent, /\/uploaded-documents/);
+  assert.match(sidebarContent, /\/customer-analytics/);
+  assert.match(sidebarContent, /\/overdue-alert/);
 });
 
 test("AppShell integrates SidebarProvider and responsive drawer/collapse padding", () => {

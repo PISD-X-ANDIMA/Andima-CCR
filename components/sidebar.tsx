@@ -117,7 +117,7 @@ export default function Sidebar({
       <div className="w-full min-w-[218px]">
         {/* Brand Header: AST Vector Emblem + Title */}
         <div className="pt-1.5 pb-6 px-1.5 flex items-center justify-between gap-3">
-          <Link href="/sales-overview" className="flex items-center gap-3 group">
+          <Link href="/" className="flex items-center gap-3 group">
             {/* Official ANDIMA Logo Image */}
             <div className="shrink-0 size-9 flex items-center justify-center">
               <Image
