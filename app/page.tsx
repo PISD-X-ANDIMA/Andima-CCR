@@ -66,6 +66,24 @@ export default async function RootPage() {
     // Database query fallback
   }
 
+  // Fallback to Supabase b2_register if profile not resolved via Prisma
+  if (!userFullName || !userRole) {
+    try {
+      const client = createClient(cookieStore);
+      const { data: account } = await client
+        .from("b2_register")
+        .select("full_name, resolved_role, app_role")
+        .or(`auth_user_id.eq.${userId},id.eq.${userId}`)
+        .maybeSingle();
+      if (account) {
+        userFullName = userFullName || account.full_name;
+        userRole = userRole || account.resolved_role || account.app_role;
+      }
+    } catch {
+      // Database query fallback
+    }
+  }
+
   const displayName = userFullName?.trim() || userEmail?.split("@")[0] || "Andima User";
   const displayRole = userRole || "CCR User";
 

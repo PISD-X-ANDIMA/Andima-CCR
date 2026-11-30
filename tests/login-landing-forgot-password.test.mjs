@@ -24,6 +24,12 @@ test("Landing page exists and links to CCR module", () => {
   assert.match(landingContent, /LandingLogoutButton/);
 });
 
+test("Login API route returns redirect_to /", () => {
+  const routeContent = fs.readFileSync("app/api/auth/login/route.ts", "utf8");
+  assert.match(routeContent, /redirect_to:\s*"\/"/);
+  assert.doesNotMatch(routeContent, /redirect_to:\s*"\/sales-overview"/);
+});
+
 test("Root page renders LandingPage when authenticated", () => {
   const rootContent = fs.readFileSync("app/page.tsx", "utf8");
   assert.match(rootContent, /LandingPage/);

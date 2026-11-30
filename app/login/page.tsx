@@ -99,9 +99,9 @@ export default function LoginPage() {
         return;
       }
       setLoginAttempts(0);
-      setSuccessMessage('Login successful. Redirecting to dashboard...');
+      setSuccessMessage('Login successful. Redirecting to landing page...');
       window.setTimeout(() => {
-        router.replace(body?.data?.redirect_to || '/');
+        router.replace('/');
         router.refresh();
       }, 700);
     } catch {

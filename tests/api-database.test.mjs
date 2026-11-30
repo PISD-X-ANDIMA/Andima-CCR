@@ -1250,7 +1250,7 @@ test("login validates credentials, preserves confirmation errors, and returns no
   assert.equal((await route.POST(request({ email: "TEST@ANDIMA.CO.ID", password: "Testing123!" }))).status, 401);
   loginError = null;
   const result = await route.POST(request({ email: " TEST@ANDIMA.CO.ID ", password: "Testing123!" }));
-  assert.deepEqual(await result.json(), { data: { redirect_to: "/sales-overview" } });
+  assert.deepEqual(await result.json(), { data: { redirect_to: "/" } });
   assert.equal(credentials.email, "test@andima.co.id");
 });
 

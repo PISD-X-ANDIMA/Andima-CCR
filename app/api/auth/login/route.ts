@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
           });
 
           return NextResponse.json(
-            { data: { redirect_to: "/sales-overview", app_role: resolvedRole } },
+            { data: { redirect_to: "/", app_role: resolvedRole } },
             { headers: { "Cache-Control": "no-store" } }
           );
         }
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
 
     if (typeof (client as unknown as { from?: unknown }).from !== "function") {
       return NextResponse.json(
-        { data: { redirect_to: "/sales-overview" } },
+        { data: { redirect_to: "/" } },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { data: { redirect_to: "/sales-overview", app_role: profile.resolved_role } },
+      { data: { redirect_to: "/", app_role: profile.resolved_role } },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch {
