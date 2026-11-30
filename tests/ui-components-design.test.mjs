@@ -73,21 +73,14 @@ test("CustomDropdown replaces native selects in uploaded-documents and matches F
   assert.doesNotMatch(content, /<select/);
 });
 
-test("SidebarContext provides logout confirmation states and actions", () => {
-  const context = fs.readFileSync("components/sidebar-context.tsx", "utf8");
-  assert.match(context, /isLogoutConfirmOpen/);
-  assert.match(context, /requestLogout/);
-  assert.match(context, /closeLogoutConfirm/);
-});
-
-test("Sign out confirmation alert modal is rendered in main content page and triggered by Sidebar", () => {
+test("Sidebar handles logout directly without confirmation alert modal", () => {
   const sidebar = fs.readFileSync("components/sidebar.tsx", "utf8");
   const appshell = fs.readFileSync("components/appshell.tsx", "utf8");
   assert.match(sidebar, /id="logoutBtn"/);
-  assert.match(sidebar, /requestLogout/);
+  assert.match(sidebar, /handleSignOut/);
+  assert.doesNotMatch(sidebar, /requestLogout/);
   assert.doesNotMatch(sidebar, /<ConfirmDeleteModal/);
-  assert.match(appshell, /<ConfirmDeleteModal/);
-  assert.match(appshell, /flex-1[\s\S]*<ConfirmDeleteModal/);
+  assert.doesNotMatch(appshell, /<ConfirmDeleteModal/);
 });
 
 test("Header is responsive without collision and Sidebar mobile drawer uses burger collapse button", () => {
