@@ -90,8 +90,7 @@ next-env.d.ts
 *dbml
 
 # documentation
-docs/
-/docs/
+docs/*
 !docs/DATABASE_SCHEMA_REFERENCE.md
 !docs/DATABASE_MIGRATION_AND_SEEDING_GUIDE.md
 !docs/superpowers/
