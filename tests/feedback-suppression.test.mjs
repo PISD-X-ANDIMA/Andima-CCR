@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-test("UI feedback configuration exists and defaults to suppressed for web testing", () => {
+test("UI feedback configuration enables popup alerts and notifications for CRUD", () => {
   const config = readFileSync("lib/uiFeedbackConfig.ts", "utf8");
-  assert.match(config, /ENABLE_POPUP_ALERTS:\s*false/);
-  assert.match(config, /ENABLE_NOTIFICATIONS:\s*false/);
+  assert.match(config, /ENABLE_POPUP_ALERTS:\s*true/);
+  assert.match(config, /ENABLE_NOTIFICATIONS:\s*true/);
 });
 
 test("swal functions respect UI feedback configuration", () => {
@@ -15,12 +15,14 @@ test("swal functions respect UI feedback configuration", () => {
   assert.match(swal, /if\s*\(!UI_FEEDBACK_CONFIG\.ENABLE_POPUP_ALERTS\)/);
 });
 
-test("appshell handles logout directly when alert popups are disabled", () => {
+test("appshell does not contain a logout confirmation modal", () => {
   const appshell = readFileSync("components/appshell.tsx", "utf8");
-  assert.match(appshell, /UI_FEEDBACK_CONFIG/);
+  assert.doesNotMatch(appshell, /isLogoutConfirmOpen/);
+  assert.doesNotMatch(appshell, /confirmLogoutTitle/);
 });
 
-test("uploaded-documents deletes directly when alert popups are disabled", () => {
-  const page = readFileSync("app/uploaded-documents/page.tsx", "utf8");
-  assert.match(page, /UI_FEEDBACK_CONFIG/);
+test("sidebar-context does not manage logout confirmation modal state", () => {
+  const sidebarContext = readFileSync("components/sidebar-context.tsx", "utf8");
+  assert.doesNotMatch(sidebarContext, /isLogoutConfirmOpen/);
+  assert.doesNotMatch(sidebarContext, /requestLogout/);
 });

@@ -68,7 +68,7 @@ export default function Sidebar({
   const router = useRouter();
   const isPublicRoute =
     pathname === "/login" || pathname === "/register" || pathname.startsWith("/auth/");
-  const { isCollapsed, isMobileOpen, closeMobileSidebar, requestLogout } = useSidebar();
+  const { isCollapsed, isMobileOpen, closeMobileSidebar } = useSidebar();
   const [isCcrOpen, setIsCcrOpen] = useState(true);
   const [isInternalSigningOut, setIsInternalSigningOut] = useState(false);
   const { account: loaded, clearAccount } = useAccount();
@@ -244,13 +244,7 @@ export default function Sidebar({
           id="logoutBtn"
           type="button"
           data-account-role={account.role}
-          onClick={() => {
-            if (onSignOut) {
-              onSignOut();
-            } else {
-              requestLogout();
-            }
-          }}
+          onClick={() => void handleSignOut()}
           disabled={isSigningOut || isInternalSigningOut}
           className="w-full py-2 rounded-full border-[1.5px] border-[#D92D43] bg-transparent hover:bg-[#D92D43]/10 active:bg-[#D92D43]/15 text-[#D92D43] font-bold text-[15px] tracking-wide flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
           aria-label={t("nav.logout", "Logout")}

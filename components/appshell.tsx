@@ -1,42 +1,14 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { AccountProvider, useAccount } from "@/components/account-provider";
-import { LanguageProvider, useLanguage } from "@/lib/i18n/LanguageContext";
+import { type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { AccountProvider } from "@/components/account-provider";
+import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { SidebarProvider, useSidebar } from "@/components/sidebar-context";
 import Sidebar from "@/components/sidebar";
-import { ConfirmDeleteModal } from "@/components/AlertModal";
-import { UI_FEEDBACK_CONFIG } from "@/lib/uiFeedbackConfig";
 
 function AppShellInner({ children }: { children: ReactNode }) {
-  const { isCollapsed, isMobileOpen, closeMobileSidebar, isLogoutConfirmOpen, closeLogoutConfirm } = useSidebar();
-  const { clearAccount } = useAccount();
-  const { t } = useLanguage();
-  const router = useRouter();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-
-  useEffect(() => {
-    if (isLogoutConfirmOpen && !UI_FEEDBACK_CONFIG.ENABLE_POPUP_ALERTS) {
-      void handleSignOut();
-    }
-  }, [isLogoutConfirmOpen]);
-
-  async function handleSignOut() {
-    setIsSigningOut(true);
-    try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error("Logout failed. Please try again.");
-      clearAccount();
-      closeLogoutConfirm();
-      router.replace("/login");
-      router.refresh();
-    } catch {
-      // Fallback
-    } finally {
-      setIsSigningOut(false);
-    }
-  }
+  const { isCollapsed, isMobileOpen, closeMobileSidebar } = useSidebar();
 
   return (
     <div className="min-h-screen flex bg-white text-[#121B2E]">
@@ -59,16 +31,6 @@ function AppShellInner({ children }: { children: ReactNode }) {
         }`}
       >
         {children}
-        <ConfirmDeleteModal
-          isOpen={isLogoutConfirmOpen}
-          onClose={closeLogoutConfirm}
-          onConfirm={() => void handleSignOut()}
-          title={t("auth.confirmLogoutTitle", "Confirm Logout?")}
-          message={t("auth.confirmLogoutMessage", "Are you sure you want to log out from Andima CCR?")}
-          confirmText={t("common.yes", "Yes")}
-          cancelText={t("common.no", "No")}
-          loading={isSigningOut}
-        />
       </div>
     </div>
   );
@@ -76,9 +38,14 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isPublicRoute = pathname === "/login" || pathname === "/register" || pathname.startsWith("/auth/");
+  const isNoSidebarRoute =
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password" ||
+    pathname.startsWith("/auth/");
 
-  if (isPublicRoute) {
+  if (isNoSidebarRoute) {
     return (
       <AccountProvider>
         <LanguageProvider>{children}</LanguageProvider>
