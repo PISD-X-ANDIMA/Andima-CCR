@@ -1,0 +1,343 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// User & Auth Models (Replacing Supabase Auth)
+// ==========================================
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         String    @default("STAFF") // "STAFF" or "MANAGEMENT"
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  profile      B2Register?
+  uploads      C1DocumentUpload[]
+
+  @@map("users")
+}
+
+model B2Register {
+  id                 String    @id @default(uuid()) @db.Uuid
+  authUserId         String?   @unique @map("auth_user_id") @db.Uuid
+  employeeId         String?   @unique @map("employee_id")
+  fullName           String?   @map("full_name")
+  email              String?   @unique
+  phone              String?
+  positionId         String?   @map("position_id") @db.Uuid
+  departmentId       String?   @map("departement_id") @db.Uuid
+  registrationStatus String    @default("PROVISIONED") @map("registration_status")
+  resolvedRole       String?   @default("STAFF") @map("resolved_role") // "STAFF" | "MANAGEMENT"
+  isActive           Boolean   @default(true) @map("is_active")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user               User?     @relation(fields: [authUserId], references: [id], onDelete: Cascade)
+  position           D3Position?   @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  department         D3Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@map("b2_register")
+}
+
+model D3Position {
+  id           String        @id @default(uuid()) @db.Uuid
+  code         String?       @unique
+  title        String
+  departmentId String?       @map("department_id") @db.Uuid
+  department   D3Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  profiles     B2Register[]
+
+  @@map("d3_positions")
+}
+
+model D3Department {
+  id        String       @id @default(uuid()) @db.Uuid
+  code      String?      @unique
+  name      String
+  positions D3Position[]
+  profiles  B2Register[]
+
+  @@map("d3_departments")
+}
+
+model A1Customer {
+  id           String    @id @default(uuid()) @db.Uuid
+  customerName String    @map("customer_name")
+  customerCode String?   @map("customer_code")
+  branch       String?
+  npwp         String?
+  contactName  String?   @map("contact_name")
+  phone        String?
+  email        String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  salesRows        C1CompanySalesStagingRow[]
+  outstandingRows  C1OutstandingStagingRow[]
+  overdueAlerts    C1OverdueAlert[]
+  payments         C1PaymentTransaction[]
+
+  @@map("a1_customers")
+}
+
+// ==========================================
+// C1 Core Tables
+// ==========================================
+
+model C1MacroMetric {
+  id               String   @id @default(uuid()) @db.Uuid
+  periodMonth      DateTime @unique(map: "c1_macro_metric_period_month_key") @map("period_month") @db.Date
+  revenue          Decimal  @default(0) @db.Decimal(18, 2)
+  cost             Decimal  @default(0) @db.Decimal(18, 2)
+  salesProfit      Decimal? @default(0) @map("sales_profit") @db.Decimal(18, 2)
+  totalOutstanding Decimal  @default(0) @map("total_outstanding") @db.Decimal(18, 2)
+  validationStatus String   @default("pending") @map("validation_status")
+  sourceDocument   String?  @map("source_document")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([periodMonth], map: "c1_macro_metric_period_month_idx")
+  @@index([validationStatus], map: "c1_macro_metric_validation_status_idx")
+  @@map("c1_macro_metric")
+}
+
+model C1DocumentUpload {
+  id                  String    @id @default(uuid()) @db.Uuid
+  fileName            String    @map("file_name")
+  documentType        String    @map("document_type") // "COMPANY_SALES_REPORT" | "OUTSTANDING_REPORT"
+  storageBucket       String    @default("c1-document-uploads") @map("storage_bucket")
+  storagePath         String    @unique @map("storage_path")
+  mimeType            String    @map("mime_type")
+  fileSizeBytes       BigInt    @map("file_size_bytes")
+  checksum            String?
+  uploaderUserId      String?   @map("uploader_user_id") @db.Uuid
+  uploadedAt          DateTime  @default(now()) @map("uploaded_at") @db.Timestamptz
+  processingStartedAt DateTime? @map("processing_started_at") @db.Timestamptz
+  processedAt         DateTime? @map("processed_at") @db.Timestamptz
+  validationStatus    String    @default("uploaded") @map("validation_status")
+  rowCount            Int       @default(0) @map("row_count")
+  validRowCount       Int       @default(0) @map("valid_row_count")
+  invalidRowCount     Int       @default(0) @map("invalid_row_count")
+  errorSummary        String?   @map("error_summary")
+
+  uploader            User?     @relation(fields: [uploaderUserId], references: [id], onDelete: SetNull)
+  validationErrors    C1DocumentValidationError[]
+  salesStagingRows    C1CompanySalesStagingRow[]
+  outstandingStagingRows C1OutstandingStagingRow[]
+
+  @@map("c1_document_uploads")
+}
+
+model C1DocumentValidationError {
+  id           String           @id @default(uuid()) @db.Uuid
+  documentId   String           @map("document_id") @db.Uuid
+  rowNumber    Int?             @map("row_number")
+  fieldName    String           @map("field_name")
+  errorCode    String           @map("error_code")
+  errorMessage String           @map("error_message")
+  rawValue     String?          @map("raw_value")
+  severity     String?          @default("error")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  document     C1DocumentUpload @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId], map: "c1_doc_validation_errors_doc_id_idx")
+  @@map("c1_document_validation_errors")
+}
+
+model C1CompanySalesStagingRow {
+  id                   String           @id @default(uuid()) @db.Uuid
+  documentId           String           @map("document_id") @db.Uuid
+  rowNumber            Int              @map("row_number")
+  periodMonth          DateTime         @map("period_month") @db.Date
+  customerName         String           @map("customer_name")
+  customerId           String?          @map("customer_id") @db.Uuid
+  c1CustomerId         String?          @map("c1_customer_id") @db.Uuid
+  revenue              Decimal          @db.Decimal(18, 2)
+  truckingCost         Decimal          @default(0) @map("trucking_cost") @db.Decimal(18, 2)
+  handlingCost         Decimal          @default(0) @map("handling_cost") @db.Decimal(18, 2)
+  storageCost          Decimal          @default(0) @map("storage_cost") @db.Decimal(18, 2)
+  otherOperationalCost Decimal          @default(0) @map("other_operational_cost") @db.Decimal(18, 2)
+  totalCost            Decimal?         @default(0) @map("total_cost") @db.Decimal(18, 2)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  document             C1DocumentUpload @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  customer             A1Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@unique([documentId, rowNumber], map: "c1_company_sales_staging_rows_doc_row_key")
+  @@index([documentId], map: "c1_sales_staging_doc_id_idx")
+  @@index([periodMonth], map: "c1_sales_staging_period_month_idx")
+  @@index([customerName], map: "c1_sales_staging_customer_name_idx")
+  @@map("c1_company_sales_staging_rows")
+}
+
+model C1OutstandingStagingRow {
+  id                String           @id @default(uuid()) @db.Uuid
+  documentId        String           @map("document_id") @db.Uuid
+  rowNumber         Int              @map("row_number")
+  createDate        DateTime?        @map("create_date") @db.Date
+  invoiceNumber     String           @map("invoice_number")
+  customerName      String           @map("customer_name")
+  customerId        String?          @map("customer_id") @db.Uuid
+  c1CustomerId      String?          @map("c1_customer_id") @db.Uuid
+  jobNumber         String?          @map("job_number")
+  mawb              String?
+  outstandingAmount Decimal          @map("outstanding_amount") @db.Decimal(18, 2)
+  dueDate           DateTime         @map("due_date") @db.Date
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  document          C1DocumentUpload @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  customer          A1Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@unique([documentId, rowNumber], map: "c1_outstanding_staging_rows_doc_row_key")
+  @@index([documentId], map: "c1_outstanding_staging_doc_id_idx")
+  @@index([invoiceNumber], map: "c1_outstanding_staging_invoice_idx")
+  @@index([customerName], map: "c1_outstanding_staging_customer_name_idx")
+  @@map("c1_outstanding_staging_rows")
+}
+
+model C1OverdueAlert {
+  alertId        String       @id @default(uuid()) @map("alert_id") @db.Uuid
+  invoiceId      String       @unique(map: "c1_overdue_alert_invoice_id_key") @map("invoice_id")
+  customerId     String?      @map("customer_id") @db.Uuid
+  c1CustomerId   String?      @map("c1_customer_id") @db.Uuid
+  dueDate        DateTime     @map("due_date") @db.Date
+  evaluationDate DateTime     @map("evaluation_date") @db.Date
+  daysOverdue    Int          @map("days_overdue")
+  overdueAlert   Boolean      @default(false) @map("overdue_alert")
+  alertStatus    String       @map("alert_status")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  customer       A1Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  assignments    C1Assignment[]
+  escalations    C1MidEscalation[]
+  midFeeds       C1MidFeed[]
+
+  @@index([alertStatus], map: "c1_overdue_alert_alert_status_idx")
+  @@index([overdueAlert], map: "c1_overdue_alert_overdue_alert_idx")
+  @@map("c1_overdue_alert")
+}
+
+model C1Assignment {
+  assignmentId   String         @id @default(uuid()) @map("assignment_id") @db.Uuid
+  invoiceId      String         @map("invoice_id")
+  assignedTo     String         @map("assigned_to")
+  assignedBy     String         @map("assigned_by")
+  assignedAt     DateTime       @default(now()) @map("assigned_at") @db.Timestamptz
+  followUpStatus String         @default("ASSIGNED") @map("follow_up_status")
+  notes          String?
+  followUpAction String?        @map("follow_up_action")
+  promiseDate    DateTime?      @map("promise_date") @db.Date
+  attachmentUrl  String?        @map("attachment_url")
+  updatedBy      String?        @map("updated_by")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  paymentAmount  Decimal?       @default(0) @map("payment_amount") @db.Decimal(18, 2)
+
+  overdueAlert   C1OverdueAlert @relation(fields: [invoiceId], references: [invoiceId], onDelete: Cascade)
+
+  @@index([invoiceId], map: "c1_assignment_invoice_id_idx")
+  @@index([assignedTo], map: "c1_assignment_assigned_to_idx")
+  @@map("c1_assignment")
+}
+
+model C1FollowUpLog {
+  logId          String    @id @default(uuid()) @map("log_id") @db.Uuid
+  invoiceId      String    @map("invoice_id")
+  assignedTo     String    @default("STAFF") @map("assigned_to")
+  assignedBy     String    @map("assigned_by")
+  assignedAt     DateTime  @default(now()) @map("assigned_at") @db.Timestamptz
+  followUpStatus String    @default("IN_PROGRESS") @map("follow_up_status")
+  notes          String?
+  followUpAction String?   @map("follow_up_action")
+  promiseDate    DateTime? @map("promise_date") @db.Date
+  attachmentUrl  String?   @map("attachment_url")
+  updatedBy      String?   @map("updated_by")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  paymentAmount  Decimal?  @default(0) @map("payment_amount") @db.Decimal(18, 2)
+
+  @@index([invoiceId], map: "c1_follow_up_logs_invoice_id_idx")
+  @@index([followUpStatus], map: "c1_follow_up_logs_status_idx")
+  @@map("c1_follow_up_logs")
+}
+
+model C1MidEscalation {
+  id             String         @id @default(uuid()) @db.Uuid
+  invoiceId      String         @unique(map: "c1_mid_escalations_invoice_id_key") @map("invoice_id")
+  pic            String         @default("Unassigned")
+  judulIssue     String         @map("judul_issue")
+  deskripsiIssue String?        @map("deskripsi_issue")
+  date           DateTime       @default(now()) @db.Timestamptz
+  priority       String         @default("Medium") // "High" | "Medium" | "Low"
+  status         String         @default("Open")   // "Open" | "In Progress" | "Resolved" | "Closed"
+  attachmentUrl  String?        @map("attachment_url")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  overdueAlert   C1OverdueAlert @relation(fields: [invoiceId], references: [invoiceId], onDelete: Cascade)
+
+  @@map("c1_mid_escalations")
+}
+
+model C1PaymentTransaction {
+  paymentId     String      @id @default(uuid()) @map("payment_id") @db.Uuid
+  invoiceNumber String      @map("invoice_number")
+  customerId    String      @map("customer_id") @db.Uuid
+  amount        Decimal     @db.Decimal(18, 2)
+  paymentDate   DateTime    @default(now()) @map("payment_date") @db.Date
+  paymentMethod String      @default("bank_transfer") @map("payment_method")
+  referenceNote String?     @map("reference_note")
+  recordedBy    String      @map("recorded_by")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  customer      A1Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceNumber], map: "c1_payment_transactions_invoice_idx")
+  @@index([customerId], map: "c1_payment_transactions_customer_idx")
+  @@map("c1_payment_transactions")
+}
+
+model C1DocumentDeletionAudit {
+  auditId               String    @id @default(uuid()) @map("audit_id") @db.Uuid
+  documentId            String    @map("document_id") @db.Uuid
+  fileName              String    @map("file_name")
+  documentType          String    @map("document_type")
+  validationStatus      String    @map("validation_status")
+  uploaderUserId        String?   @map("uploader_user_id") @db.Uuid
+  deletedBy             String    @map("deleted_by")
+  deletedByRole         String    @map("deleted_by_role")
+  deletedAt             DateTime  @default(now()) @map("deleted_at") @db.Timestamptz
+  storageBucket         String    @map("storage_bucket")
+  storagePath           String    @map("storage_path")
+  storageCleanupStatus  String    @default("pending") @map("storage_cleanup_status")
+  storageCleanupError   String?   @map("storage_cleanup_error")
+  recalculationStatus   String    @default("pending") @map("recalculation_status")
+
+  @@map("c1_document_deletion_audit")
+}
+
+model C1MidFeed {
+  feedId        String         @id @default(uuid()) @map("feed_id") @db.Uuid
+  feedKey       String         @unique(map: "c1_mid_feed_feed_key_key") @map("feed_key")
+  invoiceId     String         @map("invoice_id")
+  customerId    String?        @map("customer_id") @db.Uuid
+  daysOverdue   Int            @map("days_overdue")
+  amountOverdue Decimal        @map("amount_overdue") @db.Decimal(18, 2)
+  escalationTier String        @map("escalation_tier")
+  payload       Json?
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  overdueAlert  C1OverdueAlert @relation(fields: [invoiceId], references: [invoiceId], onDelete: Cascade)
+
+  @@map("c1_mid_feed")
+}
