@@ -3,14 +3,18 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
-test("MID escalation table migration and automatic triggers function properly", async () => {
+test("MID escalation table migration and schema operate without c1_assignment", async () => {
   const migrationPath = new URL("../supabase/migrations/20261126210000_create_c1_mid_escalations.sql", import.meta.url);
   assert.ok(existsSync(migrationPath), "Migration file must exist");
   const migrationSql = readFileSync(migrationPath, "utf8");
 
+  const updateMigrationPath = new URL("../supabase/migrations/20261201040000_update_c1_mid_escalations_schema.sql", import.meta.url);
+  assert.ok(existsSync(updateMigrationPath), "Update migration file must exist");
+  const updateMigrationSql = readFileSync(updateMigrationPath, "utf8");
+
   const db = new PGlite();
 
-  // 1. Setup base schema matching C1 production environment
+  // 1. Setup base schema matching C1 production environment (without relying on c1_assignment)
   await db.exec(`
     create schema if not exists public;
 
@@ -56,8 +60,8 @@ test("MID escalation table migration and automatic triggers function properly", 
       updated_at timestamptz default now()
     );
 
-    create table public.c1_assignment (
-      assignment_id uuid primary key default gen_random_uuid(),
+    create table public.c1_follow_up_logs (
+      log_id uuid primary key default gen_random_uuid(),
       invoice_id text not null,
       assigned_to text not null default 'STAFF',
       assigned_by uuid,
@@ -73,8 +77,9 @@ test("MID escalation table migration and automatic triggers function properly", 
     );
   `);
 
-  // 2. Execute the new MID escalation migration
+  // 2. Execute migrations
   await db.exec(migrationSql);
+  await db.exec(updateMigrationSql);
 
   // 3. Verify c1_mid_escalations table structure with all 7 MID required fields
   const tableCheck = await db.query(`
@@ -98,6 +103,12 @@ test("MID escalation table migration and automatic triggers function properly", 
   assert.ok(columns.includes("invoice_id"), "Must have invoice_id column");
   assert.ok(columns.includes("customer_name"), "Must have customer_name column");
   assert.ok(columns.includes("c1_customer_id"), "Must have c1_customer_id column");
+  assert.ok(columns.includes("outstanding_amount"), "Must have outstanding_amount column");
+  assert.ok(columns.includes("days_overdue"), "Must have days_overdue column");
+  assert.ok(columns.includes("follow_up_action"), "Must have follow_up_action column");
+  assert.ok(columns.includes("promise_date"), "Must have promise_date column");
+  assert.ok(columns.includes("last_notes"), "Must have last_notes column");
+  assert.ok(columns.includes("log_id"), "Must have log_id column");
 
   // 4. Test Scenario A: New Overdue Invoice appears (e.g. from document upload)
   await db.exec(`
@@ -134,28 +145,49 @@ test("MID escalation table migration and automatic triggers function properly", 
   assert.match(esc1.rows[0].judul_issue, /INV-OVERDUE-001/);
   assert.equal(esc1.rows[0].customer_name, 'PT Nusantara Logistik Jaya');
 
-  // Scenario B/C/D: c1_assignment trigger removed intentionally.
-  // MID escalation is synced only via c1_sync_overdue_to_mid_escalations().
-  // Inserting/updating c1_assignment no longer affects c1_mid_escalations.
-
+  // 5. Test Scenario B: Staff adds follow-up log in c1_follow_up_logs (without c1_assignment)
   await db.exec(`
-    insert into public.c1_assignment (
+    insert into public.c1_follow_up_logs (
       invoice_id, assigned_to, follow_up_status, notes, follow_up_action, promise_date
     ) values (
       'INV-OVERDUE-001', 'Budi Santoso', 'IN_PROGRESS', 'Customer berjanji bayar minggu depan.', 'CALL', current_date + 7
     );
   `);
 
-  // After trigger removal, c1_mid_escalations should NOT be auto-updated by c1_assignment changes.
-  // The escalation record from scenario A remains unchanged (status still 'pending', pic still 'Unassigned').
   const esc2 = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
-  assert.equal(esc2.rows.length, 1, "Escalation record still exists after c1_assignment insert");
-  assert.equal(esc2.rows[0].status, 'pending', "Status unchanged because trigger was removed");
-  assert.equal(esc2.rows[0].pic, 'Unassigned', "PIC unchanged because trigger was removed");
+  assert.equal(esc2.rows.length, 1);
+  assert.equal(esc2.rows[0].status, 'in_progress');
+  assert.equal(esc2.rows[0].pic, 'Budi Santoso');
+  assert.equal(esc2.rows[0].deskripsi_issue, 'Customer berjanji bayar minggu depan.');
+  assert.equal(esc2.rows[0].follow_up_action, 'CALL');
+  assert.ok(esc2.rows[0].due_date, 'Must have due_date set from promise_date');
+
+  // 6. Test Scenario C: Staff updates follow-up log to COMPLETED
+  await db.exec(`
+    update public.c1_follow_up_logs
+    set follow_up_status = 'COMPLETED', notes = 'Invoice lunas ditransfer customer.'
+    where invoice_id = 'INV-OVERDUE-001';
+  `);
+
+  const esc3 = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
+  assert.equal(esc3.rows.length, 1);
+  assert.equal(esc3.rows[0].status, 'done');
+  assert.equal(esc3.rows[0].deskripsi_issue, 'Invoice lunas ditransfer customer.');
 });
 
+test("Follow-up progress sync function updates c1_mid_escalations directly without c1_assignment", async () => {
+  const syncSource = readFileSync(new URL("../lib/midEscalationSync.ts", import.meta.url), "utf8");
+  assert.match(syncSource, /export async function syncFollowUpToMidEscalation/);
+  assert.match(syncSource, /export async function handleFollowUpLogDeletedFromMid/);
+  assert.match(syncSource, /export async function syncPendingOverdueToMidEscalations/);
+  assert.doesNotMatch(syncSource, /c1_assignment/);
 
-test("MID escalation TypeScript types and API route exist", () => {
+  const overdueApiSource = readFileSync(new URL("../lib/supabaseOverdueApi.ts", import.meta.url), "utf8");
+  assert.match(overdueApiSource, /syncFollowUpToMidEscalation/);
+  assert.match(overdueApiSource, /handleFollowUpLogDeletedFromMid/);
+});
+
+test("MID escalation TypeScript types and API route exist and match spec", () => {
   const overdueTypes = readFileSync(new URL("../types/overdue.ts", import.meta.url), "utf8");
   assert.match(overdueTypes, /export interface MidEscalationRecord/);
   assert.match(overdueTypes, /pic:\s*string/);
@@ -171,4 +203,8 @@ test("MID escalation TypeScript types and API route exist", () => {
   const routeCode = readFileSync(routePath, "utf8");
   assert.match(routeCode, /export async function GET/);
   assert.match(routeCode, /fetchMidEscalationsFromSupabase/);
+
+  const midApiSource = readFileSync(new URL("../lib/supabaseMidApi.ts", import.meta.url), "utf8");
+  assert.match(midApiSource, /prisma\.c1MidEscalation/);
+  assert.doesNotMatch(midApiSource, /c1_assignment/);
 });

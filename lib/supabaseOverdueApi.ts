@@ -4,6 +4,7 @@ import { type SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/server/admin";
 import { prisma } from "@/lib/prisma";
 import type { OverdueInvoiceItem, OverdueKpiSummary, RiskStatus } from "@/types/overdue";
+import { syncFollowUpToMidEscalation, handleFollowUpLogDeletedFromMid, syncPendingOverdueToMidEscalations } from "./midEscalationSync";
 
 export const getSupabaseClient = createAdminClient;
 
@@ -241,6 +242,7 @@ export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), 
     );
     const result = rawResult?.[0]?.result as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
     if (result) {
+      void syncPendingOverdueToMidEscalations();
       return {
         evaluated: Number(result?.evaluated ?? 0),
         overdue: Number(result?.overdue ?? 0),
@@ -256,6 +258,7 @@ export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), 
   const { data, error } = await supabase.rpc("c1_refresh_overdue_alerts", { p_evaluation_date: evaluationDate });
   if (error) throw error;
   const result = data as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
+  void syncPendingOverdueToMidEscalations();
   return {
     evaluated: Number(result?.evaluated ?? 0),
     overdue: Number(result?.overdue ?? 0),
@@ -649,6 +652,9 @@ export async function deleteFollowUpProgressInSupabase(params: {
 
   if (deleteError) throw deleteError;
 
+  // Sync deletion update to MID escalations safely
+  void handleFollowUpLogDeletedFromMid(cleanInvoiceId);
+
   return { success: true };
 }
 
@@ -701,6 +707,20 @@ export async function recordFollowUpProgressInSupabase(params: {
     } catch (settleErr) {
       console.error("Failed to record settlement payment:", settleErr);
     }
+  }
+
+  if (data) {
+    void syncFollowUpToMidEscalation({
+      logId: data.log_id,
+      invoiceId: cleanInvoiceId,
+      followUpStatus: data.follow_up_status,
+      followUpAction: data.follow_up_action,
+      promiseDate: data.promise_date ? String(data.promise_date) : null,
+      notes: data.notes,
+      assignedTo: data.assigned_to,
+      updatedBy: data.updated_by,
+      paymentAmount: data.payment_amount ? Number(data.payment_amount) : 0,
+    });
   }
 
   return { success: true, record: data };
@@ -764,6 +784,20 @@ export async function updateFollowUpProgressInSupabase(params: {
         console.error("Failed to reverse settlement payment:", revErr);
       }
     }
+  }
+
+  if (data) {
+    void syncFollowUpToMidEscalation({
+      logId: data.log_id,
+      invoiceId: data.invoice_id,
+      followUpStatus: data.follow_up_status,
+      followUpAction: data.follow_up_action,
+      promiseDate: data.promise_date ? String(data.promise_date) : null,
+      notes: data.notes,
+      assignedTo: data.assigned_to,
+      updatedBy: data.updated_by,
+      paymentAmount: data.payment_amount ? Number(data.payment_amount) : 0,
+    });
   }
 
   return { success: true, record: data };

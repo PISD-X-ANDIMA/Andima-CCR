@@ -32,6 +32,16 @@ function load(path, mocks = {}, extras = {}) {
       hashPassword: async (p) => p,
       verifyPassword: async () => true,
     },
+    "./midEscalationSync": {
+      syncFollowUpToMidEscalation: async () => {},
+      handleFollowUpLogDeletedFromMid: async () => {},
+      syncPendingOverdueToMidEscalations: async () => 0,
+    },
+    "@/lib/midEscalationSync": {
+      syncFollowUpToMidEscalation: async () => {},
+      handleFollowUpLogDeletedFromMid: async () => {},
+      syncPendingOverdueToMidEscalations: async () => 0,
+    },
     ...mocks,
   };
   vm.runInNewContext(ts.transpileModule(read(path), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
