@@ -318,7 +318,7 @@ test("Follow-up progress sync function updates c1_mid_escalations directly witho
   assert.match(deleteRouteSource, /pruneOrphanedMidEscalations/);
 });
 
-test("MID escalation TypeScript types and API route exist and match spec", () => {
+test("MID escalation TypeScript types, open GET API, alias, and docs match spec", async () => {
   const overdueTypes = readFileSync(new URL("../types/overdue.ts", import.meta.url), "utf8");
   assert.match(overdueTypes, /export interface MidEscalationRecord[\s\S]*staff_name:\s*string/);
   assert.match(overdueTypes, /export interface MidEscalationRecord[\s\S]*a1_customer_id\?:\s*string/);
@@ -335,6 +335,12 @@ test("MID escalation TypeScript types and API route exist and match spec", () =>
   const routeCode = readFileSync(routePath, "utf8");
   assert.match(routeCode, /export async function GET/);
   assert.match(routeCode, /fetchMidEscalationsFromSupabase/);
+  assert.doesNotMatch(routeCode, /requireSession|getCcrProfile|canUseCcr/, "MID GET route must be open without login session gate");
+
+  const integrationRoutePath = new URL("../app/api/v1/integrations/mid/escalations/route.ts", import.meta.url);
+  assert.ok(existsSync(integrationRoutePath), "Integrations alias route must exist");
+  const integrationCode = readFileSync(integrationRoutePath, "utf8");
+  assert.match(integrationCode, /@\/app\/api\/v1\/mid\/escalations\/route/);
 
   const midApiSource = readFileSync(new URL("../lib/supabaseMidApi.ts", import.meta.url), "utf8");
   assert.match(midApiSource, /prisma\.c1MidEscalation/);
@@ -342,4 +348,48 @@ test("MID escalation TypeScript types and API route exist and match spec", () =>
   assert.match(midApiSource, /a1_customer_id:\s*item\.a1CustomerId/);
   assert.doesNotMatch(midApiSource, /\bpic\b|due_date|c1_customer_id/);
   assert.doesNotMatch(midApiSource, /c1_assignment/);
+
+  // Verify open GET handler executes without cookies or tokens
+  const vm = await import("node:vm");
+  const ts = (await import("typescript")).default;
+  const exports = {};
+  let receivedQuery = null;
+  const mocks = {
+    "next/server": {
+      NextResponse: {
+        json: (body, init = {}) => ({ status: init.status ?? 200, headers: init.headers ?? {}, body }),
+      },
+    },
+    "@/lib/server/http": {
+      apiError: (message, status, code) => ({ status, body: { error: { code, message } } }),
+    },
+    "@/lib/supabaseMidApi": {
+      fetchMidEscalationsFromSupabase: async (query) => {
+        receivedQuery = query;
+        return { data: [], total: 0, page: query.page ?? 1, limit: query.limit ?? 20, totalPages: 1 };
+      },
+    },
+  };
+  vm.runInNewContext(
+    ts.transpileModule(routeCode, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    { exports, require: (name) => mocks[name] ?? (() => { throw new Error(`Missing mock: ${name}`); })(), process, console, URL }
+  );
+  const res = await exports.GET({ url: "http://localhost/api/v1/mid/escalations?status=promise_to_pay&priority=High&page=2&limit=50" });
+  assert.equal(res.status, 200);
+  assert.equal(receivedQuery.status, "promise_to_pay");
+  assert.equal(receivedQuery.priority, "High");
+  assert.equal(receivedQuery.page, 2);
+  assert.equal(receivedQuery.limit, 50);
+
+  if (existsSync(new URL("../docs", import.meta.url))) {
+    const apiDocPath = new URL("../docs/MID_ESCALATIONS_API.md", import.meta.url);
+    assert.ok(existsSync(apiDocPath), "MID API documentation must exist in docs/MID_ESCALATIONS_API.md");
+    const docText = readFileSync(apiDocPath, "utf8");
+    assert.match(docText, /\/api\/v1\/mid\/escalations/);
+    assert.match(docText, /\/api\/v1\/integrations\/mid\/escalations/);
+    assert.match(docText, /pending/);
+    assert.match(docText, /in_progress/);
+    assert.match(docText, /promise_to_pay/);
+    assert.match(docText, /completed/);
+  }
 });

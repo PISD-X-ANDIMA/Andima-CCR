@@ -1,24 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireSession, apiError } from '@/lib/server/http';
-import { getCcrProfile, canUseCcr } from '@/lib/server/authorization';
+import { apiError } from '@/lib/server/http';
 import { fetchMidEscalationsFromSupabase } from '@/lib/supabaseMidApi';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
-  const session = await requireSession();
-  if (session.error) return session.error;
-
-  const profile = await getCcrProfile(session.client, session.user!.id);
-  if (!canUseCcr(profile)) {
-    return apiError("CCR access is required.", 403, "FORBIDDEN");
-  }
-
   try {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status') ?? undefined;
     const priority = searchParams.get('priority') ?? undefined;
     const search = searchParams.get('search') ?? undefined;
-    const page = Number(searchParams.get('page') ?? '1') || 1;
-    const limit = Number(searchParams.get('limit') ?? '20') || 20;
+    const parsedPage = Number.parseInt(searchParams.get('page') ?? '1', 10);
+    const parsedLimit = Number.parseInt(searchParams.get('limit') ?? '20', 10);
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(100, parsedLimit) : 20;
 
     const result = await fetchMidEscalationsFromSupabase({
       status,
