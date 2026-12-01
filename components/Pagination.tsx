@@ -26,9 +26,11 @@ export const Pagination: React.FC<PaginationProps> = ({
   pageSizeOptions = [10, 20, 50, 100, 150],
   onPageSizeChange,
   showPageSize = true,
-  totalItems,
-  itemLabel,
+  totalItems: _totalItems,
+  itemLabel: _itemLabel,
 }) => {
+  void _totalItems;
+  void _itemLabel;
   const { language, t } = useLanguage();
   const [isPageSizeOpen, setIsPageSizeOpen] = useState(false);
   const [isCustomMode, setIsCustomMode] = useState(false);
@@ -85,38 +87,21 @@ export const Pagination: React.FC<PaginationProps> = ({
   }
 
   const perPageLabel = language === "id" ? "per halaman" : t("common.perPage", "per page");
-  const showingStart = totalItems !== undefined ? (totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1) : 0;
-  const showingEnd = totalItems !== undefined ? Math.min(currentPage * pageSize, totalItems) : 0;
 
   return (
     <nav
       aria-label="Pagination Navigation"
       className={`w-full flex flex-col md:flex-row items-center justify-between gap-4 font-sans select-none text-xs text-slate-600 ${className}`}
     >
-      {/* Left side: Combined Data Range + Page Status + Per Page Dropdown */}
+      {/* Left side: Page Status + Per Page Dropdown */}
       {showPageSize && (
         <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-slate-500 font-medium">
-          {totalItems !== undefined ? (
-            <span>
-              {t("common.showing", "Showing")}{" "}
-              <span className="font-bold text-slate-800">{showingStart}-{showingEnd}</span>{" "}
-              {t("common.of", "of")}{" "}
-              <span className="font-bold text-slate-800">{totalItems}</span>
-              {itemLabel ? ` ${itemLabel}` : ""}{" "}
-              <span className="text-slate-400">·</span>{" "}
-              {t("common.page", "Page")}{" "}
-              <span className="font-bold text-slate-800">{currentPage}</span>{" "}
-              {t("common.of", "of")}{" "}
-              <span className="font-bold text-slate-800">{totalPages}</span>
-            </span>
-          ) : (
-            <span>
-              {t("common.page", "Page")}{" "}
-              <span className="font-bold text-slate-800">{currentPage}</span>{" "}
-              {t("common.of", "of")}{" "}
-              <span className="font-bold text-slate-800">{totalPages}</span>
-            </span>
-          )}
+          <span>
+            {t("common.page", "Page")}{" "}
+            <span className="font-bold text-slate-800">{currentPage}</span>{" "}
+            {t("common.of", "of")}{" "}
+            <span className="font-bold text-slate-800">{totalPages}</span>
+          </span>
           <span className="text-slate-300">|</span>
           <span className="whitespace-nowrap">{perPageLabel}</span>
 

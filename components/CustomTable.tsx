@@ -176,14 +176,8 @@ export function CustomTable<T extends Record<string, any>>({
       </div>
 
       {/* Table Footer with Pagination matching Pagination Component */}
-      <div className="bg-[#FAFBFD] border-t border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="text-xs text-slate-500 font-medium">
-          Showing <span className="font-semibold text-slate-800">1</span> to{" "}
-          <span className="font-semibold text-slate-800">{Math.min(itemsPerPage, totalItems)}</span> of{" "}
-          <span className="font-semibold text-slate-800">{totalItems}</span> entries
-        </div>
-
-        <div className="flex items-center">
+      <div className="bg-[#FAFBFD] border-t border-slate-200 px-6 py-4 flex items-center justify-end">
+        <div className="w-full flex items-center">
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

@@ -50,11 +50,17 @@ test("CustomDropdown supports pill variant and Figma menu styling", () => {
   assert.match(content, /bg-\[#E2E8F0\]/);
 });
 
-test("Pagination combines data range and page count to prevent collision", () => {
+test("Pagination and table footers omit Showing count text while keeping page controls", () => {
   const content = fs.readFileSync("components/Pagination.tsx", "utf8");
-  assert.match(content, /totalItems !== undefined/);
-  assert.match(content, /Showing/);
-  assert.match(content, /itemLabel/);
+  assert.doesNotMatch(content, /common\.showing|showingStart|showingEnd|Showing/);
+  assert.match(content, /common\.page/);
+  assert.match(content, /totalPages/);
+
+  const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
+  assert.doesNotMatch(detail, /common\.showing/);
+
+  const customTable = fs.readFileSync("components/CustomTable.tsx", "utf8");
+  assert.doesNotMatch(customTable, /Showing\s*</);
 });
 
 test("DatePicker is integrated in InvoiceDetailModal and CustomerAnalyticsDetail", () => {

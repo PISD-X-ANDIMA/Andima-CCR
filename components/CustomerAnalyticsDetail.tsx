@@ -102,8 +102,6 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   const paginatedCodeRows = useMemo(() => {
     return filteredCodeRows.slice((codePage - 1) * codePageSize, codePage * codePageSize);
   }, [filteredCodeRows, codePage, codePageSize]);
-  const startCodeIndex = filteredCodeRows.length ? (codePage - 1) * codePageSize + 1 : 0;
-  const endCodeIndex = Math.min(codePage * codePageSize, filteredCodeRows.length);
   const metrics = useMemo(
     () =>
       customer
@@ -300,11 +298,8 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
               <p className="p-6 text-center text-xs font-medium text-slate-400">{t("customerAnalytics.noCodesFound", "No matching customer codes found.")}</p>
             ) : null}
           </div>
-          <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              {t("common.showing", "Showing")} {startCodeIndex}-{endCodeIndex} {t("common.of", "of")} {filteredCodeRows.length} {t("customerAnalytics.customerCodesUnit", "customer codes")}
-            </span>
-            {totalCodePages > 1 && (
+          {filteredCodeRows.length > 0 && (
+            <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
               <Pagination
                 currentPage={codePage}
                 totalPages={totalCodePages}
@@ -317,8 +312,8 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                 totalItems={filteredCodeRows.length}
                 itemLabel={t("customerAnalytics.customerCodesUnit", "customer codes")}
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
