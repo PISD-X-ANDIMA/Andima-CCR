@@ -37,7 +37,7 @@ function CcrNavLink({
       className={`w-full rounded-[8px] px-3.5 py-2 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
         isActive
           ? "bg-[#B0C6D4] hover:bg-[#A3BCCB] text-[#45556C]"
-          : "text-[#d9e2fc]/80 hover:bg-[#1e3765] hover:text-white"
+          : "text-white/95 hover:bg-[#1e3765] hover:text-white"
       }`}
     >
       <span
@@ -46,7 +46,7 @@ function CcrNavLink({
         }`}
       />
       <span
-        className={`text-[13px] leading-snug tracking-[-0.01em] ${
+        className={`text-[13px] leading-snug tracking-[-0.01em] truncate ${
           isActive ? "font-semibold text-[#45556C]" : "font-medium"
         }`}
       >
@@ -75,6 +75,7 @@ export default function Sidebar({
   const account = {
     name: userName ?? loaded?.full_name ?? "Andima User",
     role: userRole ?? accountRole(loaded?.app_role, "CCR User"),
+    position: loaded?.position?.trim() || null,
     initials: userInitials ?? loaded?.initials ?? "AU",
   };
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -193,6 +194,14 @@ export default function Sidebar({
               }`}
             />
           </button>
+
+          {/* A1 CRM Position / Role Badge Pill */}
+          <div
+            title={account.position || account.role}
+            className="w-full rounded-[8px] bg-[#B0C6D4] px-3.5 py-2 text-[13px] font-medium text-[#45556C] truncate"
+          >
+            {account.position || account.role}
+          </div>
 
           {/* Collapsible Submenu Container */}
           {isCcrOpen && (

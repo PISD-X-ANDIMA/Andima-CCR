@@ -71,18 +71,18 @@ export default function ForgotPasswordPage() {
       <div className="absolute -top-20 -left-20 w-96 h-96 bg-[#18C7C0]/30 rounded-full blur-3xl pointer-events-none z-0" />
       <div className="absolute -bottom-20 left-1/3 w-96 h-96 bg-[#3B6FF5]/30 rounded-full blur-3xl pointer-events-none z-0" />
 
-      {/* 2. Brand Text Title */}
-      <div className="hidden md:flex absolute top-1/2 -translate-y-1/2 right-8 lg:right-16 xl:right-24 z-20 pointer-events-none flex-col items-end text-right max-w-lg">
-        <div className="w-14 h-14 lg:w-16 lg:h-16 flex items-center justify-center shrink-0 mb-4">
+      {/* 2. Centered Brand Showcase (Mid Style) */}
+      <div className="hidden md:flex absolute top-1/2 -translate-y-1/2 right-10 lg:right-20 xl:right-28 z-20 pointer-events-none flex-col items-center text-center max-w-md">
+        <div className="w-28 h-28 lg:w-36 lg:h-36 flex items-center justify-center shrink-0 mb-4">
           <img
-            src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Logo-ANDIMA-wzx4gpZx20EFE5IYcH3jqabixELIo3.png"
+            src="/images/Logo ANDIMA.png"
             alt="Logo Andima"
-            className="h-full w-full object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.55)]"
+            className="h-full w-full object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]"
           />
         </div>
-        <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">
+        <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] leading-tight uppercase tracking-wide">
           PT. ANDIMA<br />
-          <span className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">TRANSPORTINDO</span>
+          <span>TRANSPORTINDO</span>
         </h1>
       </div>
 

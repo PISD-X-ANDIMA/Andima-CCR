@@ -30,7 +30,12 @@ export default function RootLayout({
       lang="en"
       className={`${poppins.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans"><AppShell>{children}</AppShell></body>
+      <body
+        suppressHydrationWarning
+        className="min-h-full flex flex-col font-sans"
+      >
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

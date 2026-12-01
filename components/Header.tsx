@@ -79,19 +79,19 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
       {/* Right Group: Language Switcher + Notification Bell + User Profile */}
       <div className="flex items-center h-full shrink-0">
         {/* Language Switcher Compartment */}
-        <div className="h-full px-3 flex items-center justify-center border-l border-[#E2E8F0]">
+        <div className="h-full px-2.5 sm:px-3 flex items-center justify-center border-l border-[#E2E8F0]">
           <div
             role="group"
             aria-label={t("nav.selectLanguage", "Select language")}
-            className="flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-semibold"
+            className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[11px] font-medium"
           >
             <button
               type="button"
               onClick={() => setLanguage("en")}
-              className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
+              className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
                 language === "en"
-                  ? "bg-white text-blue-700 shadow-xs font-bold"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-[#121B2E] shadow-2xs font-bold"
+                  : "text-[#424753] hover:text-[#121B2E]"
               }`}
               aria-label={t("nav.switchToEnglish", "Switch language to English")}
               aria-pressed={language === "en"}
@@ -101,10 +101,10 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
             <button
               type="button"
               onClick={() => setLanguage("id")}
-              className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
+              className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
                 language === "id"
-                  ? "bg-white text-blue-700 shadow-xs font-bold"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-[#121B2E] shadow-2xs font-bold"
+                  : "text-[#424753] hover:text-[#121B2E]"
               }`}
               aria-label={t("nav.switchToIndonesian", "Switch language to Indonesian")}
               aria-pressed={language === "id"}
@@ -117,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
         {/* Notification Bell Compartment */}
         <div
           ref={notifRef}
-          className="h-full px-4 flex items-center justify-center border-l border-[#E2E8F0] relative"
+          className="h-full px-2.5 sm:px-4 flex items-center justify-center border-l border-[#E2E8F0] relative"
         >
           <button
             id="notifBtn"
@@ -155,7 +155,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
           {isNotifOpen && (
             <div
               id="notifDropdown"
-              className="absolute right-3 top-[54px] w-72 bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-1"
+              className="absolute right-0 sm:right-2 top-[54px] w-[min(18rem,calc(100vw-2rem))] bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-1"
             >
               <div className="px-3.5 py-2 border-b border-[#F1F5F9] flex items-center justify-between">
                 <span className="text-[12px] font-bold text-[#121B2E]">

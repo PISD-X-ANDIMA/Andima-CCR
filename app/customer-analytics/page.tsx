@@ -54,14 +54,14 @@ export default function CustomerAnalyticsPage() {
         window.location.href = "/login";
         return;
       }
-      if (!response.ok) throw new Error(responseMessage(body, "Failed to load customer analytics data."));
+      if (!response.ok) throw new Error(responseMessage(body, t("customerAnalytics.loadError", "Failed to load customer analytics data.")));
       setCustomers(body.data ?? []);
       setKpiSummary(body.kpiSummary ?? null);
       setTotalItems(body.pagination?.totalItems ?? 0);
       setTotalPages(body.pagination?.totalPages ?? 1);
       setLoadError(null);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : "Failed to load customer analytics data.";
+      const msg = error instanceof Error ? error.message : t("customerAnalytics.loadError", "Failed to load customer analytics data.");
       if (msg.includes("Authentication is required") || msg.includes("UNAUTHENTICATED")) {
         window.location.href = "/login";
         return;
@@ -72,7 +72,7 @@ export default function CustomerAnalyticsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, hydrated, itemsPerPage, searchQuery, sortBy, sortOrder]);
+  }, [currentPage, hydrated, itemsPerPage, searchQuery, sortBy, sortOrder, t]);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -84,6 +84,7 @@ export default function CustomerAnalyticsPage() {
   }, []);
   useEffect(() => { void loadAnalyticsData(); }, [loadAnalyticsData]);
 
+  const indonesianTitle = language === "id" ? t("customerAnalytics.title", "Analisis Pelanggan") : null;
   const returnTo = `/customer-analytics?${new URLSearchParams({ search: searchQuery, page: String(currentPage), sortBy, sortOrder }).toString()}`;
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
@@ -92,7 +93,7 @@ export default function CustomerAnalyticsPage() {
         <main className="flex-1 space-y-6 p-6 md:p-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>
+              {indonesianTitle ? <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">{indonesianTitle}</h1> : <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>}
               <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Unique customer portfolio from validated C1 records.")}</p>
             </div>
             <button type="button" onClick={() => void loadAnalyticsData()} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">

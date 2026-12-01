@@ -251,7 +251,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
             />
             <KpiCard
               label={t("overdue.cardActiveCases", "Active Cases")}
-              value={`${kpi.activeCasesCount ?? kpi.totalActiveCustomers} ${t("common.customer", "Customers")}`}
+              value={`${kpi.activeCasesCount ?? kpi.totalActiveCustomers} ${t("common.customers", "Customers")}`}
               detail={t("overdue.cardActiveCasesDetail", "Customers with active overdue receivables")}
               accent="text-blue-700"
             />

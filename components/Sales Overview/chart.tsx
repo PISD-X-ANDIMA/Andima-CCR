@@ -173,21 +173,21 @@ export function ChartAreaStacked({
           </>
         )}
       </CardHeader>
-      <CardContent className="pt-5">
+      <CardContent className="pt-4 sm:pt-5 px-3 sm:px-6">
         {loading ? (
-          <div aria-label="Loading chart" className="h-72 animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+          <div aria-label="Loading chart" className="h-60 sm:h-72 animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
         ) : error ? (
-          <div role="alert" className="flex h-72 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-sm text-red-700">
+          <div role="alert" className="flex h-60 sm:h-72 items-center justify-center rounded-lg border border-red-100 bg-red-50 px-4 text-center text-sm text-red-700">
             {t("salesOverview.chartLoadError", "Chart could not be loaded.")}
           </div>
         ) : !ordered.length ? (
-          <div className="flex h-72 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
+          <div className="flex h-60 sm:h-72 items-center justify-center rounded-lg border border-dashed border-slate-300 px-4 text-center text-sm text-slate-500">
             {t("salesOverview.noChartData", "No chart data available for this period.")}
           </div>
         ) : (
-          <div className="h-72 w-full min-w-0">
+          <div className="h-60 sm:h-72 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <RechartsAreaChart data={ordered} margin={{ top: 10, right: 8, left: 0, bottom: 4 }}>
+              <RechartsAreaChart data={ordered} margin={{ top: 10, right: 8, left: -4, bottom: 4 }}>
                 <defs>
                   {metrics.map((metric) => (
                     <linearGradient key={metric} id={`${chartId}-${metric}`} x1="0" y1="0" x2="0" y2="1">
@@ -210,7 +210,7 @@ export function ChartAreaStacked({
                   tickFormatter={(p: string) => monthLabel(p, isId)}
                 />
                 <YAxis
-                  width={70}
+                  width={62}
                   domain={[0, yMaximum]}
                   tickCount={5}
                   tickLine={false}
