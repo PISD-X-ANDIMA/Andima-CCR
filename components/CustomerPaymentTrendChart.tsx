@@ -267,6 +267,7 @@ export default function CustomerPaymentTrendChart({
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-xs font-bold text-slate-800 border-b border-slate-200">
                       <tr>
+                        <th className="w-12 px-4 py-3 text-center">{t("common.colNo", "No")}</th>
                         <th className="px-4 py-3">{t("customerAnalytics.colInvoiceNumber", "Invoice Number")}</th>
                         <th className="px-4 py-3 text-right">{t("customerAnalytics.colSettledAmount", "Settled Amount")}</th>
                         <th className="px-4 py-3">{t("customerAnalytics.colPaymentDate", "Payment Date")}</th>
@@ -275,8 +276,11 @@ export default function CustomerPaymentTrendChart({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {recentPayments.map((p) => (
+                      {recentPayments.map((p, index) => (
                         <tr key={p.payment_id} className="hover:bg-blue-50/40 transition">
+                          <td className="px-4 py-3 text-center font-medium text-slate-500">
+                            {index + 1}
+                          </td>
                           <td className="px-4 py-3 font-bold text-blue-700">
                             {p.invoice_number}
                           </td>

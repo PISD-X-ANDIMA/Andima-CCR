@@ -196,6 +196,15 @@ test("i18n defines common.colNo in EN and ID without colliding with common.no, a
   assert.match(panel, /common\.colNo/);
 });
 
+test("Detail modal tables include localized No column", () => {
+  const codeModal = fs.readFileSync("components/CustomerCodeDetailModal.tsx", "utf8");
+  const colNoMatches = codeModal.match(/common\.colNo/g) ?? [];
+  assert.equal(colNoMatches.length, 2, "Both sales and outstanding tables in CustomerCodeDetailModal must include common.colNo");
+
+  const trendModal = fs.readFileSync("components/CustomerPaymentTrendChart.tsx", "utf8");
+  assert.match(trendModal, /common\.colNo/);
+});
+
 
 
 

@@ -116,6 +116,7 @@ export default function CustomerCodeDetailModal({ customerId, code, onClose }: P
                     <thead className="bg-slate-100 text-xs font-bold text-slate-950 border-b border-slate-200">
                       <tr>
                         {[
+                          t("common.colNo", "No"),
                           t("common.period", "Period"),
                           t("customerAnalytics.colSourceName", "Source Name"),
                           t("salesOverview.revenue", "Revenue"),
@@ -131,8 +132,9 @@ export default function CustomerCodeDetailModal({ customerId, code, onClose }: P
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {detail.sales_rows.map((row) => (
+                      {detail.sales_rows.map((row, index) => (
                         <tr key={row.id} className="hover:bg-slate-50">
+                          <td className="whitespace-nowrap px-3 py-3 text-center font-medium text-slate-600">{index + 1}</td>
                           <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-900">{row.period_month.slice(0, 7)}</td>
                           <td className="min-w-64 px-3 py-3 font-semibold text-slate-900">{row.customer_name}</td>
                           <td className="whitespace-nowrap px-3 py-3 font-semibold text-slate-900">{money(row.revenue)}</td>
@@ -156,6 +158,7 @@ export default function CustomerCodeDetailModal({ customerId, code, onClose }: P
                     <thead className="bg-slate-100 text-xs font-bold text-slate-950 border-b border-slate-200">
                       <tr>
                         {[
+                          t("common.colNo", "No"),
                           t("common.invoice", "Invoice"),
                           t("customerAnalytics.colSourceName", "Source Name"),
                           t("common.amount", "Amount"),
@@ -169,8 +172,9 @@ export default function CustomerCodeDetailModal({ customerId, code, onClose }: P
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {detail.outstanding_rows.map((row) => (
+                      {detail.outstanding_rows.map((row, index) => (
                         <tr key={row.id} className="hover:bg-slate-50">
+                          <td className="whitespace-nowrap px-3 py-3 text-center font-medium text-slate-600">{index + 1}</td>
                           <td className="whitespace-nowrap px-3 py-3 font-bold text-blue-700">{row.invoice_number}</td>
                           <td className="px-3 py-3 font-semibold text-slate-900">{row.customer_name}</td>
                           <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-900">{money(row.outstanding_amount)}</td>
