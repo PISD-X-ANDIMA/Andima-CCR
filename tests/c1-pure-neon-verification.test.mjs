@@ -7,7 +7,7 @@ import { neon } from "files-sdk/neon";
 test("C1 Pure Neon Architecture Verification", async (t) => {
   const prisma = new PrismaClient();
 
-  await t.test("Neon Serverless Postgres has all 12 C1 models accessible via Prisma", async () => {
+  await t.test("Neon Serverless Postgres has all active C1 models accessible via Prisma", async () => {
     // 1. C1DocumentUpload
     const docCount = await prisma.c1DocumentUpload.count();
     assert.equal(typeof docCount, "number");
@@ -48,11 +48,7 @@ test("C1 Pure Neon Architecture Verification", async (t) => {
     const auditCount = await prisma.c1DocumentDeletionAudit.count();
     assert.equal(typeof auditCount, "number");
 
-    // 11. C1MidFeed
-    const feedCount = await prisma.c1MidFeed.count();
-    assert.equal(typeof feedCount, "number");
-
-    // 12. C1MacroMetric
+    // 11. C1MacroMetric
     const macroCount = await prisma.c1MacroMetric.count();
     assert.equal(typeof macroCount, "number");
   });

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-test("Prisma schema file defines all 12 C1 models and passes validation", () => {
+test("Prisma schema file defines all active C1 models without C1MidFeed and passes validation", () => {
   const schema = readFileSync("prisma/schema.prisma", "utf8");
 
-  // Verify models are present
+  // Verify active models are present
   const requiredModels = [
     "User",
     "B2Register",
@@ -22,12 +22,15 @@ test("Prisma schema file defines all 12 C1 models and passes validation", () => 
     "C1MidEscalation",
     "C1PaymentTransaction",
     "C1DocumentDeletionAudit",
-    "C1MidFeed",
   ];
 
   for (const model of requiredModels) {
     assert.match(schema, new RegExp(`model ${model}\\s*\\{`), `Model ${model} must exist in schema.prisma`);
   }
+
+  assert.doesNotMatch(schema, /model C1MidFeed\s*\{/, "Obsolete C1MidFeed model must be removed");
+  assert.match(schema, /model C1MidEscalation\s*\{[\s\S]*staffName\s+String[\s\S]*a1CustomerId\s+String\?/);
+  assert.doesNotMatch(schema, /model C1MidEscalation\s*\{[\s\S]*(c1_customer_id|@map\("pic"\)|due_date)/);
 
   // Run prisma validate
   const output = execSync("npx prisma validate", { encoding: "utf8" });

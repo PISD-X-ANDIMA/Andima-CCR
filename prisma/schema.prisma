@@ -77,8 +77,9 @@ model A1Customer {
   createdAt     DateTime      @default(dbgenerated("timezone('utc'::text, now())")) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime      @default(dbgenerated("timezone('utc'::text, now())")) @updatedAt @map("updated_at") @db.Timestamptz(6)
   companyCode   String?       @map("company_code") @db.VarChar(20)
-  b2_register   B2Register?   @relation(fields: [createdBy], references: [id], onUpdate: NoAction)
-  a1_meetings   a1_meetings[]
+  b2_register    B2Register?       @relation(fields: [createdBy], references: [id], onUpdate: NoAction)
+  a1_meetings    a1_meetings[]
+  midEscalations C1MidEscalation[]
 
   @@index([deletedAt, createdBy, createdAt], map: "idx_a1_customers_active")
   @@index([deletedAt, createdAt(sort: Desc)], map: "idx_a1_customers_created")
@@ -1337,8 +1338,6 @@ model C1OverdueAlert {
   updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   assignments    C1Assignment[]
-  escalations    C1MidEscalation[]
-  midFeeds       C1MidFeed[]
 
   @@index([alertStatus], map: "c1_overdue_alert_alert_status_idx")
   @@index([overdueAlert], map: "c1_overdue_alert_overdue_alert_idx")
@@ -1388,33 +1387,32 @@ model C1FollowUpLog {
 }
 
 model C1MidEscalation {
-  id                String         @id @default(uuid()) @db.Uuid
-  invoiceId         String         @unique(map: "c1_mid_escalations_invoice_id_key") @map("invoice_id")
-  pic               String         @default("Unassigned")
-  judulIssue        String         @map("judul_issue")
-  deskripsiIssue    String?        @map("deskripsi_issue")
-  date              DateTime       @default(now()) @db.Timestamptz
-  priority          String         @default("Medium")
-  status            String         @default("pending")
-  dueDate           DateTime?      @map("due_date") @db.Date
-  customerName      String?        @map("customer_name")
-  c1CustomerId      String?        @map("c1_customer_id") @db.Uuid
-  outstandingAmount Decimal?       @default(0) @map("outstanding_amount") @db.Decimal(18, 2)
-  daysOverdue       Int?           @default(0) @map("days_overdue")
-  followUpAction    String?        @map("follow_up_action")
-  promiseDate       DateTime?      @map("promise_date") @db.Date
-  lastNotes         String?        @map("last_notes")
-  logId             String?        @map("log_id") @db.Uuid
-  attachmentUrl     String?        @map("attachment_url")
-  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt         DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id                String      @id @default(uuid()) @db.Uuid
+  invoiceId         String      @unique(map: "c1_mid_escalations_invoice_id_key") @map("invoice_id")
+  staffName         String      @default("Unassigned") @map("staff_name")
+  judulIssue        String      @map("judul_issue")
+  deskripsiIssue    String?     @map("deskripsi_issue")
+  date              DateTime    @default(now()) @db.Timestamptz
+  priority          String      @default("Medium")
+  status            String      @default("pending")
+  customerName      String?     @map("customer_name")
+  a1CustomerId      String?     @map("a1_customer_id") @db.Uuid
+  outstandingAmount Decimal?    @default(0) @map("outstanding_amount") @db.Decimal(18, 2)
+  daysOverdue       Int?        @default(0) @map("days_overdue")
+  followUpAction    String?     @map("follow_up_action")
+  promiseDate       DateTime?   @map("promise_date") @db.Date
+  lastNotes         String?     @map("last_notes")
+  logId             String?     @map("log_id") @db.Uuid
+  attachmentUrl     String?     @map("attachment_url")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  overdueAlert      C1OverdueAlert @relation(fields: [invoiceId], references: [invoiceId], onDelete: Cascade)
+  a1Customer        A1Customer? @relation(fields: [a1CustomerId], references: [id], onDelete: SetNull)
 
   @@index([status], map: "c1_mid_escalations_status_idx")
   @@index([priority], map: "c1_mid_escalations_priority_idx")
   @@index([date(sort: Desc)], map: "c1_mid_escalations_date_idx")
-  @@index([c1CustomerId], map: "c1_mid_escalations_customer_idx")
+  @@index([a1CustomerId], map: "c1_mid_escalations_a1_customer_idx")
   @@map("c1_mid_escalations")
 }
 
@@ -1451,20 +1449,4 @@ model C1DocumentDeletionAudit {
   recalculationStatus   String    @default("pending") @map("recalculation_status")
 
   @@map("c1_document_deletion_audit")
-}
-
-model C1MidFeed {
-  feedId        String         @id @default(uuid()) @map("feed_id") @db.Uuid
-  feedKey       String         @unique(map: "c1_mid_feed_feed_key_key") @map("feed_key")
-  invoiceId     String         @map("invoice_id")
-  customerId    String?        @map("customer_id") @db.Uuid
-  daysOverdue   Int            @map("days_overdue")
-  amountOverdue Decimal        @map("amount_overdue") @db.Decimal(18, 2)
-  escalationTier String        @map("escalation_tier")
-  payload       Json?
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
-
-  overdueAlert  C1OverdueAlert @relation(fields: [invoiceId], references: [invoiceId], onDelete: Cascade)
-
-  @@map("c1_mid_feed")
 }

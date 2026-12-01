@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-test("Neon database contains all 12 C1 tables and Prisma client can query them", async () => {
+test("Neon database contains all active C1 tables without c1_mid_feed", async () => {
   const tables = await prisma.$queryRaw`
     SELECT table_name
     FROM information_schema.tables
@@ -22,7 +22,6 @@ test("Neon database contains all 12 C1 tables and Prisma client can query them",
     "c1_follow_up_logs",
     "c1_macro_metric",
     "c1_mid_escalations",
-    "c1_mid_feed",
     "c1_outstanding_staging_rows",
     "c1_overdue_alert",
     "c1_payment_transactions",
@@ -34,6 +33,8 @@ test("Neon database contains all 12 C1 tables and Prisma client can query them",
       `Table ${expected} must exist in Neon PostgreSQL`
     );
   }
+
+  assert.ok(!tableNames.includes("c1_mid_feed"), "Obsolete table c1_mid_feed must be dropped from Neon PostgreSQL");
 
   // Verify Prisma Model query works
   const count = await prisma.c1DocumentUpload.count();

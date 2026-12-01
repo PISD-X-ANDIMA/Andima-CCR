@@ -12,6 +12,10 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   assert.ok(existsSync(updateMigrationPath), "Update migration file must exist");
   const updateMigrationSql = readFileSync(updateMigrationPath, "utf8");
 
+  const cleanupMigrationPath = new URL("../supabase/migrations/20261201180000_cleanup_mid_escalations_and_drop_mid_feed.sql", import.meta.url);
+  assert.ok(existsSync(cleanupMigrationPath), "Cleanup migration file must exist");
+  const cleanupMigrationSql = readFileSync(cleanupMigrationPath, "utf8");
+
   const db = new PGlite();
 
   // 1. Setup base schema matching C1 production environment (without relying on c1_assignment)
@@ -75,13 +79,25 @@ test("MID escalation table migration and schema operate without c1_assignment", 
       payment_amount numeric(18,2) default 0,
       created_at timestamptz not null default now()
     );
+    create table public.c1_mid_feed (
+      feed_id uuid primary key default gen_random_uuid(),
+      invoice_id text not null
+    );
   `);
 
   // 2. Execute migrations
   await db.exec(migrationSql);
   await db.exec(updateMigrationSql);
+  await db.exec(cleanupMigrationSql);
 
-  // 3. Verify c1_mid_escalations table structure with all 7 MID required fields
+  // Verify c1_mid_feed is dropped
+  const midFeedCheck = await db.query(`
+    select table_name from information_schema.tables
+    where table_schema = 'public' and table_name = 'c1_mid_feed';
+  `);
+  assert.equal(midFeedCheck.rows.length, 0, "c1_mid_feed must be dropped");
+
+  // 3. Verify c1_mid_escalations table structure after cleanup
   const tableCheck = await db.query(`
     select column_name, data_type, is_nullable
     from information_schema.columns
@@ -90,25 +106,27 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   `);
   const columns = tableCheck.rows.map((r) => r.column_name);
 
-  // Check the 7 fields required by MID
-  assert.ok(columns.includes("pic"), "Must have pic column");
+  // Required active columns
+  assert.ok(columns.includes("staff_name"), "Must have staff_name column");
   assert.ok(columns.includes("judul_issue"), "Must have judul_issue column");
   assert.ok(columns.includes("deskripsi_issue"), "Must have deskripsi_issue column");
   assert.ok(columns.includes("date"), "Must have date column");
   assert.ok(columns.includes("priority"), "Must have priority column");
   assert.ok(columns.includes("status"), "Must have status column");
-  assert.ok(columns.includes("due_date"), "Must have due_date column");
-
-  // Check metadata columns
   assert.ok(columns.includes("invoice_id"), "Must have invoice_id column");
   assert.ok(columns.includes("customer_name"), "Must have customer_name column");
-  assert.ok(columns.includes("c1_customer_id"), "Must have c1_customer_id column");
+  assert.ok(columns.includes("a1_customer_id"), "Must have a1_customer_id column");
   assert.ok(columns.includes("outstanding_amount"), "Must have outstanding_amount column");
   assert.ok(columns.includes("days_overdue"), "Must have days_overdue column");
   assert.ok(columns.includes("follow_up_action"), "Must have follow_up_action column");
   assert.ok(columns.includes("promise_date"), "Must have promise_date column");
   assert.ok(columns.includes("last_notes"), "Must have last_notes column");
   assert.ok(columns.includes("log_id"), "Must have log_id column");
+
+  // Removed columns
+  assert.ok(!columns.includes("pic"), "Must not have pic column");
+  assert.ok(!columns.includes("c1_customer_id"), "Must not have c1_customer_id column");
+  assert.ok(!columns.includes("due_date"), "Must not have due_date column");
 
   // 4. Test Scenario A: New Overdue Invoice appears (e.g. from document upload)
   await db.exec(`
@@ -140,7 +158,8 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   const esc1 = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
   assert.equal(esc1.rows.length, 1);
   assert.equal(esc1.rows[0].status, 'pending');
-  assert.equal(esc1.rows[0].pic, 'Unassigned');
+  assert.equal(esc1.rows[0].staff_name, 'Unassigned');
+  assert.equal(esc1.rows[0].a1_customer_id, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
   assert.equal(esc1.rows[0].priority, 'Medium');
   assert.match(esc1.rows[0].judul_issue, /INV-OVERDUE-001/);
   assert.equal(esc1.rows[0].customer_name, 'PT Nusantara Logistik Jaya');
@@ -157,10 +176,11 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   const esc2 = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
   assert.equal(esc2.rows.length, 1);
   assert.equal(esc2.rows[0].status, 'in_progress');
-  assert.equal(esc2.rows[0].pic, 'Budi Santoso');
+  assert.equal(esc2.rows[0].staff_name, 'Budi Santoso');
+  assert.equal(esc2.rows[0].a1_customer_id, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
   assert.equal(esc2.rows[0].deskripsi_issue, 'Customer berjanji bayar minggu depan.');
   assert.equal(esc2.rows[0].follow_up_action, 'CALL');
-  assert.ok(esc2.rows[0].due_date, 'Must have due_date set from promise_date');
+  assert.ok(esc2.rows[0].promise_date, 'Must preserve promise_date');
 
   // 6. Test Scenario C: Staff updates follow-up log to COMPLETED
   await db.exec(`
