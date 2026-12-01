@@ -173,7 +173,7 @@ const procedures = [
          or exists (
            select 1 from public.c1_follow_up_logs log
             where lower(trim(log.invoice_id)) = lower(trim(a.invoice_id))
-              and log.follow_up_status = 'COMPLETED'
+              and lower(trim(log.follow_up_status)) in ('completed', 'done', 'settled')
          )
          or exists (
            select 1 from public.c1_payment_transactions p
@@ -199,7 +199,7 @@ const procedures = [
          and not exists (
            select 1 from public.c1_follow_up_logs log
             where lower(trim(log.invoice_id)) = lower(trim(r.invoice_number))
-              and log.follow_up_status = 'COMPLETED'
+              and lower(trim(log.follow_up_status)) in ('completed', 'done', 'settled')
          )
          and not exists (
            select 1 from public.c1_payment_transactions p
@@ -500,7 +500,7 @@ const procedures = [
        outstanding_amount = excluded.outstanding_amount,
        days_overdue = excluded.days_overdue,
        priority = case
-         when c1_mid_escalations.status = 'done' then c1_mid_escalations.priority
+         when c1_mid_escalations.status = 'completed' then c1_mid_escalations.priority
          else excluded.priority
        end,
        updated_at = now();
@@ -999,11 +999,11 @@ const procedures = [
        v_priority := 'Low';
      end if;
 
-     if upper(trim(coalesce(new.follow_up_status, ''))) in ('COMPLETED', 'DONE', 'SETTLED') then
-       v_mid_status := 'done';
-     elsif upper(trim(coalesce(new.follow_up_status, ''))) in ('IN_REVIEW', 'REVIEW', 'WAITING_APPROVAL') then
-       v_mid_status := 'in_review';
-     elsif upper(trim(coalesce(new.follow_up_status, ''))) in ('PENDING', 'ASSIGNED') then
+     if lower(trim(coalesce(new.follow_up_status, ''))) in ('completed', 'done', 'settled') then
+       v_mid_status := 'completed';
+     elsif lower(trim(coalesce(new.follow_up_status, ''))) = 'promise_to_pay' then
+       v_mid_status := 'promise_to_pay';
+     elsif lower(trim(coalesce(new.follow_up_status, ''))) in ('pending', 'assigned') then
        v_mid_status := 'pending';
      else
        v_mid_status := 'in_progress';

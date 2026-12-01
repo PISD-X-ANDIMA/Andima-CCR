@@ -16,6 +16,10 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   assert.ok(existsSync(cleanupMigrationPath), "Cleanup migration file must exist");
   const cleanupMigrationSql = readFileSync(cleanupMigrationPath, "utf8");
 
+  const statusMigrationPath = new URL("../supabase/migrations/20261201190000_unify_lowercase_statuses.sql", import.meta.url);
+  assert.ok(existsSync(statusMigrationPath), "Unified lowercase status migration file must exist");
+  const statusMigrationSql = readFileSync(statusMigrationPath, "utf8");
+
   const db = new PGlite();
 
   // 1. Setup base schema matching C1 production environment (without relying on c1_assignment)
@@ -130,6 +134,7 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   await db.exec(migrationSql);
   await db.exec(updateMigrationSql);
   await db.exec(cleanupMigrationSql);
+  await db.exec(statusMigrationSql);
 
   // Verify c1_mid_feed is dropped
   const midFeedCheck = await db.query(`
@@ -205,12 +210,12 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   assert.match(esc1.rows[0].judul_issue, /INV-OVERDUE-001/);
   assert.equal(esc1.rows[0].customer_name, 'PT Nusantara Logistik Jaya');
 
-  // 5. Test Scenario B: Staff adds follow-up log in c1_follow_up_logs (without c1_assignment)
+  // 5. Test Scenario B: Staff adds follow-up log with in_progress, then updates to promise_to_pay
   await db.exec(`
     insert into public.c1_follow_up_logs (
-      invoice_id, assigned_to, follow_up_status, notes, follow_up_action, promise_date
+      invoice_id, assigned_to, follow_up_status, notes, follow_up_action
     ) values (
-      'INV-OVERDUE-001', 'Budi Santoso', 'IN_PROGRESS', 'Customer berjanji bayar minggu depan.', 'CALL', current_date + 7
+      'INV-OVERDUE-001', 'Budi Santoso', 'in_progress', 'Sedang dihubungi.', 'CALL'
     );
   `);
 
@@ -219,23 +224,41 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   assert.equal(esc2.rows[0].status, 'in_progress');
   assert.equal(esc2.rows[0].staff_name, 'Budi Santoso');
   assert.equal(esc2.rows[0].a1_customer_id, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
-  assert.equal(esc2.rows[0].deskripsi_issue, 'Customer berjanji bayar minggu depan.');
-  assert.equal(esc2.rows[0].follow_up_action, 'CALL');
-  assert.ok(esc2.rows[0].promise_date, 'Must preserve promise_date');
 
-  // 6. Test Scenario C: Staff updates follow-up log to COMPLETED and overdue alerts refresh
   await db.exec(`
     update public.c1_follow_up_logs
-    set follow_up_status = 'COMPLETED', notes = 'Invoice lunas ditransfer customer.'
+    set follow_up_status = 'promise_to_pay', notes = 'Customer berjanji bayar minggu depan.', promise_date = current_date + 7
+    where invoice_id = 'INV-OVERDUE-001';
+  `);
+
+  const esc2b = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
+  assert.equal(esc2b.rows[0].status, 'promise_to_pay');
+  assert.equal(esc2b.rows[0].deskripsi_issue, 'Customer berjanji bayar minggu depan.');
+  assert.ok(esc2b.rows[0].promise_date, 'Must preserve promise_date');
+
+  // 6. Test Scenario C: Staff updates follow-up log to completed and overdue alerts refresh
+  await db.exec(`
+    update public.c1_follow_up_logs
+    set follow_up_status = 'completed', notes = 'Invoice lunas ditransfer customer.'
     where invoice_id = 'INV-OVERDUE-001';
 
     select public.c1_refresh_overdue_alerts(current_date);
   `);
 
   const esc3 = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
-  assert.equal(esc3.rows.length, 1, "Settled invoice remains visible as done in MID escalations");
-  assert.equal(esc3.rows[0].status, 'done');
+  assert.equal(esc3.rows.length, 1, "Settled invoice remains visible as completed in MID escalations");
+  assert.equal(esc3.rows[0].status, 'completed');
   assert.equal(esc3.rows[0].deskripsi_issue, 'Invoice lunas ditransfer customer.');
+
+  // Assert c1_mid_escalations_status_check rejects obsolete in_review and done
+  await assert.rejects(
+    db.query(`update public.c1_mid_escalations set status = 'in_review' where invoice_id = 'INV-OVERDUE-001'`),
+    /check/i
+  );
+  await assert.rejects(
+    db.query(`update public.c1_mid_escalations set status = 'done' where invoice_id = 'INV-OVERDUE-001'`),
+    /check/i
+  );
 
   // 7. Test Scenario D: Uploading a second doc with shared & new invoice syncs automatically
   await db.exec(`

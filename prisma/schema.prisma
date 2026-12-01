@@ -1372,7 +1372,7 @@ model C1FollowUpLog {
   assignedTo     String    @default("STAFF") @map("assigned_to")
   assignedBy     String    @map("assigned_by")
   assignedAt     DateTime  @default(now()) @map("assigned_at") @db.Timestamptz
-  followUpStatus String    @default("IN_PROGRESS") @map("follow_up_status")
+  followUpStatus String    @default("in_progress") @map("follow_up_status")
   notes          String?
   followUpAction String?   @map("follow_up_action")
   promiseDate    DateTime? @map("promise_date") @db.Date

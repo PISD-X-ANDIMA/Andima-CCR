@@ -260,7 +260,7 @@ async function main() {
         invoiceId: "INV-SEED-2026-001",
         assignedTo: "STAFF",
         assignedBy: seedAuthor.id,
-        followUpStatus: "IN_PROGRESS",
+        followUpStatus: "in_progress",
         followUpAction: "WHATSAPP_CONFIRMATION",
         notes: "Konfirmasi janji bayar via WhatsApp dengan PIC Budi Santoso.",
         promiseDate: new Date("2026-12-05"),
