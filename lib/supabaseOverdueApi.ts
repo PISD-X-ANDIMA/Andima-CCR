@@ -789,7 +789,7 @@ export async function updateFollowUpProgressInSupabase(params: {
       } catch (settleErr) {
         console.error("Failed to update settlement payment:", settleErr);
       }
-    } else if (normalizedUpdateStatus && normalizedUpdateStatus !== "completed") {
+    } else if (normalizedUpdateStatus) {
       try {
         await reverseSettlementPaymentInSupabase(cleanAssignmentId, data.invoice_id);
       } catch (revErr) {
