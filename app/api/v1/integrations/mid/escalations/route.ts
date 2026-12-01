@@ -1,1 +1,2 @@
-export { GET, dynamic } from "@/app/api/v1/mid/escalations/route";
+export const dynamic = "force-dynamic";
+export { GET } from "@/app/api/v1/mid/escalations/route";
