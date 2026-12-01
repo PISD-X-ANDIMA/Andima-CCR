@@ -71,6 +71,9 @@ test("OverdueInvoicePreviewModal adjusts labels, role visibility, and removes ca
   assert.match(previewModal, /Contact not available/);
   assert.match(previewModal, /onClick=\{onRefreshHistory\}/);
   assert.match(previewModal, /RefreshCw className=\{`size-4 \$\{historyLoading/);
+
+  // 5. NPWP line removed from invoice preview modal
+  assert.doesNotMatch(previewModal, /NPWP:/);
 });
 
 test("Overdue preview history is isolated from table selection and ignores stale requests", () => {

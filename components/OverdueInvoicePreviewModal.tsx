@@ -173,7 +173,6 @@ export default function OverdueInvoicePreviewModal({
               <p className="mt-1 text-xs font-bold text-slate-900 truncate">
                 {invoice.customer_name}
               </p>
-              <p className="text-[10px] text-slate-400 font-mono mt-0.5">NPWP: {invoice.npwp || "-"}</p>
             </div>
           </div>
 
