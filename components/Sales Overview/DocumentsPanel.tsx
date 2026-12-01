@@ -8,6 +8,7 @@ import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import type { DocumentPreview, RecentDocument } from "@/lib/salesOverviewDocuments";
 import { FriendlyErrorCard } from "@/components/UploadForm/uploadform";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { DocumentPreviewBodySkeleton } from "@/components/skeletons/FullContentSkeletons";
 
 function documentType(value: RecentDocument["document_type"], t: (key: string, fallback?: string) => string) {
   return value === "COMPANY_SALES_REPORT" ? t("upload.salesLabel", "Sales Report") : t("upload.outstandingShort", "Outstanding");
@@ -365,10 +366,7 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
           {error ? (
             <p className="py-10 text-center text-sm text-red-700">{error}</p>
           ) : !preview ? (
-            <div className="space-y-3 py-10" aria-label="Loading preview">
-              <div className="mx-auto h-5 w-48 animate-pulse rounded bg-slate-200" />
-              <div className="h-64 animate-pulse rounded-lg bg-slate-100" />
-            </div>
+            <DocumentPreviewBodySkeleton />
           ) : (
             <div className="space-y-5">
               {preview.document.validation_status === "rejected" && (

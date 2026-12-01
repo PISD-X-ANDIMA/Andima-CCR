@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertCircle, AlertTriangle, CheckCircle2, Download, Eye, FileText, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import Header from "@/components/Header";
+import { UploadedDocumentsFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import Pagination from "@/components/Pagination";
 import UploadForm from "@/components/UploadForm/uploadform";
 import { DocumentPreviewModal } from "@/components/Sales Overview/DocumentsPanel";
@@ -52,6 +53,8 @@ export default function UploadedDocumentsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isFullRefreshing, setIsFullRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -76,7 +79,8 @@ export default function UploadedDocumentsPage() {
   const [pending, setPending] = useState<CleanupTask[]>([]);
   const [retrying, setRetrying] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (fullRefresh = false) => {
+    if (fullRefresh) setIsFullRefreshing(true);
     setLoading(true);
     setError(null);
     const params = new URLSearchParams({ search, document_type: documentType, file_type: fileType, page: String(page), limit: "10" });
@@ -107,7 +111,11 @@ export default function UploadedDocumentsPage() {
       }
       showToast({ title: msg, icon: "error" });
     }
-    finally { setLoading(false); }
+    finally {
+      setLoading(false);
+      setHasLoaded(true);
+      setIsFullRefreshing(false);
+    }
   }, [documentType, fileType, page, pageSize, search, t]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 250); return () => window.clearTimeout(timer); }, [load]);
 
@@ -187,8 +195,17 @@ export default function UploadedDocumentsPage() {
     t("common.actions", "Actions"),
   ];
 
+  if (loading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Header pageName="Uploaded Documents" />
+        <UploadedDocumentsFullSkeleton isInnerOnly />
+      </div>
+    );
+  }
+
   return <div className="min-h-screen bg-slate-50"><Header pageName="Uploaded Documents" /><main className="space-y-6 p-5 md:p-8">
-    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-2xl font-bold text-slate-900 font-heading">{t("upload.title", "Uploaded Documents")}</h1><p className="mt-1 text-sm text-slate-600">{t("upload.subtitle", "Document history and validation results")}</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}</button>{canManage && <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"><Plus className="size-4" />{t("upload.addDocument", "Add Document")}</button>}</div></div>
+    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-2xl font-bold text-slate-900 font-heading">{t("upload.title", "Uploaded Documents")}</h1><p className="mt-1 text-sm text-slate-600">{t("upload.subtitle", "Document history and validation results")}</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => void load(true)} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}</button>{canManage && <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"><Plus className="size-4" />{t("upload.addDocument", "Add Document")}</button>}</div></div>
     {downloadError && <div role="alert" className="fixed right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100"><X className="size-4" /></button></div>}
     {loading ? <DocumentStatsSkeleton /> : <section aria-label="Document statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-3"><Stat label={t("upload.totalDocuments", "Total Documents")} value={summary.total} tone="slate" integer={integer} detail={t("upload.uploadedFiles", "Uploaded files")} /><Stat label={t("upload.successful", "Successful")} value={summary.validated} tone="teal" integer={integer} detail={t("upload.statusValidated", "Validated")} /><Stat label={t("upload.failed", "Failed")} value={summary.rejected} tone="rose" integer={integer} detail={t("upload.statusRejected", "Rejected")} /></section>}
     {canManage && pending.length > 0 && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm"><h2 className="font-semibold text-amber-950">{t("upload.pendingCleanup", "Pending Storage Cleanup")}</h2><ul className="mt-2 divide-y divide-amber-200">{pending.map((task) => <li key={task.audit_id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"><span className="min-w-0 truncate text-amber-950">{task.file_name} <span className="text-amber-800">({typeLabel(task.document_type as RecentDocument["document_type"], t)})</span></span><button type="button" disabled={retrying === task.audit_id} onClick={() => void retryCleanup(task)} className="inline-flex items-center gap-2 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-sm hover:bg-amber-100 disabled:opacity-50 cursor-pointer"><RefreshCw className={`size-3.5 ${retrying === task.audit_id ? "animate-spin" : ""}`} />{t("upload.retryCleanup", "Retry cleanup")}</button></li>)}</ul></section>}

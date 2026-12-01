@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
+import { OverdueAlertFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import CustomDropdown from "@/components/CustomDropdown";
 import Pagination from "@/components/Pagination";
 import OverdueInvoicePreviewModal from "./OverdueInvoicePreviewModal";
@@ -84,6 +85,8 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const [historyLoading, setHistoryLoading] = useState(false);
   const historyRequestRef = useRef(0);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isFullRefreshing, setIsFullRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [agingBucket, setAgingBucket] = useState("All Buckets");
@@ -132,7 +135,11 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
         setSelectedInvoice(null);
         showToast(message);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        setHasLoaded(true);
+        setIsFullRefreshing(false);
+      });
   }, [agingBucket, onlyOverdue30, searchQuery, selectedStatus, showToast]);
 
   useEffect(() => { loadOverdueData(); }, [loadOverdueData]);
@@ -180,6 +187,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   }, [previewInvoiceId, refreshAssignmentHistory]);
 
   const handleRefresh = async () => {
+    setIsFullRefreshing(true);
     setLoading(true);
     try {
       if (canAssign) {
@@ -210,6 +218,15 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const kpi = kpiSummary ?? EMPTY_KPI;
   const totalPages = Math.max(1, Math.ceil(invoices.length / pageSize));
   const paginatedInvoices = invoices.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  if (loading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+        <Header pageName="Overdue Alert" />
+        <OverdueAlertFullSkeleton isInnerOnly />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">

@@ -604,6 +604,11 @@ function DetailSkeleton() {
           <div className="h-9 w-64 sm:w-80 animate-pulse rounded-xl bg-slate-100" />
         </div>
         <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
+          <div className="grid grid-cols-3 gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 animate-pulse">
+            <div className="h-3 w-24 rounded bg-slate-200" />
+            <div className="h-3 w-36 rounded bg-slate-200" />
+            <div className="ml-auto h-3 w-16 rounded bg-slate-200" />
+          </div>
           <div className="p-4 space-y-3">
             {[1, 2, 3].map((row) => (
               <div key={row} className="flex items-center justify-between gap-4 animate-pulse">

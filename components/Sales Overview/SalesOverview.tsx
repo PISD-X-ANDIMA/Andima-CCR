@@ -9,6 +9,8 @@ import { DocumentPreviewModal, RecentDocumentsPanel } from "./DocumentsPanel";
 import SalesOverviewExportModal from "./SalesOverviewExportModal";
 import type { RecentDocument } from "@/lib/salesOverviewDocuments";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { SkeletonPaginationBar } from "@/components/ui/Skeleton";
+import { SalesOverviewFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 
 export type { RecentDocument } from "@/lib/salesOverviewDocuments";
 
@@ -194,6 +196,10 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
     setDownloadError(message);
     window.setTimeout(() => setDownloadError((current) => current === message ? null : current), 5000);
   }
+  if (isLoading) {
+    return <SalesOverviewFullSkeleton isInnerOnly />;
+  }
+
   return (
     <main className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50 p-4 font-sans text-slate-800 sm:p-6 lg:p-8">
       {downloadError && <div role="alert" className="fixed right-4 top-20 z-50 flex max-w-[calc(100vw-2rem)] sm:max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100 cursor-pointer"><X className="size-4" /></button></div>}
@@ -276,7 +282,12 @@ function AlertPanel({ alerts, loading, onRefresh }: { alerts: AlertRow[]; loadin
         )}
       </div>
       {loading ? (
-        <AlertSkeleton />
+        <>
+          <AlertSkeleton />
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <SkeletonPaginationBar />
+          </div>
+        </>
       ) : ordered.length ? (
         <>
           <div className="space-y-3">

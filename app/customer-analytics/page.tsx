@@ -8,6 +8,7 @@ import Pagination from "@/components/Pagination";
 import CustomDropdown from "@/components/CustomDropdown";
 import { CustomerAnalyticsItem, KpiSummary } from "@/types/customer";
 import { RefreshCw, Search } from "lucide-react";
+import { CustomerAnalyticsFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
@@ -23,6 +24,8 @@ export default function CustomerAnalyticsPage() {
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isFullRefreshing, setIsFullRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -33,8 +36,9 @@ export default function CustomerAnalyticsPage() {
     { id: "customer_name", label: t("customerAnalytics.name", "Name") },
   ], [t]);
 
-  const loadAnalyticsData = useCallback(async () => {
+  const loadAnalyticsData = useCallback(async (fullRefresh = false) => {
     if (!hydrated) return;
+    if (fullRefresh) setIsFullRefreshing(true);
     setIsLoading(true);
     const params = new URLSearchParams({
       page: String(currentPage),
@@ -71,6 +75,8 @@ export default function CustomerAnalyticsPage() {
       setKpiSummary(null);
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
+      setIsFullRefreshing(false);
     }
   }, [currentPage, hydrated, itemsPerPage, searchQuery, sortBy, sortOrder, t]);
 
@@ -86,6 +92,17 @@ export default function CustomerAnalyticsPage() {
 
   const indonesianTitle = language === "id" ? t("customerAnalytics.title", "Analisis Pelanggan") : null;
   const returnTo = `/customer-analytics?${new URLSearchParams({ search: searchQuery, page: String(currentPage), sortBy, sortOrder }).toString()}`;
+  if (isLoading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] font-sans">
+        <div className="flex min-h-screen flex-col">
+          <Header pageName="Customer Analytics" />
+          <CustomerAnalyticsFullSkeleton isInnerOnly />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
@@ -96,7 +113,7 @@ export default function CustomerAnalyticsPage() {
               {indonesianTitle ? <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">{indonesianTitle}</h1> : <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>}
               <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Unique customer portfolio from validated C1 records.")}</p>
             </div>
-            <button type="button" onClick={() => void loadAnalyticsData()} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
+            <button type="button" onClick={() => void loadAnalyticsData(true)} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
               <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
             </button>
           </div>
