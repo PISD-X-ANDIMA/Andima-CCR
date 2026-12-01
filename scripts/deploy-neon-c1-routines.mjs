@@ -15,7 +15,6 @@ const tablesAndCols = [
   ["c1_mid_escalations", "id"],
   ["c1_payment_transactions", "payment_id"],
   ["c1_document_deletion_audit", "audit_id"],
-  ["c1_mid_feed", "feed_id"],
   ["c1_document_uploads", "id"],
   ["c1_assignment", "assignment_id"],
 ];
@@ -252,6 +251,8 @@ const procedures = [
        into evaluated_count, overdue_count
        from upserted;
 
+     perform public.c1_sync_overdue_to_mid_escalations();
+
      return jsonb_build_object(
        'evaluated', evaluated_count,
        'overdue', overdue_count,
@@ -306,28 +307,58 @@ const procedures = [
 
      if target.document_type = 'OUTSTANDING_REPORT' then
        delete from public.c1_payment_transactions p
-       where p.invoice_number in (
-         select o.invoice_number 
-         from public.c1_outstanding_staging_rows o 
+       where lower(trim(p.invoice_number)) in (
+         select lower(trim(o.invoice_number))
+         from public.c1_outstanding_staging_rows o
          where o.document_id = target.id
        )
        and not exists (
-         select 1 
+         select 1
          from public.c1_outstanding_staging_rows other_o
-         where other_o.invoice_number = p.invoice_number
+         where lower(trim(other_o.invoice_number)) = lower(trim(p.invoice_number))
            and other_o.document_id <> target.id
        );
 
-       delete from public.c1_assignment a
-       where a.invoice_id in (
-         select o.invoice_number 
-         from public.c1_outstanding_staging_rows o 
+       if to_regclass('public.c1_assignment') is not null then
+         execute $q$
+           delete from public.c1_assignment a
+           where lower(trim(a.invoice_id)) in (
+             select lower(trim(o.invoice_number))
+             from public.c1_outstanding_staging_rows o
+             where o.document_id = $1
+           )
+           and not exists (
+             select 1
+             from public.c1_outstanding_staging_rows other_o
+             where lower(trim(other_o.invoice_number)) = lower(trim(a.invoice_id))
+               and other_o.document_id <> $1
+           )
+         $q$ using target.id;
+       end if;
+
+       delete from public.c1_follow_up_logs f
+       where lower(trim(f.invoice_id)) in (
+         select lower(trim(o.invoice_number))
+         from public.c1_outstanding_staging_rows o
          where o.document_id = target.id
        )
        and not exists (
-         select 1 
+         select 1
          from public.c1_outstanding_staging_rows other_o
-         where other_o.invoice_number = a.invoice_id
+         where lower(trim(other_o.invoice_number)) = lower(trim(f.invoice_id))
+           and other_o.document_id <> target.id
+       );
+
+       delete from public.c1_mid_escalations m
+       where lower(trim(m.invoice_id)) in (
+         select lower(trim(o.invoice_number))
+         from public.c1_outstanding_staging_rows o
+         where o.document_id = target.id
+       )
+       and not exists (
+         select 1
+         from public.c1_outstanding_staging_rows other_o
+         where lower(trim(other_o.invoice_number)) = lower(trim(m.invoice_id))
            and other_o.document_id <> target.id
        );
      end if;
@@ -400,38 +431,47 @@ const procedures = [
    declare
      synced_count integer := 0;
    begin
+     delete from public.c1_mid_escalations m
+     where not exists (
+       select 1
+       from public.c1_outstanding_staging_rows r
+       join public.c1_document_uploads d on d.id = r.document_id
+       where d.validation_status = 'validated'
+         and lower(trim(r.invoice_number)) = lower(trim(m.invoice_id))
+     );
+
      with overdue_source as (
        select distinct on (lower(trim(a.invoice_id)))
          a.invoice_id,
-         a.customer_id,
-         a.c1_customer_id,
+         valid_a1.id as a1_customer_id,
          a.due_date,
          a.days_overdue,
-         a.alert_status,
-         coalesce(c.company_name, r.customer_name, 'Pelanggan Tidak Diketahui') as customer_name,
+         coalesce(valid_a1.company_name, r.customer_name, 'Pelanggan Tidak Diketahui') as customer_name,
          coalesce(r.outstanding_amount, 0) as outstanding_amount
        from public.c1_overdue_alert a
        left join (
          select distinct on (lower(trim(invoice_number)))
-           invoice_number, customer_name, outstanding_amount
-         from public.c1_outstanding_staging_rows
-         order by lower(trim(invoice_number)), created_at desc, id desc
+           invoice_number, customer_name, outstanding_amount, c1_customer_id, customer_id
+         from public.c1_outstanding_staging_rows r_inner
+         join public.c1_document_uploads d_inner on d_inner.id = r_inner.document_id
+         where d_inner.validation_status = 'validated'
+         order by lower(trim(invoice_number)), r_inner.created_at desc, r_inner.id desc
        ) r on lower(trim(r.invoice_number)) = lower(trim(a.invoice_id))
-       left join public.a1_customers c on c.id = a.c1_customer_id
+       left join public.a1_customers valid_a1
+         on valid_a1.id = coalesce(a.c1_customer_id, a.customer_id, r.c1_customer_id, r.customer_id)
        where a.days_overdue > 0
        order by lower(trim(a.invoice_id)), a.updated_at desc
      )
      insert into public.c1_mid_escalations (
        invoice_id,
-       pic,
+       staff_name,
        judul_issue,
        deskripsi_issue,
        date,
        priority,
        status,
-       due_date,
        customer_name,
-       c1_customer_id,
+       a1_customer_id,
        outstanding_amount,
        days_overdue,
        updated_at
@@ -448,20 +488,21 @@ const procedures = [
          else 'Low'
        end,
        'pending',
-       s.due_date,
        s.customer_name,
-       s.c1_customer_id,
+       s.a1_customer_id,
        s.outstanding_amount,
        s.days_overdue,
        now()
      from overdue_source s
      on conflict (invoice_id) do update set
        customer_name = excluded.customer_name,
-       c1_customer_id = excluded.c1_customer_id,
+       a1_customer_id = coalesce(excluded.a1_customer_id, c1_mid_escalations.a1_customer_id),
        outstanding_amount = excluded.outstanding_amount,
        days_overdue = excluded.days_overdue,
-       due_date = excluded.due_date,
-       priority = excluded.priority,
+       priority = case
+         when c1_mid_escalations.status = 'done' then c1_mid_escalations.priority
+         else excluded.priority
+       end,
        updated_at = now();
 
      get diagnostics synced_count = row_count;
@@ -914,35 +955,35 @@ const procedures = [
    as $function$
    declare
      v_customer_name text;
-     v_c1_customer_id uuid;
+     v_raw_customer_id uuid;
+     v_a1_customer_id uuid;
      v_outstanding_amount numeric(18,2) := 0;
-     v_due_date date;
      v_days_overdue integer := 0;
      v_priority text := 'Medium';
      v_mid_status text := 'in_progress';
-     v_effective_due_date date;
    begin
      if (TG_OP = 'DELETE') then
        return old;
      end if;
 
-     select oa.due_date, oa.days_overdue, oa.c1_customer_id
-       into v_due_date, v_days_overdue, v_c1_customer_id
+     select oa.days_overdue, coalesce(oa.c1_customer_id, oa.customer_id)
+       into v_days_overdue, v_raw_customer_id
        from public.c1_overdue_alert oa
       where lower(trim(oa.invoice_id)) = lower(trim(new.invoice_id))
       limit 1;
 
-     select s.customer_name, coalesce(v_c1_customer_id, s.c1_customer_id), s.outstanding_amount, coalesce(v_due_date, s.due_date)
-       into v_customer_name, v_c1_customer_id, v_outstanding_amount, v_due_date
+     select s.customer_name, coalesce(v_raw_customer_id, s.c1_customer_id, s.customer_id), s.outstanding_amount
+       into v_customer_name, v_raw_customer_id, v_outstanding_amount
        from public.c1_outstanding_staging_rows s
       where lower(trim(s.invoice_number)) = lower(trim(new.invoice_id))
       order by s.created_at desc
       limit 1;
 
-     if v_customer_name is null and v_c1_customer_id is not null then
-       select a.company_name into v_customer_name
+     if v_raw_customer_id is not null then
+       select a.id, coalesce(v_customer_name, a.company_name)
+         into v_a1_customer_id, v_customer_name
          from public.a1_customers a
-        where a.id = v_c1_customer_id
+        where a.id = v_raw_customer_id
         limit 1;
      end if;
 
@@ -968,11 +1009,9 @@ const procedures = [
        v_mid_status := 'in_progress';
      end if;
 
-     v_effective_due_date := coalesce(new.promise_date, v_due_date);
-
      insert into public.c1_mid_escalations (
-       invoice_id, pic, judul_issue, deskripsi_issue, date, priority, status,
-       due_date, customer_name, c1_customer_id, outstanding_amount, days_overdue,
+       invoice_id, staff_name, judul_issue, deskripsi_issue, date, priority, status,
+       customer_name, a1_customer_id, outstanding_amount, days_overdue,
        follow_up_action, promise_date, last_notes, log_id, created_at, updated_at
      ) values (
        trim(new.invoice_id),
@@ -982,9 +1021,8 @@ const procedures = [
        coalesce(new.assigned_at, now()),
        v_priority,
        v_mid_status,
-       v_effective_due_date,
        v_customer_name,
-       v_c1_customer_id,
+       v_a1_customer_id,
        coalesce(v_outstanding_amount, 0),
        v_days_overdue,
        new.follow_up_action,
@@ -995,15 +1033,14 @@ const procedures = [
        now()
      )
      on conflict (invoice_id) do update set
-       pic = coalesce(nullif(trim(excluded.pic), ''), c1_mid_escalations.pic),
+       staff_name = coalesce(nullif(trim(excluded.staff_name), ''), c1_mid_escalations.staff_name),
        judul_issue = excluded.judul_issue,
        deskripsi_issue = coalesce(excluded.deskripsi_issue, c1_mid_escalations.deskripsi_issue),
        date = excluded.date,
        priority = excluded.priority,
        status = excluded.status,
-       due_date = coalesce(excluded.due_date, c1_mid_escalations.due_date),
        customer_name = coalesce(excluded.customer_name, c1_mid_escalations.customer_name),
-       c1_customer_id = coalesce(excluded.c1_customer_id, c1_mid_escalations.c1_customer_id),
+       a1_customer_id = coalesce(excluded.a1_customer_id, c1_mid_escalations.a1_customer_id),
        outstanding_amount = coalesce(excluded.outstanding_amount, c1_mid_escalations.outstanding_amount),
        days_overdue = excluded.days_overdue,
        follow_up_action = excluded.follow_up_action,

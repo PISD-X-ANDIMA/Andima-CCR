@@ -35,7 +35,31 @@ test("MID escalation table migration and schema operate without c1_assignment", 
       file_name text not null default 'test.xlsx',
       document_type text not null default 'OUTSTANDING_REPORT',
       validation_status text not null default 'validated',
+      uploader_user_id uuid,
+      storage_bucket text default 'c1-document-uploads',
+      storage_path text default 'test/path.xlsx',
       created_at timestamptz default now()
+    );
+
+    create table public.c1_document_deletion_audit (
+      audit_id uuid primary key default gen_random_uuid(),
+      document_id uuid,
+      file_name text,
+      document_type text,
+      validation_status text,
+      uploader_user_id uuid,
+      deleted_by uuid,
+      storage_bucket text,
+      storage_path text,
+      deleted_at timestamptz default now()
+    );
+
+    create table public.c1_company_sales_staging_rows (
+      id uuid primary key default gen_random_uuid(),
+      document_id uuid references public.c1_document_uploads(id) on delete cascade,
+      period_month date,
+      revenue numeric(18,2) default 0,
+      total_cost numeric(18,2) default 0
     );
 
     create table public.c1_outstanding_staging_rows (
@@ -49,6 +73,23 @@ test("MID escalation table migration and schema operate without c1_assignment", 
       due_date date not null,
       bulk_close_status text,
       created_at timestamptz default now()
+    );
+
+    create table public.c1_payment_transactions (
+      payment_id uuid primary key default gen_random_uuid(),
+      invoice_number text,
+      customer_id uuid,
+      amount numeric(18,2) default 0,
+      payment_date date default current_date
+    );
+
+    create table public.c1_macro_metric (
+      period_month date primary key,
+      revenue numeric(18,2) default 0,
+      cost numeric(18,2) default 0,
+      total_outstanding numeric(18,2) default 0,
+      validation_status text default 'validated',
+      updated_at timestamptz default now()
     );
 
     create table public.c1_overdue_alert (
@@ -182,17 +223,52 @@ test("MID escalation table migration and schema operate without c1_assignment", 
   assert.equal(esc2.rows[0].follow_up_action, 'CALL');
   assert.ok(esc2.rows[0].promise_date, 'Must preserve promise_date');
 
-  // 6. Test Scenario C: Staff updates follow-up log to COMPLETED
+  // 6. Test Scenario C: Staff updates follow-up log to COMPLETED and overdue alerts refresh
   await db.exec(`
     update public.c1_follow_up_logs
     set follow_up_status = 'COMPLETED', notes = 'Invoice lunas ditransfer customer.'
     where invoice_id = 'INV-OVERDUE-001';
+
+    select public.c1_refresh_overdue_alerts(current_date);
   `);
 
   const esc3 = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
-  assert.equal(esc3.rows.length, 1);
+  assert.equal(esc3.rows.length, 1, "Settled invoice remains visible as done in MID escalations");
   assert.equal(esc3.rows[0].status, 'done');
   assert.equal(esc3.rows[0].deskripsi_issue, 'Invoice lunas ditransfer customer.');
+
+  // 7. Test Scenario D: Uploading a second doc with shared & new invoice syncs automatically
+  await db.exec(`
+    insert into public.c1_document_uploads (id, file_name, document_type, validation_status)
+    values
+      ('22222222-2222-2222-2222-222222222222', 'outstanding2.xlsx', 'OUTSTANDING_REPORT', 'validated'),
+      ('33333333-3333-3333-3333-333333333333', 'outstanding3.xlsx', 'OUTSTANDING_REPORT', 'validated');
+
+    insert into public.c1_outstanding_staging_rows (
+      document_id, invoice_number, customer_name, c1_customer_id, outstanding_amount, due_date
+    ) values
+      ('22222222-2222-2222-2222-222222222222', 'INV-SHARED-001', 'PT Nusantara Logistik Jaya', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 9000000, current_date - 40),
+      ('33333333-3333-3333-3333-333333333333', 'INV-SHARED-001', 'PT Nusantara Logistik Jaya', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 9500000, current_date - 40),
+      ('22222222-2222-2222-2222-222222222222', 'INV-DOC2-ONLY', 'PT Nusantara Logistik Jaya', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 4000000, current_date - 35);
+
+    select public.c1_refresh_overdue_alerts(current_date);
+  `);
+
+  const doc2Synced = await db.query(`select invoice_id, status from public.c1_mid_escalations where invoice_id in ('INV-SHARED-001', 'INV-DOC2-ONLY') order by invoice_id;`);
+  assert.equal(doc2Synced.rows.length, 2, "Both uploaded overdue invoices must sync to MID escalations via refresh");
+
+  // 8. Test Scenario E: Deleting Document 2 deletes INV-DOC2-ONLY from MID escalations, keeps INV-SHARED-001
+  await db.exec(`select public.c1_delete_uploaded_document('22222222-2222-2222-2222-222222222222'::uuid, null);`);
+
+  const afterDoc2Delete = await db.query(`select invoice_id from public.c1_mid_escalations where invoice_id in ('INV-SHARED-001', 'INV-DOC2-ONLY');`);
+  assert.deepEqual(afterDoc2Delete.rows.map((r) => r.invoice_id), ['INV-SHARED-001']);
+
+  // 9. Test Scenario F: Deleting Document 1 removes INV-OVERDUE-001 from MID escalations and follow-up logs
+  await db.exec(`select public.c1_delete_uploaded_document('11111111-1111-1111-1111-111111111111'::uuid, null);`);
+  const afterDoc1DeleteEsc = await db.query(`select * from public.c1_mid_escalations where invoice_id = 'INV-OVERDUE-001';`);
+  const afterDoc1DeleteLogs = await db.query(`select * from public.c1_follow_up_logs where invoice_id = 'INV-OVERDUE-001';`);
+  assert.equal(afterDoc1DeleteEsc.rows.length, 0, "Deleted document invoice must be purged from c1_mid_escalations");
+  assert.equal(afterDoc1DeleteLogs.rows.length, 0, "Deleted document invoice must be purged from c1_follow_up_logs");
 });
 
 test("Follow-up progress sync function updates c1_mid_escalations directly without c1_assignment", async () => {
