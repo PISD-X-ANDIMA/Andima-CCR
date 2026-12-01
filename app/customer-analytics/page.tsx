@@ -137,6 +137,7 @@ export default function CustomerAnalyticsPage() {
               <table className="w-full min-w-[560px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                    <th className="w-14 px-4 py-3.5 text-center">{t("common.colNo", "No")}</th>
                     <th className="px-6 py-3.5">{t("common.company", "Company")}</th>
                   </tr>
                 </thead>
@@ -144,9 +145,10 @@ export default function CustomerAnalyticsPage() {
                   {isLoading ? (
                     <CustomerTableSkeleton />
                   ) : customers.length === 0 ? (
-                    <tr><td colSpan={1} className="px-6 py-12 text-center font-medium text-slate-400">{t("customerAnalytics.noCompaniesFound", "No companies found matching search criteria.")}</td></tr>
+                    <tr><td colSpan={2} className="px-6 py-12 text-center font-medium text-slate-400">{t("customerAnalytics.noCompaniesFound", "No companies found matching search criteria.")}</td></tr>
                   ) : (
-                    customers.map((customer) => {
+                    customers.map((customer, index) => {
+                      const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
                       const initials = customer.customer_name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase();
                       // Legacy customer.customer_codes and customer codes / kode customer subtitle replaced by invoice count
                       const _legacyCodes = customer.customer_codes ?? (customer.customer_code ? [customer.customer_code] : []);
@@ -156,6 +158,7 @@ export default function CustomerAnalyticsPage() {
                       const href = `/customer-analytics/${encodeURIComponent(companyId)}?returnTo=${encodeURIComponent(returnTo)}`;
                       return (
                         <tr key={companyId} className="transition-colors hover:bg-blue-50/60">
+                          <td className="px-4 py-4 text-center font-medium text-slate-500">{rowNumber}</td>
                           <td className="px-6 py-4">
                             <Link href={href} className="flex items-center gap-3">
                               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-700">{initials}</span>
@@ -211,6 +214,9 @@ function CustomerTableSkeleton() {
     <>
       {Array.from({ length: 5 }).map((_, index) => (
         <tr key={index} className="animate-pulse">
+          <td className="px-4 py-4 text-center">
+            <div className="mx-auto h-4 w-6 rounded bg-slate-200" />
+          </td>
           <td className="px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="h-9 w-9 shrink-0 rounded-lg bg-slate-200" />
@@ -219,9 +225,6 @@ function CustomerTableSkeleton() {
                 <div className="h-3 w-28 rounded bg-slate-100" />
               </div>
             </div>
-          </td>
-          <td className="px-6 py-4">
-            <div className="h-4 w-24 rounded bg-slate-200" />
           </td>
         </tr>
       ))}

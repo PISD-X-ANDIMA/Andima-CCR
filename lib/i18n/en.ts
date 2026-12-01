@@ -42,6 +42,7 @@ export const en = {
     "status": "Status",
     "action": "Action",
     "actions": "Actions",
+    "colNo": "No.",
     "all": "All",
     "branch": "Branch",
     "allBranches": "All Branches",

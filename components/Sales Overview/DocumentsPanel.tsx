@@ -136,6 +136,7 @@ export function RecentDocumentsPanel({
           <table className="min-w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600 font-semibold">
               <tr>
+                <th className="w-12 px-5 py-3 text-center">{t("common.colNo", "No")}</th>
                 <th className="px-5 py-3">{t("upload.colFile", "File")}</th>
                 <th className="px-5 py-3">{t("upload.colType", "Type")}</th>
                 <th className="px-5 py-3">{t("upload.colUploadDate", "Upload Date")}</th>
@@ -145,8 +146,11 @@ export function RecentDocumentsPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {documents.map((document) => (
+              {documents.map((document, index) => (
                 <tr key={document.id} className="text-slate-700">
+                  <td className="whitespace-nowrap px-5 py-3 text-center text-xs font-medium text-slate-500">
+                    {index + 1}
+                  </td>
                   <td className="max-w-[16rem] px-5 py-3">
                     <span className="block truncate font-semibold text-slate-900" title={document.file_name}>
                       {document.file_name}

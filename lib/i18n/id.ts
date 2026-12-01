@@ -42,6 +42,7 @@ export const id = {
     "status": "Status",
     "action": "Aksi",
     "actions": "Aksi",
+    "colNo": "No",
     "all": "Semua",
     "branch": "Cabang",
     "allBranches": "Semua Cabang",

@@ -493,6 +493,7 @@ function InvoiceTable({
         <table className="w-full min-w-[840px] border-collapse text-left text-xs">
           <thead className="sticky top-0 z-10 bg-slate-100 text-xs font-semibold text-slate-600">
             <tr className="border-b border-slate-200">
+              <th className="w-12 px-3 py-3 text-center">{t("common.colNo", "No")}</th>
               <th className="px-3 py-3">{t("overdue.colInvoice", "Invoice")}</th>
               <th className="px-3 py-3">{t("overdue.colCustomer", "Customer")}</th>
               <th className="px-3 py-3 text-right">{t("overdue.colOutstanding", "Outstanding")}</th>
@@ -506,7 +507,7 @@ function InvoiceTable({
               <InvoiceTableSkeleton />
             ) : errorMessage ? (
               <tr>
-                <td colSpan={6} className="px-4 py-14 text-center">
+                <td colSpan={7} className="px-4 py-14 text-center">
                   <AlertCircle className="mx-auto mb-2 h-5 w-5 text-red-500" />
                   <p className="text-xs font-semibold text-red-700">{errorMessage}</p>
                   <button type="button" onClick={onRetry} className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline cursor-pointer">
@@ -516,13 +517,14 @@ function InvoiceTable({
               </tr>
             ) : !invoices.length ? (
               <tr>
-                <td colSpan={6} className="px-4 py-14 text-center">
+                <td colSpan={7} className="px-4 py-14 text-center">
                   <FileWarning className="mx-auto mb-2 h-5 w-5 text-slate-300" />
                   <p className="text-xs font-semibold text-slate-500">{t("overdue.emptyFilter", "No invoices match the selected filter.")}</p>
                 </td>
               </tr>
             ) : (
-              invoices.map((invoice) => {
+              invoices.map((invoice, index) => {
+                const rowNumber = (currentPage - 1) * pageSize + index + 1;
                 const contactText = invoice.contact_person?.name && invoice.contact_person.name !== "-" && invoice.contact_person.name !== "Kontak tidak tersedia" && invoice.contact_person.name !== "Contact not available"
                   ? `${invoice.contact_person.name}${invoice.contact_person.phone && invoice.contact_person.phone !== "-" && invoice.contact_person.phone !== "Kontak tidak tersedia" && invoice.contact_person.phone !== "Contact not available" ? ` (${invoice.contact_person.phone})` : ""}`
                   : t("overdue.contactUnavailable", "Contact not available");
@@ -543,6 +545,9 @@ function InvoiceTable({
                     className={`cursor-pointer transition hover:bg-blue-50/40 ${selectedInvoice?.id === invoice.id ? "bg-blue-50/70" : "bg-white"} ${openActionMenuId === invoice.id ? "relative z-30" : ""
                       }`}
                   >
+                    <td className="px-3 py-3 text-center font-medium text-slate-500">
+                      {rowNumber}
+                    </td>
                     <td className="px-3 py-3">
                       <p className="font-semibold text-blue-700">{invoice.invoice_number}</p>
                       <p className="mt-0.5 text-[11px] text-slate-500">{formatDate(invoice.due_date, language)}</p>
@@ -671,6 +676,9 @@ function InvoiceTableSkeleton() {
     <>
       {[1, 2, 3, 4, 5].map((item) => (
         <tr key={item} className="animate-pulse">
+          <td className="px-3 py-3 text-center">
+            <div className="h-4 w-6 mx-auto rounded bg-slate-200" />
+          </td>
           <td className="px-3 py-3">
             <div className="space-y-1.5">
               <div className="h-4 w-28 rounded bg-slate-200" />

@@ -215,6 +215,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="bg-slate-50 text-xs font-bold text-slate-800 border-b border-slate-200">
                 <tr>
+                  <th className="w-12 px-4 py-3 text-center">{t("common.colNo", "No")}</th>
                   <th className="px-4 py-3">{t("customerAnalytics.colInvoiceNumber", "Invoice Number")}</th>
                   <th className="px-4 py-3">{t("customerAnalytics.colSourceName", "Source Name")}</th>
                   <th className="px-4 py-3">{t("common.amount", "Amount")}</th>
@@ -224,7 +225,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {paginatedCodeRows.map((row) => (
+                {paginatedCodeRows.map((row, index) => (
                   <tr
                     key={`${row.code}-${row.date}-${row.amount}`}
                     onClick={() => {
@@ -249,6 +250,9 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                     }}
                     className="hover:bg-blue-50/60 cursor-pointer transition"
                   >
+                    <td className="px-4 py-3 text-center font-medium text-slate-500">
+                      {(codePage - 1) * codePageSize + index + 1}
+                    </td>
                     <td className="px-4 py-3 font-bold text-blue-700 underline-offset-2 hover:underline">
                       <div className="flex items-center gap-1.5">
                         <span>{row.code}</span>

@@ -165,6 +165,37 @@ test("OverdueAlertView, SalesOverview, CustomerAnalyticsDetail, and CustomTable 
   assert.match(customTableContent, /onPageSizeChange/);
 });
 
+test("i18n defines common.colNo in EN and ID without colliding with common.no, and main tables include No column", () => {
+  const en = fs.readFileSync("lib/i18n/en.ts", "utf8");
+  const id = fs.readFileSync("lib/i18n/id.ts", "utf8");
+  assert.match(en, /"colNo":\s*"No\."/);
+  assert.match(id, /"colNo":\s*"No"/);
+  assert.match(en, /"no":\s*"No"/);
+  assert.match(id, /"no":\s*"Tidak"/);
+
+  const overdue = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
+  assert.match(overdue, /common\.colNo/);
+  assert.match(overdue, /\(currentPage - 1\) \* pageSize \+ index \+ 1/);
+  assert.match(overdue, /colSpan=\{7\}/);
+
+  const analytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
+  assert.match(analytics, /common\.colNo/);
+  assert.match(analytics, /\(currentPage - 1\) \* itemsPerPage \+ index \+ 1/);
+  assert.match(analytics, /colSpan=\{2\}/);
+
+  const docs = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
+  assert.match(docs, /common\.colNo/);
+  assert.match(docs, /\(page - 1\) \* pageSize \+ index \+ 1/);
+  assert.match(docs, /colSpan=\{8\}/);
+
+  const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
+  assert.match(detail, /common\.colNo/);
+  assert.match(detail, /\(codePage - 1\) \* codePageSize \+ index \+ 1/);
+
+  const panel = fs.readFileSync("components/Sales Overview/DocumentsPanel.tsx", "utf8");
+  assert.match(panel, /common\.colNo/);
+});
+
 
 
 
