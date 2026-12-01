@@ -64,6 +64,30 @@ id_rsa*
 id_ecdsa*
 id_ed25519*
 *.pub.key
+*.truststore
+*.jwk
+*.jwks
+*.ppk
+*.creds
+*.credentials
+.secret
+.secrets
+.secrets/
+.credentials
+.credentials/
+secrets.*
+secret*.json
+secret*.yaml
+secret*.yml
+secret*.toml
+creds*.*
+credentials/
+credentials.*
+credential.*
+apikey*
+api-key*
+api_key*
+.neon.*
 
 # AI tooling, agent configurations, skills, and plugins (Gemini, Antigravity, Claude, Cursor, etc.)
 .gemini
