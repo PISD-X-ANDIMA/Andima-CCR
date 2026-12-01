@@ -276,23 +276,35 @@ test("Follow-up progress sync function updates c1_mid_escalations directly witho
   assert.match(syncSource, /export async function syncFollowUpToMidEscalation/);
   assert.match(syncSource, /export async function handleFollowUpLogDeletedFromMid/);
   assert.match(syncSource, /export async function syncPendingOverdueToMidEscalations/);
+  assert.match(syncSource, /export async function pruneOrphanedMidEscalations/);
+  assert.match(syncSource, /staffName/);
+  assert.match(syncSource, /a1CustomerId/);
+  assert.doesNotMatch(syncSource, /\bpic\b/);
+  const midBlocks = syncSource.match(/prisma\.c1MidEscalation\.\w+\([\s\S]*?\}\);/g) ?? [];
+  assert.ok(midBlocks.length >= 3, "Must have at least 3 c1MidEscalation operations");
+  for (const block of midBlocks) {
+    assert.doesNotMatch(block, /\bdueDate\b|\bc1CustomerId\b|\bpic\b/);
+  }
   assert.doesNotMatch(syncSource, /c1_assignment/);
 
   const overdueApiSource = readFileSync(new URL("../lib/supabaseOverdueApi.ts", import.meta.url), "utf8");
   assert.match(overdueApiSource, /syncFollowUpToMidEscalation/);
   assert.match(overdueApiSource, /handleFollowUpLogDeletedFromMid/);
+
+  const deleteRouteSource = readFileSync(new URL("../app/api/v1/documents/[id]/route.ts", import.meta.url), "utf8");
+  assert.match(deleteRouteSource, /pruneOrphanedMidEscalations/);
 });
 
 test("MID escalation TypeScript types and API route exist and match spec", () => {
   const overdueTypes = readFileSync(new URL("../types/overdue.ts", import.meta.url), "utf8");
-  assert.match(overdueTypes, /export interface MidEscalationRecord/);
-  assert.match(overdueTypes, /pic:\s*string/);
+  assert.match(overdueTypes, /export interface MidEscalationRecord[\s\S]*staff_name:\s*string/);
+  assert.match(overdueTypes, /export interface MidEscalationRecord[\s\S]*a1_customer_id\?:\s*string/);
   assert.match(overdueTypes, /judul_issue:\s*string/);
   assert.match(overdueTypes, /deskripsi_issue:\s*string/);
   assert.match(overdueTypes, /date:\s*string/);
   assert.match(overdueTypes, /priority:\s*'High'/);
   assert.match(overdueTypes, /status:\s*'pending'/);
-  assert.match(overdueTypes, /due_date:\s*string/);
+  assert.doesNotMatch(overdueTypes, /export interface MidEscalationRecord\s*\{[^}]*(\bpic:\s*string|due_date:|c1_customer_id\?:)/);
 
   const routePath = new URL("../app/api/v1/mid/escalations/route.ts", import.meta.url);
   assert.ok(existsSync(routePath), "API route must exist");
@@ -302,5 +314,8 @@ test("MID escalation TypeScript types and API route exist and match spec", () =>
 
   const midApiSource = readFileSync(new URL("../lib/supabaseMidApi.ts", import.meta.url), "utf8");
   assert.match(midApiSource, /prisma\.c1MidEscalation/);
+  assert.match(midApiSource, /staff_name:\s*item\.staffName/);
+  assert.match(midApiSource, /a1_customer_id:\s*item\.a1CustomerId/);
+  assert.doesNotMatch(midApiSource, /\bpic\b|due_date|c1_customer_id/);
   assert.doesNotMatch(midApiSource, /c1_assignment/);
 });

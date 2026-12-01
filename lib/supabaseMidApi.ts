@@ -30,7 +30,7 @@ export async function fetchMidEscalationsFromSupabase(query: MidEscalationsQuery
         { invoiceId: { contains: q, mode: "insensitive" } },
         { judulIssue: { contains: q, mode: "insensitive" } },
         { customerName: { contains: q, mode: "insensitive" } },
-        { pic: { contains: q, mode: "insensitive" } },
+        { staffName: { contains: q, mode: "insensitive" } },
       ];
     }
 
@@ -47,21 +47,20 @@ export async function fetchMidEscalationsFromSupabase(query: MidEscalationsQuery
     const formatted: MidEscalationRecord[] = items.map((item) => ({
       id: item.id,
       invoice_id: item.invoiceId,
-      pic: item.pic,
+      staff_name: item.staffName,
       judul_issue: item.judulIssue,
       deskripsi_issue: item.deskripsiIssue,
       date: item.date.toISOString(),
       priority: item.priority,
       status: item.status,
-      due_date: item.dueDate ? item.dueDate.toISOString().slice(0, 10) : null,
       customer_name: item.customerName,
-      c1_customer_id: item.c1CustomerId,
+      a1_customer_id: item.a1CustomerId,
       outstanding_amount: item.outstandingAmount ? Number(item.outstandingAmount) : 0,
       days_overdue: item.daysOverdue ?? 0,
       follow_up_action: item.followUpAction,
       promise_date: item.promiseDate ? item.promiseDate.toISOString().slice(0, 10) : null,
       last_notes: item.lastNotes,
-      assignment_id: item.logId,
+      log_id: item.logId,
       created_at: item.createdAt.toISOString(),
       updated_at: item.updatedAt.toISOString(),
     }));
@@ -90,7 +89,7 @@ export async function fetchMidEscalationsFromSupabase(query: MidEscalationsQuery
     }
     if (query.search && query.search.trim()) {
       const q = query.search.trim();
-      builder = builder.or(`invoice_id.ilike.%${q}%,judul_issue.ilike.%${q}%,customer_name.ilike.%${q}%,pic.ilike.%${q}%`);
+      builder = builder.or(`invoice_id.ilike.%${q}%,judul_issue.ilike.%${q}%,customer_name.ilike.%${q}%,staff_name.ilike.%${q}%`);
     }
 
     const { data, count, error } = await builder

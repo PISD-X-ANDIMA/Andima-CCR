@@ -26,6 +26,27 @@ function calculatePriority(daysOverdue: number): string {
   return "Low";
 }
 
+async function resolveValidA1Customer(
+  candidateIds: Array<string | null | undefined>,
+  fallbackName: string | null
+): Promise<{ a1CustomerId: string | null; customerName: string | null }> {
+  let customerName = fallbackName;
+  for (const candidateId of candidateIds) {
+    if (!candidateId) continue;
+    const cust = await prisma.a1Customer.findUnique({
+      where: { id: candidateId },
+      select: { id: true, companyName: true },
+    });
+    if (cust) {
+      return {
+        a1CustomerId: cust.id,
+        customerName: customerName || cust.companyName,
+      };
+    }
+  }
+  return { a1CustomerId: null, customerName };
+}
+
 /**
  * Synchronizes follow-up log updates directly to c1_mid_escalations.
  * This runs directly using follow-up logs.
@@ -36,13 +57,12 @@ export async function syncFollowUpToMidEscalation(params: SyncFollowUpParams): P
   if (!cleanInvoiceId) return;
 
   try {
-    // 1. Fetch overdue invoice context (alert, staging, customer)
     const alert = await prisma.c1OverdueAlert.findUnique({
       where: { invoiceId: cleanInvoiceId },
       select: {
-        dueDate: true,
         daysOverdue: true,
         alertStatus: true,
+        customerId: true,
         c1CustomerId: true,
       },
     });
@@ -51,35 +71,22 @@ export async function syncFollowUpToMidEscalation(params: SyncFollowUpParams): P
       where: { invoiceNumber: { equals: cleanInvoiceId, mode: "insensitive" } },
       select: {
         customerName: true,
+        customerId: true,
         c1CustomerId: true,
         outstandingAmount: true,
-        dueDate: true,
       },
       orderBy: { createdAt: "desc" },
     });
 
-    let customerName = staging?.customerName || null;
-    const c1CustomerId = alert?.c1CustomerId || staging?.c1CustomerId || null;
-
-    if (!customerName && c1CustomerId) {
-      const cust = await prisma.a1Customer.findUnique({
-        where: { id: c1CustomerId },
-        select: { companyName: true },
-      });
-      if (cust) customerName = cust.companyName;
-    }
+    const { a1CustomerId, customerName } = await resolveValidA1Customer(
+      [alert?.c1CustomerId, alert?.customerId, staging?.c1CustomerId, staging?.customerId],
+      staging?.customerName || null
+    );
 
     const daysOverdue = alert?.daysOverdue ?? 0;
     const priority = calculatePriority(daysOverdue);
     const midStatus = mapStatusToMid(params.followUpStatus);
-    const pic = params.assignedTo?.trim() || "STAFF";
-
-    const invoiceDueDate = alert?.dueDate || staging?.dueDate || null;
-    const effectiveDueDate = params.promiseDate
-      ? new Date(params.promiseDate)
-      : invoiceDueDate
-      ? new Date(invoiceDueDate)
-      : null;
+    const staffName = params.assignedTo?.trim() || "STAFF";
 
     const deskripsiIssue = params.notes?.trim() || (params.followUpAction ? `Action: ${params.followUpAction}` : null);
     const judulIssue = `Invoice ${cleanInvoiceId} Overdue (${daysOverdue} hari)`;
@@ -90,14 +97,13 @@ export async function syncFollowUpToMidEscalation(params: SyncFollowUpParams): P
       where: { invoiceId: cleanInvoiceId },
       create: {
         invoiceId: cleanInvoiceId,
-        pic,
+        staffName,
         judulIssue,
         deskripsiIssue,
         priority,
         status: midStatus,
-        dueDate: effectiveDueDate,
         customerName: customerName || "Pelanggan Tidak Diketahui",
-        c1CustomerId,
+        a1CustomerId,
         outstandingAmount,
         daysOverdue,
         followUpAction: params.followUpAction || null,
@@ -107,14 +113,13 @@ export async function syncFollowUpToMidEscalation(params: SyncFollowUpParams): P
         date: new Date(),
       },
       update: {
-        pic,
+        staffName,
         judulIssue,
         deskripsiIssue,
         priority,
         status: midStatus,
-        dueDate: effectiveDueDate,
         customerName: customerName || undefined,
-        c1CustomerId: c1CustomerId || undefined,
+        a1CustomerId: a1CustomerId || undefined,
         outstandingAmount,
         daysOverdue,
         followUpAction: params.followUpAction !== undefined ? params.followUpAction : undefined,
@@ -155,11 +160,10 @@ export async function handleFollowUpLogDeletedFromMid(invoiceId: string): Promis
         paymentAmount: latestLog.paymentAmount ? Number(latestLog.paymentAmount) : 0,
       });
     } else {
-      // No more follow up logs, reset status to pending and pic to Unassigned
       await prisma.c1MidEscalation.updateMany({
         where: { invoiceId: cleanInvoiceId },
         data: {
-          pic: "Unassigned",
+          staffName: "Unassigned",
           status: "pending",
           deskripsiIssue: null,
           followUpAction: null,
@@ -176,17 +180,41 @@ export async function handleFollowUpLogDeletedFromMid(invoiceId: string): Promis
 }
 
 /**
- * Ensures overdue invoices evaluated in C1 appear in c1_mid_escalations.
- * Invoices with no follow-up logs start with status 'pending' and pic 'Unassigned'.
+ * Removes escalations whose invoices no longer exist in any validated outstanding report rows.
+ */
+export async function pruneOrphanedMidEscalations(): Promise<number> {
+  try {
+    const result = await prisma.$executeRawUnsafe(`
+      delete from public.c1_mid_escalations m
+      where not exists (
+        select 1
+        from public.c1_outstanding_staging_rows r
+        join public.c1_document_uploads d on d.id = r.document_id
+        where d.validation_status = 'validated'
+          and lower(trim(r.invoice_number)) = lower(trim(m.invoice_id))
+      );
+    `);
+    return Number(result ?? 0);
+  } catch (error) {
+    console.warn("[mid-escalation-sync] Non-fatal error pruning orphaned escalations:", error);
+    return 0;
+  }
+}
+
+/**
+ * Ensures overdue invoices evaluated in C1 appear in c1_mid_escalations
+ * and prunes escalations from deleted documents.
  */
 export async function syncPendingOverdueToMidEscalations(): Promise<number> {
   try {
+    await pruneOrphanedMidEscalations();
+
     const overdueAlerts = await prisma.c1OverdueAlert.findMany({
-      where: { overdueAlert: true },
+      where: { daysOverdue: { gt: 0 } },
       select: {
         invoiceId: true,
         daysOverdue: true,
-        dueDate: true,
+        customerId: true,
         c1CustomerId: true,
       },
     });
@@ -199,12 +227,10 @@ export async function syncPendingOverdueToMidEscalations(): Promise<number> {
         select: { id: true, logId: true, status: true },
       });
 
-      // If existing has a logId or is in progress/done, don't overwrite with pending
       if (existing && (existing.logId || existing.status !== "pending")) {
         continue;
       }
 
-      // Check if there is an existing follow-up log in c1_follow_up_logs
       const latestLog = await prisma.c1FollowUpLog.findFirst({
         where: { invoiceId: { equals: cleanInvoiceId, mode: "insensitive" } },
         orderBy: { assignedAt: "desc" },
@@ -226,25 +252,18 @@ export async function syncPendingOverdueToMidEscalations(): Promise<number> {
         continue;
       }
 
-      // No log yet: create or update baseline pending escalation
       const staging = await prisma.c1OutstandingStagingRow.findFirst({
         where: { invoiceNumber: { equals: cleanInvoiceId, mode: "insensitive" } },
-        select: { customerName: true, c1CustomerId: true, outstandingAmount: true, dueDate: true },
+        select: { customerName: true, customerId: true, c1CustomerId: true, outstandingAmount: true },
         orderBy: { createdAt: "desc" },
       });
 
-      let customerName = staging?.customerName || null;
-      const c1CustomerId = alert.c1CustomerId || staging?.c1CustomerId || null;
-      if (!customerName && c1CustomerId) {
-        const cust = await prisma.a1Customer.findUnique({
-          where: { id: c1CustomerId },
-          select: { companyName: true },
-        });
-        if (cust) customerName = cust.companyName;
-      }
+      const { a1CustomerId, customerName } = await resolveValidA1Customer(
+        [alert.c1CustomerId, alert.customerId, staging?.c1CustomerId, staging?.customerId],
+        staging?.customerName || null
+      );
 
       const priority = calculatePriority(alert.daysOverdue);
-      const effectiveDueDate = alert.dueDate || staging?.dueDate || null;
       const outstandingAmount = staging?.outstandingAmount ? Number(staging.outstandingAmount) : 0;
       const judulIssue = `Invoice ${cleanInvoiceId} Overdue (${alert.daysOverdue} hari)`;
 
@@ -252,23 +271,21 @@ export async function syncPendingOverdueToMidEscalations(): Promise<number> {
         where: { invoiceId: cleanInvoiceId },
         create: {
           invoiceId: cleanInvoiceId,
-          pic: "Unassigned",
+          staffName: "Unassigned",
           judulIssue,
           deskripsiIssue: null,
           priority,
           status: "pending",
-          dueDate: effectiveDueDate,
           customerName: customerName || "Pelanggan Tidak Diketahui",
-          c1CustomerId,
+          a1CustomerId,
           outstandingAmount,
           daysOverdue: alert.daysOverdue,
           date: new Date(),
         },
         update: {
           priority,
-          dueDate: effectiveDueDate,
           customerName: customerName || undefined,
-          c1CustomerId: c1CustomerId || undefined,
+          a1CustomerId: a1CustomerId || undefined,
           outstandingAmount,
           daysOverdue: alert.daysOverdue,
           updatedAt: new Date(),

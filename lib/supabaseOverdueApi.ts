@@ -242,7 +242,7 @@ export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), 
     );
     const result = rawResult?.[0]?.result as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
     if (result) {
-      void syncPendingOverdueToMidEscalations();
+      await syncPendingOverdueToMidEscalations();
       return {
         evaluated: Number(result?.evaluated ?? 0),
         overdue: Number(result?.overdue ?? 0),
@@ -258,7 +258,7 @@ export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), 
   const { data, error } = await supabase.rpc("c1_refresh_overdue_alerts", { p_evaluation_date: evaluationDate });
   if (error) throw error;
   const result = data as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
-  void syncPendingOverdueToMidEscalations();
+  await syncPendingOverdueToMidEscalations();
   return {
     evaluated: Number(result?.evaluated ?? 0),
     overdue: Number(result?.overdue ?? 0),
@@ -653,7 +653,7 @@ export async function deleteFollowUpProgressInSupabase(params: {
   if (deleteError) throw deleteError;
 
   // Sync deletion update to MID escalations safely
-  void handleFollowUpLogDeletedFromMid(cleanInvoiceId);
+  await handleFollowUpLogDeletedFromMid(cleanInvoiceId);
 
   return { success: true };
 }
@@ -710,7 +710,7 @@ export async function recordFollowUpProgressInSupabase(params: {
   }
 
   if (data) {
-    void syncFollowUpToMidEscalation({
+    await syncFollowUpToMidEscalation({
       logId: data.log_id,
       invoiceId: cleanInvoiceId,
       followUpStatus: data.follow_up_status,
@@ -787,7 +787,7 @@ export async function updateFollowUpProgressInSupabase(params: {
   }
 
   if (data) {
-    void syncFollowUpToMidEscalation({
+    await syncFollowUpToMidEscalation({
       logId: data.log_id,
       invoiceId: data.invoice_id,
       followUpStatus: data.follow_up_status,

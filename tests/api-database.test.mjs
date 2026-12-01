@@ -36,11 +36,13 @@ function load(path, mocks = {}, extras = {}) {
       syncFollowUpToMidEscalation: async () => {},
       handleFollowUpLogDeletedFromMid: async () => {},
       syncPendingOverdueToMidEscalations: async () => 0,
+      pruneOrphanedMidEscalations: async () => 0,
     },
     "@/lib/midEscalationSync": {
       syncFollowUpToMidEscalation: async () => {},
       handleFollowUpLogDeletedFromMid: async () => {},
       syncPendingOverdueToMidEscalations: async () => 0,
+      pruneOrphanedMidEscalations: async () => 0,
     },
     ...mocks,
   };

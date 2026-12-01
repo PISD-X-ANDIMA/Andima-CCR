@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/server/admin";
 import { canUpload, getCcrProfile } from "@/lib/server/authorization";
 import { cleanupDocumentStorage } from "@/lib/server/documentStorageCleanup";
 import { prisma } from "@/lib/prisma";
+import { pruneOrphanedMidEscalations } from "@/lib/midEscalationSync";
 
 function response(status: number, body: unknown) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store, max-age=0" } });
@@ -73,6 +74,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   }
 
   const cleanup = await cleanupDocumentStorage(admin, deleted.audit_id, deleted.storage_bucket, deleted.storage_path);
+  await pruneOrphanedMidEscalations();
   return response(200, {
     data: {
       documentId: deleted.document_id,
