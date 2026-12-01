@@ -326,7 +326,8 @@ test("MID escalation TypeScript types and API route exist and match spec", () =>
   assert.match(overdueTypes, /deskripsi_issue:\s*string/);
   assert.match(overdueTypes, /date:\s*string/);
   assert.match(overdueTypes, /priority:\s*'High'/);
-  assert.match(overdueTypes, /status:\s*'pending'/);
+  assert.match(overdueTypes, /status:\s*'pending'\s*\|\s*'in_progress'\s*\|\s*'promise_to_pay'\s*\|\s*'completed'/);
+  assert.doesNotMatch(overdueTypes, /in_review/);
   assert.doesNotMatch(overdueTypes, /export interface MidEscalationRecord\s*\{[^}]*(\bpic:\s*string|due_date:|c1_customer_id\?:)/);
 
   const routePath = new URL("../app/api/v1/mid/escalations/route.ts", import.meta.url);

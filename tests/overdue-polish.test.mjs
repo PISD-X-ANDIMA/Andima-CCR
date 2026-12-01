@@ -82,11 +82,12 @@ test("Overdue preview history is isolated from table selection and ignores stale
 });
 
 test("Follow-up timeline labels follow the active language and hide assignment status badges", () => {
-  assert.match(followUpLabels, /IN_PROGRESS/);
-  assert.match(followUpLabels, /PROMISE_TO_PAY/);
-  assert.match(followUpLabels, /COMPLETED/);
-  assert.match(followUpLabels, /DISPUTE/);
-  assert.match(followUpLabels, /normalized === "ASSIGNED"\) return null/);
+  assert.match(followUpLabels, /pending/);
+  assert.match(followUpLabels, /in_progress/);
+  assert.match(followUpLabels, /promise_to_pay/);
+  assert.match(followUpLabels, /completed/);
+  assert.doesNotMatch(followUpLabels, /DISPUTE|dispute/);
+  assert.match(followUpLabels, /normalized === "assigned"\) return null/);
   assert.match(followUpLabels, /"chat \(whatsapp \/ others\)"/);
   assert.match(indonesianTranslations, /"statusInProgress": "Dalam Proses"/);
   assert.match(indonesianTranslations, /"actionCall": "Telepon"/);
@@ -102,11 +103,11 @@ test("OverdueInvoiceCreateView dynamic form, English status, wide layout, and to
   assert.match(createView, /Status Invoice/);
   assert.doesNotMatch(createView, /Status Kondisi Invoice/);
 
-  // 2. Options in full English
-  assert.match(createView, /<option value="IN_PROGRESS">In Progress<\/option>/);
-  assert.match(createView, /<option value="PROMISE_TO_PAY">Promise to Pay<\/option>/);
-  assert.match(createView, /<option value="COMPLETED">Completed<\/option>/);
-  assert.match(createView, /<option value="DISPUTE">Dispute<\/option>/);
+  // 2. Unified lowercase options without DISPUTE
+  assert.match(createView, /<option value="in_progress">In Progress<\/option>/);
+  assert.match(createView, /<option value="promise_to_pay">Promise to Pay<\/option>/);
+  assert.match(createView, /<option value="completed">Completed<\/option>/);
+  assert.doesNotMatch(createView, /DISPUTE|Dispute/);
   assert.match(createView, /router\.push\("\/overdue-alert"\)/);
 
   // 3. No "(Opsional)" labels

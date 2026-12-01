@@ -27,7 +27,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
     const { invoiceId } = await context.params;
     const cleanInvoiceId = invoiceId.trim();
 
-    let followUpStatus = "IN_PROGRESS";
+    let followUpStatus = "in_progress";
     let followUpAction: string | null = null;
     let promiseDate: string | null = null;
     let notes: string | null = null;
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
-      followUpStatus = (formData.get("followUpStatus") as string) || "IN_PROGRESS";
+      followUpStatus = ((formData.get("followUpStatus") as string) || "in_progress").trim().toLowerCase();
       followUpAction = (formData.get("followUpAction") as string) || null;
       promiseDate = (formData.get("promiseDate") as string) || null;
       notes = (formData.get("notes") as string) || null;
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
         paymentAmount?: number | string;
         payment_amount?: number | string;
       };
-      followUpStatus = body.followUpStatus || "IN_PROGRESS";
+      followUpStatus = (body.followUpStatus || "in_progress").trim().toLowerCase();
       followUpAction = body.followUpAction || null;
       promiseDate = body.promiseDate || null;
       notes = body.notes || null;
@@ -158,7 +158,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       assignmentId = (formData.get("assignmentId") as string) || (formData.get("assignment_id") as string) || "";
-      if (formData.has("followUpStatus")) followUpStatus = formData.get("followUpStatus") as string;
+      if (formData.has("followUpStatus")) followUpStatus = String(formData.get("followUpStatus") || "").trim().toLowerCase();
       if (formData.has("followUpAction")) followUpAction = (formData.get("followUpAction") as string) || null;
       if (formData.has("promiseDate")) promiseDate = (formData.get("promiseDate") as string) || null;
       if (formData.has("notes")) notes = (formData.get("notes") as string) || null;
@@ -219,7 +219,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
         payment_amount?: number | string;
       };
       assignmentId = body.assignmentId || body.assignment_id || "";
-      if (body.followUpStatus !== undefined) followUpStatus = body.followUpStatus;
+      if (body.followUpStatus !== undefined) followUpStatus = String(body.followUpStatus || "").trim().toLowerCase();
       if (body.followUpAction !== undefined) followUpAction = body.followUpAction || null;
       if (body.promiseDate !== undefined) promiseDate = body.promiseDate || null;
       if (body.notes !== undefined) notes = body.notes || null;

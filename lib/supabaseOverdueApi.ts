@@ -8,6 +8,14 @@ import { syncFollowUpToMidEscalation, handleFollowUpLogDeletedFromMid, syncPendi
 
 export const getSupabaseClient = createAdminClient;
 
+function normalizeFollowUpStatusValue(status?: string | null): "pending" | "in_progress" | "promise_to_pay" | "completed" {
+  const s = String(status ?? "").trim().toLowerCase();
+  if (s === "completed" || s === "done" || s === "settled") return "completed";
+  if (s === "promise_to_pay") return "promise_to_pay";
+  if (s === "pending") return "pending";
+  return "in_progress";
+}
+
 export function describeSupabaseError(error: unknown) {
   if (error instanceof Error) return error.message;
   if (error && typeof error === "object") {
@@ -341,7 +349,7 @@ export async function fetchOverdueAlertsFromSupabase(options: OverdueQueryOption
       const res = await supabase
         .from("c1_follow_up_logs")
         .select("invoice_id")
-        .eq("follow_up_status", "COMPLETED");
+        .in("follow_up_status", ["completed", "COMPLETED"]);
       return res.data ?? [];
     } catch {
       return [];
@@ -603,7 +611,7 @@ export async function reverseSettlementPaymentInSupabase(assignmentId: string, i
       .from("c1_follow_up_logs")
       .select("log_id")
       .ilike("invoice_id", cleanInvoiceId)
-      .eq("follow_up_status", "COMPLETED")
+      .in("follow_up_status", ["completed", "COMPLETED"])
       .neq("log_id", assignmentId)
       .limit(1);
 
@@ -641,7 +649,7 @@ export async function deleteFollowUpProgressInSupabase(params: {
     return { success: false, error: "Follow-up log not found." };
   }
 
-  if (existing.follow_up_status === "COMPLETED") {
+  if (String(existing.follow_up_status ?? "").trim().toLowerCase() === "completed") {
     await reverseSettlementPaymentInSupabase(cleanAssignmentId, cleanInvoiceId);
   }
 
@@ -675,11 +683,12 @@ export async function recordFollowUpProgressInSupabase(params: {
   const supabase = getSupabaseClient();
   const assignedTo = params.assignedTo?.trim() || "STAFF";
 
+  const normalizedStatus = normalizeFollowUpStatusValue(params.followUpStatus);
   const insertData: Record<string, unknown> = {
     invoice_id: cleanInvoiceId,
     assigned_to: assignedTo,
     assigned_by: params.updatedBy,
-    follow_up_status: params.followUpStatus || "IN_PROGRESS",
+    follow_up_status: normalizedStatus,
     follow_up_action: params.followUpAction || null,
     promise_date: params.promiseDate || null,
     notes: params.notes?.trim() || null,
@@ -696,7 +705,7 @@ export async function recordFollowUpProgressInSupabase(params: {
 
   if (error) throw error;
 
-  if (data && params.followUpStatus === "COMPLETED") {
+  if (data && normalizedStatus === "completed") {
     try {
       await recordSettlementPaymentInSupabase({
         invoiceId: cleanInvoiceId,
@@ -746,7 +755,10 @@ export async function updateFollowUpProgressInSupabase(params: {
     updated_by: params.updatedBy,
   };
 
-  if (params.followUpStatus !== undefined) updateData.follow_up_status = params.followUpStatus;
+  const normalizedUpdateStatus = params.followUpStatus !== undefined
+    ? normalizeFollowUpStatusValue(params.followUpStatus)
+    : undefined;
+  if (normalizedUpdateStatus !== undefined) updateData.follow_up_status = normalizedUpdateStatus;
   if (params.followUpAction !== undefined) updateData.follow_up_action = params.followUpAction;
   if (params.promiseDate !== undefined) updateData.promise_date = params.promiseDate;
   if (params.notes !== undefined) updateData.notes = params.notes?.trim() || null;
@@ -766,7 +778,7 @@ export async function updateFollowUpProgressInSupabase(params: {
   if (error) throw error;
 
   if (data) {
-    if (params.followUpStatus === "COMPLETED") {
+    if (normalizedUpdateStatus === "completed") {
       try {
         await recordSettlementPaymentInSupabase({
           invoiceId: data.invoice_id,
@@ -777,7 +789,7 @@ export async function updateFollowUpProgressInSupabase(params: {
       } catch (settleErr) {
         console.error("Failed to update settlement payment:", settleErr);
       }
-    } else if (params.followUpStatus && params.followUpStatus !== "COMPLETED") {
+    } else if (normalizedUpdateStatus && normalizedUpdateStatus !== "completed") {
       try {
         await reverseSettlementPaymentInSupabase(cleanAssignmentId, data.invoice_id);
       } catch (revErr) {

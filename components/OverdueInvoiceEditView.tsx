@@ -29,7 +29,7 @@ import { UI_FEEDBACK_CONFIG } from "@/lib/uiFeedbackConfig";
 import type { AssignmentRecord, OverdueInvoiceItem, StaffOption } from "@/types/overdue";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { followUpActionLabel, followUpStatusLabel } from "@/lib/followUpLabels";
+import { followUpActionLabel, followUpStatusLabel, normalizeFollowUpStatus } from "@/lib/followUpLabels";
 import { showToast as swalToast } from "@/lib/swal";
 
 interface OverdueInvoiceEditViewProps {
@@ -67,11 +67,10 @@ function agingClasses(days: number) {
 }
 
 function followUpStatusBadge(status: string) {
-  const s = status.toUpperCase();
-  if (s === "COMPLETED") return "bg-emerald-100 text-emerald-800 border-emerald-300";
-  if (s === "PROMISE_TO_PAY") return "bg-amber-100 text-amber-800 border-amber-300";
-  if (s === "DISPUTE") return "bg-purple-100 text-purple-800 border-purple-300";
-  if (s === "IN_PROGRESS") return "bg-blue-100 text-blue-800 border-blue-300";
+  const s = status.trim().toLowerCase();
+  if (s === "completed") return "bg-emerald-100 text-emerald-800 border-emerald-300";
+  if (s === "promise_to_pay") return "bg-amber-100 text-amber-800 border-amber-300";
+  if (s === "in_progress") return "bg-blue-100 text-blue-800 border-blue-300";
   return "bg-slate-100 text-slate-700 border-slate-300";
 }
 
@@ -97,7 +96,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
 
   // Follow-up edit modal state
   const [editingRecord, setEditingRecord] = useState<AssignmentRecord | null>(null);
-  const [editStatus, setEditStatus] = useState("IN_PROGRESS");
+  const [editStatus, setEditStatus] = useState("in_progress");
   const [editAction, setEditAction] = useState("Chat (WhatsApp / Others)");
   const [editPromiseDate, setEditPromiseDate] = useState("");
   const [editPaymentAmount, setEditPaymentAmount] = useState("");
@@ -216,7 +215,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
     }
     setEditingRecord(record);
     setEditFieldErrors({});
-    setEditStatus(record.follow_up_status || "IN_PROGRESS");
+    setEditStatus(normalizeFollowUpStatus(record.follow_up_status));
     setEditAction(record.follow_up_action || "Chat (WhatsApp / Others)");
     setEditPromiseDate(record.promise_date ? record.promise_date.slice(0, 10) : "");
     setEditPaymentAmount(record.payment_amount ? String(record.payment_amount) : "");
@@ -235,11 +234,11 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
       notes?: string;
     } = {};
 
-    if (editStatus === "PROMISE_TO_PAY" && !editPromiseDate) {
+    if (editStatus === "promise_to_pay" && !editPromiseDate) {
       errors.promiseDate = t("overdue.promiseDateRequired", "Promise to pay date is required.");
     }
 
-    if (editStatus === "COMPLETED" && (!editPaymentAmount || Number(editPaymentAmount) <= 0)) {
+    if (editStatus === "completed" && (!editPaymentAmount || Number(editPaymentAmount) <= 0)) {
       errors.paymentAmount = t("overdue.paymentAmountRequired", "Payment amount is required.");
     }
 
@@ -258,16 +257,16 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
       const formData = new FormData();
       formData.append("assignmentId", editingRecord.assignment_id);
       formData.append("followUpStatus", editStatus);
-      if (editStatus !== "COMPLETED") {
+      if (editStatus !== "completed") {
         formData.append("followUpAction", editAction);
       }
-      if (editPromiseDate && editStatus === "PROMISE_TO_PAY") {
+      if (editPromiseDate && editStatus === "promise_to_pay") {
         formData.append("promiseDate", editPromiseDate);
       }
       if (editNotes.trim()) {
         formData.append("notes", editNotes.trim());
       }
-      if (editPaymentAmount.trim() && editStatus === "COMPLETED") {
+      if (editPaymentAmount.trim() && editStatus === "completed") {
         formData.append("paymentAmount", editPaymentAmount.trim());
       }
       if (editFile) {
@@ -654,14 +653,13 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                   onChange={(e) => setEditStatus(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-xs font-semibold text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
                 >
-                  <option value="IN_PROGRESS">{t("overdue.statusInProgress", "In Progress")}</option>
-                  <option value="PROMISE_TO_PAY">{t("overdue.statusPromiseToPay", "Promise to Pay")}</option>
-                  <option value="COMPLETED">{t("overdue.statusCompleted", "Completed")}</option>
-                  <option value="DISPUTE">{t("overdue.statusDispute", "Dispute")}</option>
+                  <option value="in_progress">{t("overdue.statusInProgress", "In Progress")}</option>
+                  <option value="promise_to_pay">{t("overdue.statusPromiseToPay", "Promise to Pay")}</option>
+                  <option value="completed">{t("overdue.statusCompleted", "Completed")}</option>
                 </select>
               </div>
 
-              {editStatus !== "COMPLETED" && (
+              {editStatus !== "completed" && (
                 <div>
                   <label className="block text-xs font-bold text-slate-800 mb-1.5">
                     {t("overdue.contactMethodLabel", "Customer Contact Method")}
@@ -693,7 +691,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                 </div>
               )}
 
-              {editStatus === "PROMISE_TO_PAY" && (
+              {editStatus === "promise_to_pay" && (
                 <div>
                   {editFieldErrors.promiseDate && (
                     <p className="text-xs font-semibold text-red-600 mb-1.5">{editFieldErrors.promiseDate}</p>
@@ -712,7 +710,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                 </div>
               )}
 
-              {editStatus === "COMPLETED" && (
+              {editStatus === "completed" && (
                 <div>
                   <label className="block text-xs font-bold text-slate-800 mb-1.5">
                     {t("overdue.paymentAmountLabel", "Payment Amount (IDR)")}
@@ -854,7 +852,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                 {t("overdue.deleteLogConfirm", "Are you sure you want to delete this follow-up log?")}
                 {deletingRecord.follow_up_status ? ` (${followUpStatusLabel(deletingRecord.follow_up_status, t) || ""})` : ""}
               </p>
-              {deletingRecord.follow_up_status === "COMPLETED" && (
+              {String(deletingRecord.follow_up_status || "").trim().toLowerCase() === "completed" && (
                 <span className="block font-semibold text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
                   {t("overdue.deleteCompletedNotice", "Note: Deleting this Completed record will reverse the recorded settlement payment and return the invoice to overdue status.")}
                 </span>

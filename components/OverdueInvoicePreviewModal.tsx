@@ -62,11 +62,10 @@ function agingClasses(days: number) {
 }
 
 function followUpStatusBadge(status: string) {
-  const s = status.toUpperCase();
-  if (s === "COMPLETED") return "bg-emerald-100 text-emerald-800 border-emerald-300";
-  if (s === "PROMISE_TO_PAY") return "bg-amber-100 text-amber-800 border-amber-300";
-  if (s === "DISPUTE") return "bg-purple-100 text-purple-800 border-purple-300";
-  if (s === "IN_PROGRESS") return "bg-blue-100 text-blue-800 border-blue-300";
+  const s = status.trim().toLowerCase();
+  if (s === "completed") return "bg-emerald-100 text-emerald-800 border-emerald-300";
+  if (s === "promise_to_pay") return "bg-amber-100 text-amber-800 border-amber-300";
+  if (s === "in_progress") return "bg-blue-100 text-blue-800 border-blue-300";
   return "bg-slate-100 text-slate-700 border-slate-300";
 }
 

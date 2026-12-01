@@ -1,11 +1,10 @@
 type Translate = (key: string, fallback?: string) => string;
 
 const STATUS_TRANSLATIONS: Record<string, [string, string]> = {
-  IN_PROGRESS: ["overdue.statusInProgress", "In Progress"],
-  PROMISE_TO_PAY: ["overdue.statusPromiseToPay", "Promise to Pay"],
-  COMPLETED: ["overdue.statusCompleted", "Completed"],
-  DISPUTE: ["overdue.statusDispute", "Dispute"],
-  CANCELLED: ["overdue.statusCancelled", "Cancelled"],
+  pending: ["overdue.statusPending", "Pending"],
+  in_progress: ["overdue.statusInProgress", "In Progress"],
+  promise_to_pay: ["overdue.statusPromiseToPay", "Promise to Pay"],
+  completed: ["overdue.statusCompleted", "Completed"],
 };
 
 const ACTION_TRANSLATIONS: Record<string, [string, string]> = {
@@ -28,9 +27,17 @@ function humanizeUnknownValue(value: string) {
     .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
+export function normalizeFollowUpStatus(status?: string | null): "pending" | "in_progress" | "promise_to_pay" | "completed" {
+  const s = String(status ?? "").trim().toLowerCase();
+  if (s === "completed" || s === "done" || s === "settled") return "completed";
+  if (s === "promise_to_pay") return "promise_to_pay";
+  if (s === "pending") return "pending";
+  return "in_progress";
+}
+
 export function followUpStatusLabel(status: string, t: Translate): string | null {
-  const normalized = status.trim().toUpperCase();
-  if (!normalized || normalized === "ASSIGNED") return null;
+  const normalized = status.trim().toLowerCase();
+  if (!normalized || normalized === "assigned") return null;
 
   const translation = STATUS_TRANSLATIONS[normalized];
   return translation ? t(translation[0], translation[1]) : humanizeUnknownValue(status);

@@ -77,11 +77,10 @@ function agingClasses(days: number) {
 }
 
 function followUpStatusBadge(status: string) {
-  const s = status.toUpperCase();
-  if (s === "COMPLETED") return "bg-emerald-100 text-emerald-800 border-emerald-300";
-  if (s === "PROMISE_TO_PAY") return "bg-amber-100 text-amber-800 border-amber-300";
-  if (s === "DISPUTE") return "bg-purple-100 text-purple-800 border-purple-300";
-  if (s === "IN_PROGRESS") return "bg-blue-100 text-blue-800 border-blue-300";
+  const s = status.trim().toLowerCase();
+  if (s === "completed") return "bg-emerald-100 text-emerald-800 border-emerald-300";
+  if (s === "promise_to_pay") return "bg-amber-100 text-amber-800 border-amber-300";
+  if (s === "in_progress") return "bg-blue-100 text-blue-800 border-blue-300";
   return "bg-slate-100 text-slate-700 border-slate-300";
 }
 
@@ -104,7 +103,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Form states
-  const [followUpStatus, setFollowUpStatus] = useState("IN_PROGRESS");
+  const [followUpStatus, setFollowUpStatus] = useState("in_progress");
   const [contactMethod, setContactMethod] = useState("Chat (WhatsApp / Others)");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [promiseDate, setPromiseDate] = useState("");
@@ -222,7 +221,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
   }, [loadData]);
 
   useEffect(() => {
-    if (followUpStatus === "COMPLETED" && !paymentAmount && invoice?.amount_overdue) {
+    if (followUpStatus === "completed" && !paymentAmount && invoice?.amount_overdue) {
       setPaymentAmount(String(invoice.amount_overdue));
     }
   }, [followUpStatus, paymentAmount, invoice?.amount_overdue]);
@@ -242,11 +241,11 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
       evidenceFile?: string;
     } = {};
 
-    if (followUpStatus === "PROMISE_TO_PAY" && !promiseDate) {
+    if (followUpStatus === "promise_to_pay" && !promiseDate) {
       errors.promiseDate = t("overdue.promiseDateRequired", "Promise to pay date is required.");
     }
 
-    if (followUpStatus === "COMPLETED") {
+    if (followUpStatus === "completed") {
       if (!paymentAmount.trim() || Number(paymentAmount) <= 0) {
         errors.paymentAmount = t("overdue.paymentAmountRequired", "Payment amount is required.");
       }
@@ -269,16 +268,16 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
     try {
       const formData = new FormData();
       formData.append("followUpStatus", followUpStatus);
-      if (followUpStatus !== "COMPLETED") {
+      if (followUpStatus !== "completed") {
         formData.append("followUpAction", contactMethod);
       }
-      if (promiseDate && followUpStatus === "PROMISE_TO_PAY") {
+      if (promiseDate && followUpStatus === "promise_to_pay") {
         formData.append("promiseDate", promiseDate);
       }
       if (notes.trim()) {
         formData.append("notes", notes.trim());
       }
-      if (paymentAmount.trim() && followUpStatus === "COMPLETED") {
+      if (paymentAmount.trim() && followUpStatus === "completed") {
         formData.append("paymentAmount", paymentAmount.trim());
       }
       if (evidenceFile) {
@@ -293,7 +292,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
       const body = await readJsonResponse<{ success?: boolean; error?: { message?: string } }>(response);
       if (!response.ok) throw new Error(responseMessage(body, "Failed to save follow-up progress."));
 
-      if (followUpStatus === "COMPLETED") {
+      if (followUpStatus === "completed") {
         showToast("Invoice marked as paid and settled successfully. Returning to Overdue Alerts...");
       } else {
         showToast("Follow-up progress saved successfully!");
@@ -579,24 +578,22 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                     >
                       {language === "id" ? (
                         <>
-                          <option value="IN_PROGRESS">{t("overdue.statusInProgress", "Dalam Proses")}</option>
-                          <option value="PROMISE_TO_PAY">{t("overdue.statusPromiseToPay", "Janji Bayar")}</option>
-                          <option value="COMPLETED">{t("overdue.statusCompleted", "Selesai / Lunas")}</option>
-                          <option value="DISPUTE">{t("overdue.statusDispute", "Sengketa / Dispute")}</option>
+                          <option value="in_progress">{t("overdue.statusInProgress", "Dalam Proses")}</option>
+                          <option value="promise_to_pay">{t("overdue.statusPromiseToPay", "Janji Bayar")}</option>
+                          <option value="completed">{t("overdue.statusCompleted", "Selesai / Lunas")}</option>
                         </>
                       ) : (
                         <>
-                          <option value="IN_PROGRESS">In Progress</option>
-                          <option value="PROMISE_TO_PAY">Promise to Pay</option>
-                          <option value="COMPLETED">Completed</option>
-                          <option value="DISPUTE">Dispute</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="promise_to_pay">Promise to Pay</option>
+                          <option value="completed">Completed</option>
                         </>
                       )}
                     </select>
                   </div>
 
                   {/* Conditional Fields: Customer Contact Method (for non-completed) */}
-                  {followUpStatus !== "COMPLETED" && (
+                  {followUpStatus !== "completed" && (
                     <div>
                       <label className="block text-xs font-bold text-slate-800 mb-1.5">
                         {t("overdue.contactMethodLabel", "Customer Contact Method")}
@@ -639,7 +636,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                   )}
 
                   {/* Conditional Field: Promise to Pay Date (for Promise to Pay only) */}
-                  {followUpStatus === "PROMISE_TO_PAY" && (
+                  {followUpStatus === "promise_to_pay" && (
                     <div>
                       {fieldErrors.promiseDate && (
                         <p className="text-xs font-semibold text-red-600 mb-1.5">{fieldErrors.promiseDate}</p>
@@ -659,7 +656,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                   )}
 
                   {/* Conditional Field: Jumlah Pembayaran (for Completed only) */}
-                  {followUpStatus === "COMPLETED" && (
+                  {followUpStatus === "completed" && (
                     <div>
                       <label className="block text-xs font-bold text-slate-800 mb-1.5">
                         {t("overdue.paymentAmountLabel", "Payment Amount (IDR)")}
@@ -699,11 +696,9 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                   {/* Follow-up Notes (dynamic label per status, mandatory) */}
                   <div>
                     <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                      {followUpStatus === "DISPUTE"
-                        ? t("overdue.disputeNotesLabel", "Dispute Issue Details")
-                        : followUpStatus === "COMPLETED"
-                          ? t("overdue.settlementNotesLabel", "Settlement Notes / Payment Description")
-                          : t("overdue.notesLabel", "Follow-up Notes")}
+                      {followUpStatus === "completed"
+                        ? t("overdue.settlementNotesLabel", "Settlement Notes / Payment Description")
+                        : t("overdue.notesLabel", "Follow-up Notes")}
                     </label>
                     {fieldErrors.notes && (
                       <p className="text-xs font-semibold text-red-600 mb-1.5">{fieldErrors.notes}</p>
@@ -718,11 +713,9 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                         }
                       }}
                       placeholder={
-                        followUpStatus === "DISPUTE"
-                          ? t("overdue.disputeNotesPlaceholder", "Write dispute details, differences, or disputed documents...")
-                          : followUpStatus === "COMPLETED"
-                            ? t("overdue.settlementNotesPlaceholder", "Write settlement notes, payment reference number, etc...")
-                            : t("overdue.notesPlaceholder", "Write summary of communication with customer, commitments, etc...")
+                        followUpStatus === "completed"
+                          ? t("overdue.settlementNotesPlaceholder", "Write settlement notes, payment reference number, etc...")
+                          : t("overdue.notesPlaceholder", "Write summary of communication with customer, commitments, etc...")
                       }
                       className={`w-full rounded-xl border bg-slate-50/50 p-3 text-xs font-medium text-slate-800 outline-none transition focus:bg-white focus:ring-2 ${
                         fieldErrors.notes
@@ -736,11 +729,9 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-xs font-bold text-slate-800">
-                        {followUpStatus === "COMPLETED"
+                        {followUpStatus === "completed"
                           ? t("overdue.proofOfPaymentLabel", "Proof of Payment / Settlement (Required)")
-                          : followUpStatus === "DISPUTE"
-                            ? t("overdue.disputeDocLabel", "Dispute Document Attachment")
-                            : t("overdue.evidenceLabel", "Evidence Attachment (Chat Screenshot / Photo / Document)")}
+                          : t("overdue.evidenceLabel", "Evidence Attachment (Chat Screenshot / Photo / Document)")}
                       </label>
                       <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                         {t("overdue.maxFileSizeBadge", "Maximum 5MB")}

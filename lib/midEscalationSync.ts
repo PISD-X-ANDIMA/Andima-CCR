@@ -13,10 +13,10 @@ export interface SyncFollowUpParams {
 }
 
 function mapStatusToMid(status?: string | null): string {
-  const s = String(status ?? "").trim().toUpperCase();
-  if (s === "COMPLETED" || s === "DONE" || s === "SETTLED") return "done";
-  if (s === "IN_REVIEW" || s === "REVIEW" || s === "WAITING_APPROVAL") return "in_review";
-  if (s === "PENDING" || s === "ASSIGNED") return "pending";
+  const s = String(status ?? "").trim().toLowerCase();
+  if (s === "completed" || s === "done" || s === "settled") return "completed";
+  if (s === "promise_to_pay") return "promise_to_pay";
+  if (s === "pending" || s === "assigned") return "pending";
   return "in_progress";
 }
 

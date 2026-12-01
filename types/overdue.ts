@@ -48,7 +48,7 @@ export interface MidEscalationRecord {
   deskripsi_issue: string | null;
   date: string;
   priority: 'High' | 'Medium' | 'Low' | string;
-  status: 'pending' | 'in_progress' | 'in_review' | 'done' | string;
+  status: 'pending' | 'in_progress' | 'promise_to_pay' | 'completed' | string;
   customer_name?: string | null;
   a1_customer_id?: string | null;
   outstanding_amount?: number;
