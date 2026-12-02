@@ -354,11 +354,10 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
               <button
                 type="button"
                 onClick={() => setLanguage("en")}
-                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                  language === "en"
-                    ? "bg-white text-blue-700 shadow-xs font-bold"
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
+                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${language === "en"
+                  ? "bg-white text-blue-700 shadow-xs font-bold"
+                  : "text-slate-500 hover:text-slate-800"
+                  }`}
                 aria-label={t("nav.switchToEnglish", "Switch language to English")}
                 aria-pressed={language === "en"}
               >
@@ -367,11 +366,10 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
               <button
                 type="button"
                 onClick={() => setLanguage("id")}
-                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                  language === "id"
-                    ? "bg-white text-blue-700 shadow-xs font-bold"
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
+                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${language === "id"
+                  ? "bg-white text-blue-700 shadow-xs font-bold"
+                  : "text-slate-500 hover:text-slate-800"
+                  }`}
                 aria-label={t("nav.switchToIndonesian", "Switch language to Indonesian")}
                 aria-pressed={language === "id"}
               >
@@ -386,236 +384,236 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
       {/* Wide Container centered and bounded for ultrawide/TV */}
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">
         <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
-        {loading ? (
-          <FollowUpFormSkeleton isInnerOnly />
-        ) : errorMessage || !invoice ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-12 text-center shadow-sm">
-            <AlertCircle className="mx-auto size-8 text-red-500 mb-3" />
-            <h2 className="text-base font-bold text-slate-900 font-heading">{t("overdue.failedToLoadInvoice", "Failed to Load Invoice")}</h2>
-            <p className="mt-1 text-xs text-red-600">{errorMessage || t("overdue.invoiceNotFound", "Invoice not found.")}</p>
-            <div className="mt-5 flex justify-center gap-3">
-              <Link
-                href="/overdue-alert"
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                {t("overdue.backToOverdue", "Back to Overdue Alerts")}
-              </Link>
-              <button
-                type="button"
-                onClick={loadData}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
-              >
-                {t("common.tryAgain", "Try Again")}
-              </button>
+          {loading ? (
+            <FollowUpFormSkeleton isInnerOnly />
+          ) : errorMessage || !invoice ? (
+            <div className="rounded-2xl border border-red-200 bg-white p-12 text-center shadow-sm">
+              <AlertCircle className="mx-auto size-8 text-red-500 mb-3" />
+              <h2 className="text-base font-bold text-slate-900 font-heading">{t("overdue.failedToLoadInvoice", "Failed to Load Invoice")}</h2>
+              <p className="mt-1 text-xs text-red-600">{errorMessage || t("overdue.invoiceNotFound", "Invoice not found.")}</p>
+              <div className="mt-5 flex justify-center gap-3">
+                <Link
+                  href="/overdue-alert"
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  {t("overdue.backToOverdue", "Back to Overdue Alerts")}
+                </Link>
+                <button
+                  type="button"
+                  onClick={loadData}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+                >
+                  {t("common.tryAgain", "Try Again")}
+                </button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <>
-            {/* Invoice Overview Strip */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
-              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 font-heading">
-                      <AlertTriangle className="size-4" /> {t("overdue.internalAlert", "Internal Overdue Alert")}
-                    </span>
-                    <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${riskClasses(invoice.risk_status)}`}>
-                      {invoice.risk_status === "High Risk"
-                        ? t("overdue.riskHigh", "High Risk")
-                        : invoice.risk_status === "Medium Risk"
-                          ? t("overdue.riskMedium", "Medium Risk")
-                          : invoice.risk_status === "Watchlist"
-                            ? t("overdue.riskWatchlist", "Watchlist")
-                            : invoice.risk_status}
-                    </span>
-                    <span className={`inline-flex rounded px-2 py-0.5 text-[11px] font-bold ${agingClasses(invoice.days_overdue)}`}>
-                      {t("overdue.colAging", "Aging")}: {invoice.days_overdue} {t("common.days", "Days")}
-                    </span>
+          ) : (
+            <>
+              {/* Invoice Overview Strip */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 font-heading">
+                        <AlertTriangle className="size-4" /> {t("overdue.internalAlert", "Internal Overdue Alert")}
+                      </span>
+                      <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${riskClasses(invoice.risk_status)}`}>
+                        {invoice.risk_status === "High Risk"
+                          ? t("overdue.riskHigh", "High Risk")
+                          : invoice.risk_status === "Medium Risk"
+                            ? t("overdue.riskMedium", "Medium Risk")
+                            : invoice.risk_status === "Watchlist"
+                              ? t("overdue.riskWatchlist", "Watchlist")
+                              : invoice.risk_status}
+                      </span>
+                      <span className={`inline-flex rounded px-2 py-0.5 text-[11px] font-bold ${agingClasses(invoice.days_overdue)}`}>
+                        {t("overdue.colAging", "Aging")}: {invoice.days_overdue} {t("common.days", "Days")}
+                      </span>
+                    </div>
+
+                    <h1 className="mt-2 text-xl font-bold text-slate-950 font-heading sm:text-2xl">
+                      {invoice.customer_name}
+                    </h1>
+                    <p className="mt-1 text-xs font-mono text-slate-500">
+                      {t("overdue.invoiceNoLabel", "Invoice No.:")} <strong className="text-slate-800">{invoice.invoice_number}</strong> · {t("common.dueDate", "Due Date")}:{" "}
+                      <strong className="text-slate-800">{formatDate(invoice.due_date, language)}</strong>
+                    </p>
                   </div>
 
-                  <h1 className="mt-2 text-xl font-bold text-slate-950 font-heading sm:text-2xl">
-                    {invoice.customer_name}
-                  </h1>
-                  <p className="mt-1 text-xs font-mono text-slate-500">
-                    {t("overdue.invoiceNoLabel", "Invoice No.:")} <strong className="text-slate-800">{invoice.invoice_number}</strong> · {t("common.dueDate", "Due Date")}:{" "}
-                    <strong className="text-slate-800">{formatDate(invoice.due_date, language)}</strong>
-                  </p>
+                  <div className="flex flex-col items-start md:items-end gap-1.5 rounded-xl border border-red-100 bg-red-50/60 p-4">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+                      {t("overdue.totalOutstanding", "Total Outstanding")}
+                    </span>
+                    <span className="text-2xl font-extrabold text-red-600 font-heading">
+                      {formatRupiah(invoice.amount_overdue)}
+                    </span>
+                    <span className="text-[10px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Activity History & Follow-up Log */}
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 font-heading">
+                      {t("overdue.historyTitle", "Activity & Follow-up History")}
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      {t("overdue.historySubtitle", "Recorded collection progress, customer interactions, and payment logs.")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
+                      {assignmentHistory.length} {t("common.records", "Records")}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex flex-col items-start md:items-end gap-1.5 rounded-xl border border-red-100 bg-red-50/60 p-4">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-heading">
-                    {t("overdue.totalOutstanding", "Total Outstanding")}
-                  </span>
-                  <span className="text-2xl font-extrabold text-red-600 font-heading">
-                    {formatRupiah(invoice.amount_overdue)}
-                  </span>
-                  <span className="text-[10px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</span>
-                </div>
-              </div>
-            </section>
+                {assignmentHistory.length === 0 ? (
+                  <div className="py-10 text-center text-slate-400">
+                    <History className="size-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-xs font-semibold text-slate-600">{t("overdue.historyEmpty", "No follow-up activity recorded for this invoice yet.")}</p>
+                    <p className="text-[11px] mt-0.5">{t("overdue.historyEmptyEditHint", "Add progress via the Add Progress action in the Overdue Alert table.")}</p>
+                  </div>
+                ) : (
+                  <div className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-4 py-2">
+                    {assignmentHistory.map((record) => {
+                      const isAssignmentEvent = record.follow_up_status === "ASSIGNED";
+                      const statusLabel = followUpStatusLabel(record.follow_up_status, t);
+                      const staffDisplayName = record.assigned_to_name || record.assigned_to;
+                      const assignerDisplayName = record.assigned_by_name || "Stevanus Imanuel";
+                      const hasPayment = Boolean(record.payment_amount && record.payment_amount > 0);
 
-            {/* Activity History & Follow-up Log */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900 font-heading">
-                    {t("overdue.historyTitle", "Activity & Follow-up History")}
-                  </h2>
-                  <p className="text-[11px] text-slate-500">
-                    {t("overdue.historySubtitle", "Recorded collection progress, customer interactions, and payment logs.")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                    {assignmentHistory.length} {t("common.records", "Records")}
-                  </span>
-                </div>
-              </div>
-
-              {assignmentHistory.length === 0 ? (
-                <div className="py-10 text-center text-slate-400">
-                  <History className="size-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-xs font-semibold text-slate-600">{t("overdue.historyEmpty", "No follow-up activity recorded for this invoice yet.")}</p>
-                  <p className="text-[11px] mt-0.5">{t("overdue.historyEmptyEditHint", "Add progress via the Add Progress action in the Overdue Alert table.")}</p>
-                </div>
-              ) : (
-                <div className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-4 py-2">
-                  {assignmentHistory.map((record) => {
-                    const isAssignmentEvent = record.follow_up_status === "ASSIGNED";
-                    const statusLabel = followUpStatusLabel(record.follow_up_status, t);
-                    const staffDisplayName = record.assigned_to_name || record.assigned_to;
-                    const assignerDisplayName = record.assigned_by_name || "Stevanus Imanuel";
-                    const hasPayment = Boolean(record.payment_amount && record.payment_amount > 0);
-
-                    return (
-                      <div key={record.assignment_id} className="relative rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition hover:bg-slate-50">
-                        <span className="absolute -left-[25px] top-5 size-2.5 rounded-full bg-blue-600 ring-4 ring-white" />
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                          <div className="space-y-1 min-w-0">
-                            {isAssignmentEvent ? (
-                              <div>
-                                <p className="text-xs font-bold text-slate-900">{t("overdue.collectionPicAssignment", "Collection PIC Assignment")}</p>
-                                <p className="mt-0.5 text-xs text-slate-700">
-                                  {t("overdue.assignedTo", "Assigned to:")} <strong className="text-blue-900 font-bold">{staffDisplayName}</strong>{" "}
-                                  <span className="text-[11px] text-slate-500 font-mono">({record.assigned_to})</span>
-                                </p>
-                                <p className="text-[11px] text-slate-500">
-                                  {t("overdue.assignedBy", "Assigned by:")} <strong className="text-slate-800 font-semibold">{assignerDisplayName}</strong>
-                                  {record.assigned_by_role && (
-                                    <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.2 text-[9px] font-bold text-slate-600 uppercase">
-                                      {record.assigned_by_role}
-                                    </span>
-                                  )}
-                                </p>
-                              </div>
-                            ) : (
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <p className="text-xs font-bold text-slate-900">{staffDisplayName}</p>
-                                  <span className="text-[10px] text-slate-500 font-mono">({record.assigned_to})</span>
+                      return (
+                        <div key={record.assignment_id} className="relative rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition hover:bg-slate-50">
+                          <span className="absolute -left-[25px] top-5 size-2.5 rounded-full bg-blue-600 ring-4 ring-white" />
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                            <div className="space-y-1 min-w-0">
+                              {isAssignmentEvent ? (
+                                <div>
+                                  <p className="text-xs font-bold text-slate-900">{t("overdue.collectionPicAssignment", "Collection PIC Assignment")}</p>
+                                  <p className="mt-0.5 text-xs text-slate-700">
+                                    {t("overdue.assignedTo", "Assigned to:")} <strong className="text-blue-900 font-bold">{staffDisplayName}</strong>{" "}
+                                    <span className="text-[11px] text-slate-500 font-mono">({record.assigned_to})</span>
+                                  </p>
+                                  <p className="text-[11px] text-slate-500">
+                                    {t("overdue.assignedBy", "Assigned by:")} <strong className="text-slate-800 font-semibold">{assignerDisplayName}</strong>
+                                    {record.assigned_by_role && (
+                                      <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.2 text-[9px] font-bold text-slate-600 uppercase">
+                                        {record.assigned_by_role}
+                                      </span>
+                                    )}
+                                  </p>
                                 </div>
-                              </div>
-                            )}
+                              ) : (
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <p className="text-xs font-bold text-slate-900">{staffDisplayName}</p>
+                                    <span className="text-[10px] text-slate-500 font-mono">({record.assigned_to})</span>
+                                  </div>
+                                </div>
+                              )}
 
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                              {!isAssignmentEvent && statusLabel && (
-                              <span
-                                className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-bold ${followUpStatusBadge(
-                                  record.follow_up_status
-                                )}`}
-                              >
-                                {statusLabel}
-                              </span>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                {!isAssignmentEvent && statusLabel && (
+                                  <span
+                                    className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-bold ${followUpStatusBadge(
+                                      record.follow_up_status
+                                    )}`}
+                                  >
+                                    {statusLabel}
+                                  </span>
+                                )}
+                                {record.follow_up_action && (
+                                  <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                                    {t("overdue.viaChannel", "Via")} {followUpActionLabel(record.follow_up_action, t)}
+                                  </span>
+                                )}
+                                {hasPayment && (
+                                  <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                                    {t("overdue.paidBadge", "Paid:")} {formatRupiah(record.payment_amount!)}
+                                  </span>
+                                )}
+                              </div>
+
+                              {record.promise_date && (
+                                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                                  <Calendar className="size-3.5" />
+                                  <span>{t("overdue.promiseToPayLabel", "Promise to Pay:")} {formatDate(record.promise_date, language)}</span>
+                                </p>
                               )}
-                              {record.follow_up_action && (
-                                <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
-                                  {t("overdue.viaChannel", "Via")} {followUpActionLabel(record.follow_up_action, t)}
-                                </span>
+
+                              {record.notes && (
+                                <p className="mt-1.5 rounded-lg border border-slate-200/60 bg-white p-2.5 text-xs italic text-slate-700 leading-relaxed">
+                                  &quot;{record.notes}&quot;
+                                </p>
                               )}
-                              {hasPayment && (
-                                <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
-                                  {t("overdue.paidBadge", "Paid:")} {formatRupiah(record.payment_amount!)}
-                                </span>
+
+                              {record.attachment_url && (
+                                <a
+                                  href={record.attachment_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition"
+                                >
+                                  <Paperclip className="size-3" />
+                                  <span>{t("overdue.viewAttachment", "View Attachment")}</span>
+                                  <ExternalLink className="size-3 opacity-60" />
+                                </a>
                               )}
                             </div>
 
-                            {record.promise_date && (
-                              <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-700">
-                                <Calendar className="size-3.5" />
-                                <span>{t("overdue.promiseToPayLabel", "Promise to Pay:")} {formatDate(record.promise_date, language)}</span>
-                              </p>
-                            )}
-
-                            {record.notes && (
-                              <p className="mt-1.5 rounded-lg border border-slate-200/60 bg-white p-2.5 text-xs italic text-slate-700 leading-relaxed">
-                                &quot;{record.notes}&quot;
-                              </p>
-                            )}
-
-                            {record.attachment_url && (
-                              <a
-                                href={record.attachment_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition"
-                              >
-                                <Paperclip className="size-3" />
-                                <span>{t("overdue.viewAttachment", "View Attachment")}</span>
-                                <ExternalLink className="size-3 opacity-60" />
-                              </a>
-                            )}
-                          </div>
-
-                          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0">
-                            <span className="text-[11px] text-slate-400">
-                              {new Date(record.assigned_at).toLocaleDateString(language === "id" ? "id-ID" : "en-US", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </span>
-                            {isManagement ? null : (
-                              <div className="flex items-center gap-1.5">
-                                {!isAssignmentEvent && currentUserId && record.assigned_by === currentUserId ? (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => openEditModal(record)}
-                                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition cursor-pointer shadow-xs"
-                                    >
-                                      <Pencil className="size-3 text-blue-600" />
-                                      <span>{t("overdue.editLog", "Edit Log")}</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (!UI_FEEDBACK_CONFIG.ENABLE_POPUP_ALERTS) {
-                                          void executeDeleteLog(record);
-                                        } else {
-                                          setDeletingRecord(record);
-                                        }
-                                      }}
-                                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 transition cursor-pointer shadow-xs"
-                                    >
-                                      <Trash2 className="size-3 text-red-600" />
-                                      <span>{t("overdue.deleteLog", "Delete Log")}</span>
-                                    </button>
-                                  </>
-                                ) : (
-                                  <span className="text-[10px] text-slate-400 italic">{t("overdue.authorOnly", "Author only")}</span>
-                                )}
-                              </div>
-                            )}
+                            <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0">
+                              <span className="text-[11px] text-slate-400">
+                                {new Date(record.assigned_at).toLocaleDateString(language === "id" ? "id-ID" : "en-US", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                              </span>
+                              {isManagement ? null : (
+                                <div className="flex items-center gap-1.5">
+                                  {!isAssignmentEvent && currentUserId && record.assigned_by === currentUserId ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditModal(record)}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 transition cursor-pointer shadow-xs"
+                                      >
+                                        <Pencil className="size-3 text-blue-600" />
+                                        <span>{t("overdue.editLog", "Edit Log")}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (!UI_FEEDBACK_CONFIG.ENABLE_POPUP_ALERTS) {
+                                            void executeDeleteLog(record);
+                                          } else {
+                                            setDeletingRecord(record);
+                                          }
+                                        }}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 transition cursor-pointer shadow-xs"
+                                      >
+                                        <Trash2 className="size-3 text-red-600" />
+                                        <span>{t("overdue.deleteLog", "Delete Log")}</span>
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <span className="text-[10px] text-slate-400 italic">{t("overdue.authorOnly", "Author only")}</span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          </>
-        )}
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </div>
       </main>
 
@@ -734,11 +732,10 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                         }
                       }}
                       placeholder={t("overdue.paymentAmountPlaceholder", "Enter total payment amount")}
-                      className={`w-full rounded-xl border bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-xs font-semibold text-slate-800 outline-none transition focus:bg-white focus:ring-2 ${
-                        editFieldErrors.paymentAmount
-                          ? "border-red-500 focus:border-red-600 focus:ring-red-100"
-                          : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
-                      }`}
+                      className={`w-full rounded-xl border bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-xs font-semibold text-slate-800 outline-none transition focus:bg-white focus:ring-2 ${editFieldErrors.paymentAmount
+                        ? "border-red-500 focus:border-red-600 focus:ring-red-100"
+                        : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
+                        }`}
                     />
                   </div>
                   {editPaymentAmount && Number(editPaymentAmount) > 0 && (
@@ -766,11 +763,10 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                     }
                   }}
                   placeholder={t("overdue.notesPlaceholder", "Follow-up notes details...")}
-                  className={`w-full rounded-xl border bg-slate-50/50 p-3 text-xs font-medium text-slate-800 outline-none transition focus:bg-white focus:ring-2 ${
-                    editFieldErrors.notes
-                      ? "border-red-500 focus:border-red-600 focus:ring-red-100"
-                      : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
-                  }`}
+                  className={`w-full rounded-xl border bg-slate-50/50 p-3 text-xs font-medium text-slate-800 outline-none transition focus:bg-white focus:ring-2 ${editFieldErrors.notes
+                    ? "border-red-500 focus:border-red-600 focus:ring-red-100"
+                    : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
+                    }`}
                 />
               </div>
 
