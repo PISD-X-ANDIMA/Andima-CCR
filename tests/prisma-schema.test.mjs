@@ -90,3 +90,9 @@ test("lib/prisma.ts normalizes Neon pooler URLs and caches singleton uncondition
   assert.equal(exports.normalizeNeonPoolerUrl(undefined), undefined);
   assert.equal(exports.normalizeNeonPoolerUrl(""), undefined);
 });
+
+test("vercel.json configures Next.js framework and pnpm build command", () => {
+  const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
+  assert.equal(vercel.framework, "nextjs");
+  assert.equal(vercel.buildCommand, "pnpm run build");
+});
