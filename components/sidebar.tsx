@@ -209,7 +209,7 @@ export default function Sidebar({
                     onNavigate={closeMobileSidebar}
                   />
                   <CcrNavLink
-                    label={t("nav.uploadedDocuments", "Uploaded Documents")}
+                    label={t("nav.uploadedDocuments", "Upload Documents")}
                     href="/uploaded-documents"
                     onNavigate={closeMobileSidebar}
                   />

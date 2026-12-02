@@ -31,6 +31,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
     switch (pageName) {
       case "Sales Overview":
         return t("nav.salesOverview", pageName);
+      case "Upload Documents":
       case "Uploaded Documents":
         return t("nav.uploadedDocuments", pageName);
       case "Customer Analytics":

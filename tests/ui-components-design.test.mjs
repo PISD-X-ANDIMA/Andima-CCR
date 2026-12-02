@@ -264,6 +264,27 @@ test("Operational pages use consistent max-w-[1800px] responsive layout from mob
   assert.match(landing, /max-w-\[1600px\]/);
 });
 
+test("Upload Documents page/sidebar rename and Period-free metric i18n labels", () => {
+  const en = fs.readFileSync("lib/i18n/en.ts", "utf8");
+  const id = fs.readFileSync("lib/i18n/id.ts", "utf8");
+  assert.match(en, /"uploadedDocuments":\s*"Upload Documents"/);
+  assert.match(id, /"uploadedDocuments":\s*"Unggah Dokumen"/);
+  assert.match(en, /"title":\s*"Upload Documents"/);
+  assert.match(id, /"title":\s*"Unggah Dokumen"/);
+  assert.match(en, /"tableTitle":\s*"Uploaded Documents"/);
+  assert.match(id, /"tableTitle":\s*"Dokumen Terunggah"/);
+  assert.match(en, /"salesProfit":\s*"Profit"/);
+  assert.match(en, /"costRequirement":\s*"Cost"/);
+  assert.match(en, /"outstandingPeriod":\s*"Outstanding"/);
+
+  const sidebar = fs.readFileSync("components/sidebar.tsx", "utf8");
+  assert.match(sidebar, /t\("nav\.uploadedDocuments",\s*"Upload Documents"\)/);
+
+  const uploadsPage = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
+  assert.match(uploadsPage, /<Header pageName="Upload Documents" \/>/);
+  assert.match(uploadsPage, /t\("upload\.tableTitle",\s*"Uploaded Documents"\)/);
+});
+
 
 
 
