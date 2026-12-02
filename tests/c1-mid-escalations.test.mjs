@@ -523,5 +523,9 @@ test("MID overdue invoices with follow-up logs GET endpoint + alias + docs work 
     assert.match(docText, /\/api\/v1\/mid\/sales-overview\/macro/);
     assert.match(docText, /\/api\/v1\/mid\/sales-overview\/trend/);
     assert.match(docText, /\/api\/v1\/mid\/overdue-invoices/);
+    assert.equal((docText.match(/^## 5\./gm) ?? []).length, 1, "MID_ESCALATIONS_API.md must not have duplicate ## 5. headings");
+    assert.match(docText, /INVALID_PERIOD/);
+    assert.match(docText, /kpiSummary/);
+    assert.match(docText, /latest_log/);
   }
 });
