@@ -45,3 +45,48 @@ test("Prisma schema and package.json are configured for Vercel serverless builds
   assert.equal(pkg.scripts.postinstall, "prisma generate");
   assert.match(pkg.scripts.build, /^prisma generate\s*&&\s*next build$/);
 });
+
+test("lib/prisma.ts normalizes Neon pooler URLs and caches singleton unconditionally", async () => {
+  const vm = await import("node:vm");
+  const ts = (await import("typescript")).default;
+  const source = readFileSync("lib/prisma.ts", "utf8");
+  assert.doesNotMatch(source, /if\s*\(\s*process\.env\.NODE_ENV\s*!==\s*["']production["']\s*\)\s*globalForPrisma\.prisma/);
+
+  const exports = {};
+  const mocks = {
+    "@prisma/client": {
+      PrismaClient: class FakePrismaClient {
+        constructor(options) {
+          this.options = options;
+        }
+      },
+    },
+  };
+  vm.runInNewContext(
+    ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    {
+      exports,
+      require: (name) => mocks[name] ?? (() => { throw new Error(`Missing mock: ${name}`); })(),
+      process: { env: { NODE_ENV: "production" } },
+      globalThis: {},
+      URL,
+    }
+  );
+
+  assert.equal(typeof exports.normalizeNeonPoolerUrl, "function");
+
+  const pooled = exports.normalizeNeonPoolerUrl(
+    "postgresql://u:p@ep-example-pooler.c-5.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+  );
+  const parsedPooled = new URL(pooled);
+  assert.equal(parsedPooled.searchParams.get("pgbouncer"), "true");
+  assert.equal(parsedPooled.searchParams.get("connect_timeout"), "15");
+  assert.equal(parsedPooled.searchParams.get("pool_timeout"), "15");
+  assert.equal(parsedPooled.searchParams.get("sslmode"), "require");
+  assert.equal(parsedPooled.searchParams.get("channel_binding"), null);
+
+  const direct = "postgresql://u:p@ep-example.c-5.aws.neon.tech/neondb?sslmode=require";
+  assert.equal(exports.normalizeNeonPoolerUrl(direct), direct);
+  assert.equal(exports.normalizeNeonPoolerUrl(undefined), undefined);
+  assert.equal(exports.normalizeNeonPoolerUrl(""), undefined);
+});
