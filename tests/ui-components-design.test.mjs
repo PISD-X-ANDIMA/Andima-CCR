@@ -326,6 +326,16 @@ test("SalesOverview and SalesOverviewExportModal adapt across mobile, 1220px, 14
   assert.match(exportModal, /overflow-y-auto md:overflow-hidden/);
 });
 
+test("Upload Documents page and UploadForm adapt across mobile, 1220px, 1480px, and TV", () => {
+  const uploads = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
+  const uploadForm = fs.readFileSync("components/UploadForm/uploadform.tsx", "utf8");
+  assert.match(uploads, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(uploads, /lg:flex-row lg:items-center lg:justify-between/);
+  assert.match(uploads, /w-full sm:w-\[180px\]/);
+  assert.match(uploads, /w-full sm:w-\[150px\]/);
+  assert.match(uploadForm, /max-h-\[92vh\]/);
+});
+
 
 
 

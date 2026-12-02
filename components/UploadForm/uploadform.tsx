@@ -254,9 +254,9 @@ export default function UploadForm({ open, onClose, onCompleted }: Props) {
   const rowTotalPages = Math.max(1, Math.ceil((review?.rows.length ?? 0) / PAGE_SIZE));
   const visibleRows = review?.rows.slice((rowPage - 1) * PAGE_SIZE, rowPage * PAGE_SIZE) ?? [];
 
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="upload-title">
-    <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
-      <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+    <div className="flex max-h-[92vh] w-full max-w-6xl 2xl:max-w-7xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+      <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
         <div className="flex min-w-0 items-center gap-3"><div className="rounded-lg bg-blue-50 p-2 text-[#3B6FF5]"><UploadCloud className="size-5" /></div><div><h2 id="upload-title" className="text-lg font-bold text-slate-900 font-heading">{step === "select" ? t("upload.uploadButton", "Upload Document") : t("upload.reviewDocument", "Review Document")}</h2><p className="text-xs text-slate-500">{step === "select" ? t("upload.selectPrompt", "Select a file to review extraction and validation findings.") : t("upload.reviewPrompt", "Review data and findings before saving the document.")}</p></div></div>
         <button type="button" onClick={onClose} disabled={Boolean(busy)} className="rounded p-1 text-slate-400 hover:text-slate-700 disabled:opacity-40 cursor-pointer" aria-label="Close upload"><X className="size-5" /></button>
       </header>

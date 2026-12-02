@@ -187,7 +187,7 @@ export default function UploadedDocumentsPage() {
     t("common.actions", "Actions"),
   ];
 
-  return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full max-w-[1800px] space-y-6 p-4 sm:p-6 lg:p-8">
+  return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6 p-3.5 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       {loading ? (
         <>
@@ -218,18 +218,18 @@ export default function UploadedDocumentsPage() {
           <h2 className="text-sm font-bold text-slate-900 font-heading">{t("upload.tableTitle", "Uploaded Documents")}</h2>
         )}
       </div>
-      <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center xl:justify-between">
+      <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
         {loading ? (
           <>
-            <div className="h-10 w-full xl:max-w-lg animate-pulse rounded-xl bg-slate-100" />
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="h-10 w-[180px] animate-pulse rounded-full bg-slate-100" />
-              <div className="h-10 w-[150px] animate-pulse rounded-full bg-slate-100" />
+            <div className="h-10 w-full lg:max-w-lg animate-pulse rounded-xl bg-slate-100" />
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+              <div className="h-10 w-full sm:w-[180px] animate-pulse rounded-full bg-slate-100" />
+              <div className="h-10 w-full sm:w-[150px] animate-pulse rounded-full bg-slate-100" />
             </div>
           </>
         ) : (
           <>
-            <div className="relative min-w-0 flex-1 xl:max-w-lg"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t("upload.searchPlaceholder", "Search file or uploader")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20" /></div><div className="flex flex-wrap items-center gap-2"><div className="w-[180px]"><CustomDropdown id="document-filter" ariaLabel={t("upload.docType", "Document type")} categoryTitle={t("upload.docType", "Document type")} placeholder={t("upload.allDocTypes", "All document types")} items={docTypeOptions} value={documentType} onChange={(item) => { setDocumentType(String(item.id)); setPage(1); }} variant="pill" /></div><div className="w-[150px]"><CustomDropdown id="file-filter" ariaLabel={t("upload.colFileType", "File type")} categoryTitle={t("upload.colFileType", "File type")} placeholder={t("upload.allFileTypes", "All file types")} items={fileTypeOptions} value={fileType} onChange={(item) => { setFileType(String(item.id)); setPage(1); }} variant="pill" /></div></div>
+            <div className="relative min-w-0 flex-1 lg:max-w-lg"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t("upload.searchPlaceholder", "Search file or uploader")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20" /></div><div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2"><div className="w-full sm:w-[180px]"><CustomDropdown id="document-filter" ariaLabel={t("upload.docType", "Document type")} categoryTitle={t("upload.docType", "Document type")} placeholder={t("upload.allDocTypes", "All document types")} items={docTypeOptions} value={documentType} onChange={(item) => { setDocumentType(String(item.id)); setPage(1); }} variant="pill" /></div><div className="w-full sm:w-[150px]"><CustomDropdown id="file-filter" ariaLabel={t("upload.colFileType", "File type")} categoryTitle={t("upload.colFileType", "File type")} placeholder={t("upload.allFileTypes", "All file types")} items={fileTypeOptions} value={fileType} onChange={(item) => { setFileType(String(item.id)); setPage(1); }} variant="pill" /></div></div>
           </>
         )}
       </div>
