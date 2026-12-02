@@ -9,7 +9,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPT = ".xlsx,.xls,.pdf";
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 10;
 
 export type UploadIssue = { field: string; row?: number; code: string; message: string; rawValue?: string };
 type DocumentType = "COMPANY_SALES_REPORT" | "OUTSTANDING_REPORT";

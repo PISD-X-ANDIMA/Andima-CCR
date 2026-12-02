@@ -364,7 +364,7 @@ function MetricSkeleton() {
 function AlertSkeleton() {
   return (
     <div className="space-y-3" aria-label="Loading alerts" aria-busy="true">
-      {[1, 2, 3, 4, 5].map((item) => (
+      {Array.from({ length: 10 }, (_, item) => (
         <div key={item} className="animate-pulse rounded-lg border border-slate-200/60 bg-slate-50 p-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

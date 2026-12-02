@@ -232,6 +232,20 @@ test("All tables with selectable pagination default to 10 items per page", () =>
   assert.match(analyticsApi, /searchParams\.get\('limit'\)\s*\|\|\s*'10'/);
 });
 
+test("Loading skeletons and UploadForm pagination match default 10 items per page", () => {
+  const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  assert.match(sales, /function AlertSkeleton[\s\S]*length:\s*10/);
+
+  const overdue = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
+  assert.match(overdue, /function InvoiceTableSkeleton[\s\S]*length:\s*10/);
+
+  const analytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
+  assert.match(analytics, /function CustomerTableSkeleton[\s\S]*length:\s*10/);
+
+  const uploadForm = fs.readFileSync("components/UploadForm/uploadform.tsx", "utf8");
+  assert.match(uploadForm, /const PAGE_SIZE = 10;/);
+});
+
 
 
 

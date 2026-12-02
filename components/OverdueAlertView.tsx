@@ -674,7 +674,7 @@ function InvoiceTable({
 function InvoiceTableSkeleton() {
   return (
     <>
-      {[1, 2, 3, 4, 5].map((item) => (
+      {Array.from({ length: 10 }, (_, item) => (
         <tr key={item} className="animate-pulse">
           <td className="px-3 py-3 text-center">
             <div className="h-4 w-6 mx-auto rounded bg-slate-200" />

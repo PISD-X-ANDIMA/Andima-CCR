@@ -212,7 +212,7 @@ export default function CustomerAnalyticsPage() {
 function CustomerTableSkeleton() {
   return (
     <>
-      {Array.from({ length: 5 }).map((_, index) => (
+      {Array.from({ length: 10 }).map((_, index) => (
         <tr key={index} className="animate-pulse">
           <td className="px-4 py-4 text-center">
             <div className="mx-auto h-4 w-6 rounded bg-slate-200" />
