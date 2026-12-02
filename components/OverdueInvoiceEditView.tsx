@@ -336,7 +336,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       {/* Header bar matching Customer Analytics Detail style */}
       <header className="border-b border-slate-200 bg-white">
-        <div className="flex w-full items-center justify-between px-6 py-4 md:px-8">
+        <div className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-wrap items-center justify-between gap-2 px-3.5 py-3.5 sm:px-6 lg:px-8 sm:py-4">
           <Link
             href="/overdue-alert"
             className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700 transition group"
@@ -383,8 +383,9 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
         </div>
       </header>
 
-      {/* Wide Container stretched close to sidebar */}
+      {/* Wide Container centered and bounded for ultrawide/TV */}
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">
+        <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
         {loading ? (
           <FollowUpFormSkeleton isInnerOnly />
         ) : errorMessage || !invoice ? (
@@ -615,6 +616,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
             </section>
           </>
         )}
+        </div>
       </main>
 
       {/* Edit Follow-up Progress Modal */}
@@ -622,10 +624,10 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 sm:p-4 backdrop-blur-md animate-in fade-in duration-200"
         >
-          <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
-            <header className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/80">
+          <div className="flex max-h-[92vh] w-full max-w-xl 2xl:max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+            <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50/80">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 font-heading">
                   {t("overdue.editProgressTitle", "Edit Follow-up Progress")}
@@ -643,7 +645,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
               </button>
             </header>
 
-            <form onSubmit={(e) => void handleEditProgressSubmit(e)} className="flex-1 overflow-y-auto p-6 space-y-4">
+            <form onSubmit={(e) => void handleEditProgressSubmit(e)} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-800 mb-1.5">
                   {t("overdue.invoiceStatusLabel", "Status Invoice")}
@@ -793,7 +795,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                     <span>{editFile ? t("overdue.replaceFile", "Replace File") : t("overdue.uploadNewEvidence", "Upload New Evidence")}</span>
                   </label>
                   {editFile ? (
-                    <span className="text-xs text-blue-700 font-medium truncate max-w-[220px]">
+                    <span className="text-xs text-blue-700 font-medium min-w-0 flex-1 truncate">
                       {editFile.name}
                     </span>
                   ) : editingRecord.attachment_url ? (

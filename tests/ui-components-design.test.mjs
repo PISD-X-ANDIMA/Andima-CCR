@@ -362,6 +362,15 @@ test("OverdueAlertView and OverdueInvoicePreviewModal adapt across mobile, 1220p
   assert.match(preview, /grid-cols-1 sm:grid-cols-2/);
 });
 
+test("Add and Edit Follow-up Log views adapt across mobile, 1220px, 1480px, and TV", () => {
+  const createView = fs.readFileSync("components/OverdueInvoiceCreateView.tsx", "utf8");
+  const editView = fs.readFileSync("components/OverdueInvoiceEditView.tsx", "utf8");
+  assert.match(createView, /mx-auto w-full max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(editView, /mx-auto w-full max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.doesNotMatch(createView, /max-w-\[280px\]/);
+  assert.doesNotMatch(editView, /max-w-\[220px\]/);
+});
+
 
 
 

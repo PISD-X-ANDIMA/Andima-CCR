@@ -330,7 +330,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       {/* Header bar matching Customer Analytics Detail style */}
       <header className="border-b border-slate-200 bg-white">
-        <div className="flex w-full items-center justify-between px-6 py-4 md:px-8">
+        <div className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-wrap items-center justify-between gap-2 px-3.5 py-3.5 sm:px-6 lg:px-8 sm:py-4">
           <Link
             href="/overdue-alert"
             className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700 transition group"
@@ -377,8 +377,9 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
         </div>
       </header>
 
-      {/* Main Container stretched wide (mepet sidebar) */}
+      {/* Main Container centered and bounded for ultrawide/TV */}
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">
+        <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
         {loading ? (
           <FollowUpFormSkeleton isInnerOnly />
         ) : errorMessage || !invoice ? (
@@ -757,9 +758,9 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                         <span>{evidenceFile ? t("overdue.changeEvidenceFile", "Change Evidence File") : t("overdue.selectEvidenceFile", "Select Evidence File")}</span>
                       </label>
                       {evidenceFile && (
-                        <div className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5 text-xs text-blue-700 font-medium">
+                        <div className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5 text-xs text-blue-700 font-medium">
                           <Paperclip className="size-3.5 shrink-0" />
-                          <span className="truncate max-w-[280px]">
+                          <span className="min-w-0 flex-1 truncate">
                             {evidenceFile.name} ({(evidenceFile.size / (1024 * 1024)).toFixed(2)} MB)
                           </span>
                           <button
@@ -934,6 +935,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
             </section>
           </>
         )}
+        </div>
       </main>
     </div>
   );
