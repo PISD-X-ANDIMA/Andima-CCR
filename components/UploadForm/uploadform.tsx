@@ -320,11 +320,10 @@ export default function UploadForm({ open, onClose, onCompleted }: Props) {
                 type="button"
                 onClick={() => void finalizeUpload()}
                 disabled={!review?.canFinalize || Boolean(busy)}
-                className={`inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
-                  (review?.errors?.length ?? 0) > 0 || parseErrors.length > 0
+                className={`inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${(review?.errors?.length ?? 0) > 0 || parseErrors.length > 0
                     ? "bg-rose-600 hover:bg-rose-700"
                     : "bg-[#3B6FF5] hover:bg-blue-600"
-                }`}
+                  }`}
               >
                 {busy === "upload"
                   ? t("upload.uploading", "Uploading...")

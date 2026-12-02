@@ -820,10 +820,10 @@ export async function fetchAssignmentHistoryInSupabase(invoiceId: string) {
     const supabase = getSupabaseClient();
     const [{ data: assignmentRows, error: assignmentError }, { data: logRows, error: logError }] = await Promise.all([
       supabase
-      .from("c1_assignment")
-      .select("assignment_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, created_at")
-      .eq("invoice_id", invoiceId)
-      .order("assigned_at", { ascending: false }),
+        .from("c1_assignment")
+        .select("assignment_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, created_at")
+        .eq("invoice_id", invoiceId)
+        .order("assigned_at", { ascending: false }),
       supabase
         .from("c1_follow_up_logs")
         .select("log_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, updated_by, created_at, payment_amount")
