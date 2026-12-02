@@ -352,6 +352,16 @@ test("Customer Analytics list, breakdown, and PaymentTrendChart adapt across mob
   assert.match(trendChart, /minHeight:\s*260/);
 });
 
+test("OverdueAlertView and OverdueInvoicePreviewModal adapt across mobile, 1220px, 1480px, and TV", () => {
+  const overdue = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
+  const preview = fs.readFileSync("components/OverdueInvoicePreviewModal.tsx", "utf8");
+  assert.match(overdue, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(overdue, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.match(overdue, /lg:flex-row lg:items-center lg:justify-between/);
+  assert.match(preview, /max-w-3xl 2xl:max-w-4xl/);
+  assert.match(preview, /grid-cols-1 sm:grid-cols-2/);
+});
+
 
 
 

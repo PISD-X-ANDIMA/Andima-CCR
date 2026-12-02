@@ -106,11 +106,11 @@ export default function OverdueInvoicePreviewModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="preview-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 sm:p-4 backdrop-blur-md animate-in fade-in duration-200"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+      <div className="flex max-h-[92vh] w-full max-w-3xl 2xl:max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
         {/* Header */}
-        <header className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/80">
+        <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50/80">
           <div>
             <div className="flex items-center gap-2">
               <h2 id="preview-modal-title" className="text-base font-bold text-slate-900 font-heading">
@@ -139,7 +139,7 @@ export default function OverdueInvoicePreviewModal({
         </header>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {/* Top Info Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
@@ -199,7 +199,7 @@ export default function OverdueInvoicePreviewModal({
                   </p>
                 )}
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {waPhone && hasContact ? (
                   <a
                     href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
