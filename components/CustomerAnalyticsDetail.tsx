@@ -511,13 +511,13 @@ function DetailShell({ returnTo, children }: { returnTo: string; children: React
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 py-4 md:px-8">
+          <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
             <Link href={returnTo} className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700">
               <ArrowLeft className="h-4 w-4" />{t("customerAnalytics.backToAnalytics", "Back to Customer Analytics")}
             </Link>
           </div>
         </header>
-        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-6 md:p-8">{children}</main>
+        <main className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

@@ -193,7 +193,7 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
       </header>
 
       <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6 sm:py-12 lg:px-12">
-        <div className="w-full max-w-6xl">
+        <div className="w-full max-w-[1600px]">
           <div className="mb-10 text-center sm:text-left">
             <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-300 backdrop-blur-sm">
               <Building2 className="h-3.5 w-3.5" /> {copy.badge}

@@ -246,6 +246,24 @@ test("Loading skeletons and UploadForm pagination match default 10 items per pag
   assert.match(uploadForm, /const PAGE_SIZE = 10;/);
 });
 
+test("Operational pages use consistent max-w-[1800px] responsive layout from mobile to wide/TV", () => {
+  const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  assert.match(sales, /max-w-\[1800px\]/);
+  assert.doesNotMatch(sales, /mx-auto max-w-7xl/);
+
+  const analytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
+  assert.match(analytics, /max-w-\[1800px\]/);
+
+  const uploads = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
+  assert.match(uploads, /max-w-\[1800px\]/);
+
+  const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
+  assert.match(detail, /max-w-\[1800px\]/);
+
+  const landing = fs.readFileSync("components/landing/LandingPage.tsx", "utf8");
+  assert.match(landing, /max-w-\[1600px\]/);
+});
+
 
 
 

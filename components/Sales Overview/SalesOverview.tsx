@@ -189,10 +189,10 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
     window.setTimeout(() => setDownloadError((current) => current === message ? null : current), 5000);
   }
   return (
-    <main className="min-h-screen bg-slate-50 p-4 font-sans text-slate-800 md:p-8">
+    <main className="min-h-screen bg-slate-50 p-4 font-sans text-slate-800 sm:p-6 lg:p-8">
       {downloadError && <div role="alert" className="fixed right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100 cursor-pointer"><X className="size-4" /></button></div>}
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+      <div className="mx-auto w-full max-w-[1800px] space-y-6">
+        <header className="flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-center">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">{t("salesOverview.title", "Sales Overview")}</h1>
           <div className="flex flex-wrap items-center gap-3">
             <QuickPeriodFilters startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={onStartPeriodChange} onEndPeriodChange={onEndPeriodChange} disabled={isLoading} />

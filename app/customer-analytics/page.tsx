@@ -89,7 +89,7 @@ export default function CustomerAnalyticsPage() {
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
         <Header pageName="Customer Analytics" />
-        <main className="flex-1 space-y-6 p-6 md:p-8">
+        <main className="mx-auto w-full max-w-[1800px] flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>
