@@ -469,3 +469,59 @@ test("MID Sales Overview macro and trend GET endpoints + aliases work without lo
   assert.equal(okTrend.body.data.series.length, 1);
   assert.equal(okTrend.body.data.series[0].period_month, "2026-11");
 });
+
+test("MID overdue invoices with follow-up logs GET endpoint + alias + docs work without login session", async () => {
+  const overdueRoutePath = new URL("../app/api/v1/mid/overdue-invoices/route.ts", import.meta.url);
+  const overdueAliasPath = new URL("../app/api/v1/integrations/mid/overdue-invoices/route.ts", import.meta.url);
+  assert.ok(existsSync(overdueRoutePath), "overdue-invoices route must exist");
+  assert.ok(existsSync(overdueAliasPath), "overdue-invoices integrations alias must exist");
+
+  const routeCode = readFileSync(overdueRoutePath, "utf8");
+  assert.doesNotMatch(routeCode, /requireSession|getCcrProfile|canUseCcr/);
+  assert.match(routeCode, /fetchMidOverdueInvoicesWithLogs/);
+  assert.match(readFileSync(overdueAliasPath, "utf8"), /@\/app\/api\/v1\/mid\/overdue-invoices\/route/);
+
+  const midApiSource = readFileSync(new URL("../lib/supabaseMidApi.ts", import.meta.url), "utf8");
+  assert.match(midApiSource, /export async function fetchMidOverdueInvoicesWithLogs/);
+  assert.match(midApiSource, /c1_follow_up_logs/);
+  assert.match(midApiSource, /b2_register/);
+
+  const vm = await import("node:vm");
+  const ts = (await import("typescript")).default;
+  const exports = {};
+  let receivedQuery = null;
+  const mocks = {
+    "next/server": {
+      NextResponse: {
+        json: (body, init = {}) => ({ status: init.status ?? 200, headers: init.headers ?? {}, body }),
+      },
+    },
+    "@/lib/server/http": {
+      apiError: (message, status, code) => ({ status, body: { error: { code, message } } }),
+    },
+    "@/lib/supabaseMidApi": {
+      fetchMidOverdueInvoicesWithLogs: async (query) => {
+        receivedQuery = query;
+        return { data: [], kpiSummary: {}, total: 0, page: query.page ?? 1, limit: query.limit ?? 20, totalPages: 1 };
+      },
+    },
+  };
+  vm.runInNewContext(
+    ts.transpileModule(routeCode, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    { exports, require: (name) => mocks[name] ?? (() => { throw new Error(`Missing mock: ${name}`); })(), process, console, URL }
+  );
+
+  const res = await exports.GET({ url: "http://localhost/api/v1/mid/overdue-invoices?status=High+Risk&onlyOverdue30=false&page=2&limit=50" });
+  assert.equal(res.status, 200);
+  assert.equal(receivedQuery.status, "High Risk");
+  assert.equal(receivedQuery.onlyOverdue30, false);
+  assert.equal(receivedQuery.page, 2);
+  assert.equal(receivedQuery.limit, 50);
+
+  if (existsSync(new URL("../docs", import.meta.url))) {
+    const docText = readFileSync(new URL("../docs/MID_ESCALATIONS_API.md", import.meta.url), "utf8");
+    assert.match(docText, /\/api\/v1\/mid\/sales-overview\/macro/);
+    assert.match(docText, /\/api\/v1\/mid\/sales-overview\/trend/);
+    assert.match(docText, /\/api\/v1\/mid\/overdue-invoices/);
+  }
+});

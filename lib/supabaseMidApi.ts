@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getSupabaseClient } from "./supabaseApi";
+import { createAdminClient } from "@/lib/server/admin";
+import { calculateOverdueKpi, fetchOverdueAlertsFromSupabase } from "@/lib/supabaseOverdueApi";
 import { MidEscalationRecord } from "@/types/overdue";
 
 export interface MidEscalationsQuery {
@@ -109,4 +111,196 @@ export async function fetchMidEscalationsFromSupabase(query: MidEscalationsQuery
       totalPages: Math.ceil((count ?? 0) / limit) || 1,
     };
   }
+}
+
+export interface MidOverdueQuery {
+  invoiceId?: string;
+  search?: string;
+  status?: string;
+  agingBucket?: string;
+  onlyOverdue30?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface MidOverdueLogItem {
+  log_id: string;
+  invoice_id: string;
+  assigned_to: string;
+  assigned_to_name: string;
+  assigned_by: string;
+  assigned_by_name: string;
+  assigned_by_role: string;
+  assigned_at: string;
+  follow_up_status: string;
+  follow_up_action: string | null;
+  promise_date: string | null;
+  notes: string | null;
+  payment_amount: number | null;
+  attachment_url: string | null;
+}
+
+function matchesFilter(value: string | undefined, expected: string) {
+  return !value || value === "all" || value.toLowerCase() === expected.toLowerCase();
+}
+
+export async function fetchMidOverdueInvoicesWithLogs(query: MidOverdueQuery = {}) {
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+  const admin = createAdminClient();
+  const { invoices } = await fetchOverdueAlertsFromSupabase(
+    { onlyOverdue30: query.onlyOverdue30 ?? false },
+    admin
+  );
+
+  const search = query.search?.trim().toLowerCase() ?? "";
+  const status = query.status?.trim().toLowerCase() ?? "";
+  const agingBucket = query.agingBucket?.trim() ?? "";
+  const targetInvoiceId = query.invoiceId?.trim().toLowerCase() ?? "";
+
+  const filtered = invoices.filter((invoice) => {
+    const invoiceMatches =
+      !targetInvoiceId ||
+      invoice.id.trim().toLowerCase() === targetInvoiceId ||
+      invoice.invoice_number.trim().toLowerCase() === targetInvoiceId;
+    const searchMatches =
+      !search ||
+      [invoice.invoice_number, invoice.customer_name, invoice.npwp].some((value) =>
+        value.toLowerCase().includes(search)
+      );
+    const statusMatches =
+      matchesFilter(status, "semua status") ||
+      status === "all" ||
+      invoice.risk_status.toLowerCase() === status;
+    const agingMatches =
+      !agingBucket ||
+      agingBucket === "Semua Bucket" ||
+      agingBucket === "All Buckets" ||
+      agingBucket === "all" ||
+      ((agingBucket === "1 - 30 Hari" || agingBucket === "1 - 30 Days") &&
+        invoice.days_overdue >= 1 &&
+        invoice.days_overdue <= 30) ||
+      ((agingBucket === "31 - 60 Hari" || agingBucket === "31 - 60 Days") &&
+        invoice.days_overdue >= 31 &&
+        invoice.days_overdue <= 60) ||
+      ((agingBucket === "> 60 Hari" || agingBucket === "> 60 Days") && invoice.days_overdue > 60);
+    return invoiceMatches && searchMatches && statusMatches && agingMatches;
+  });
+
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / limit) || 1;
+  const start = (page - 1) * limit;
+  const paginated = filtered.slice(start, start + limit);
+
+  const invoiceKeys = [
+    ...new Set(
+      paginated.flatMap((inv) => [inv.id, inv.invoice_number]).filter((v): v is string => Boolean(v))
+    ),
+  ];
+
+  const logsByInvoice = new Map<string, MidOverdueLogItem[]>();
+  if (invoiceKeys.length > 0) {
+    const { data: logRows } = await admin
+      .from("c1_follow_up_logs")
+      .select(
+        "log_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, payment_amount"
+      )
+      .in("invoice_id", invoiceKeys)
+      .order("assigned_at", { ascending: false });
+
+    const rows = (logRows ?? []) as Array<{
+      log_id: string;
+      invoice_id: string;
+      assigned_to: string;
+      assigned_by: string;
+      assigned_at: string;
+      follow_up_status: string;
+      notes: string | null;
+      follow_up_action: string | null;
+      promise_date: string | null;
+      attachment_url: string | null;
+      payment_amount: number | null;
+    }>;
+
+    const assignedByIds = [...new Set(rows.map((r) => r.assigned_by).filter(Boolean))];
+    const assignedToIds = [...new Set(rows.map((r) => r.assigned_to).filter(Boolean))];
+    const orClauses: string[] = [];
+    if (assignedByIds.length) {
+      orClauses.push(`auth_user_id.in.(${assignedByIds.join(",")})`);
+      orClauses.push(`id.in.(${assignedByIds.join(",")})`);
+    }
+    if (assignedToIds.length) {
+      orClauses.push(`employee_id.in.(${assignedToIds.join(",")})`);
+    }
+
+    const profileMap = new Map<string, { full_name: string; resolved_role: string }>();
+    if (orClauses.length) {
+      const { data: profiles } = await admin
+        .from("b2_register")
+        .select("auth_user_id, id, employee_id, full_name, resolved_role")
+        .or(orClauses.join(","));
+
+      for (const p of (profiles ?? []) as Array<{
+        auth_user_id?: string | null;
+        id?: string | null;
+        employee_id?: string | null;
+        full_name?: string | null;
+        resolved_role?: string | null;
+      }>) {
+        const entry = {
+          full_name: p.full_name || "Unknown",
+          resolved_role: p.resolved_role || "STAFF",
+        };
+        if (p.auth_user_id) profileMap.set(p.auth_user_id, entry);
+        if (p.id) profileMap.set(p.id, entry);
+        if (p.employee_id) profileMap.set(p.employee_id, entry);
+      }
+    }
+
+    for (const row of rows) {
+      const byProfile = profileMap.get(row.assigned_by);
+      const toProfile = profileMap.get(row.assigned_to);
+      const item: MidOverdueLogItem = {
+        log_id: row.log_id,
+        invoice_id: row.invoice_id,
+        assigned_to: row.assigned_to,
+        assigned_to_name: toProfile?.full_name || row.assigned_to,
+        assigned_by: row.assigned_by,
+        assigned_by_name: byProfile?.full_name || row.assigned_by,
+        assigned_by_role: byProfile?.resolved_role || "STAFF",
+        assigned_at: row.assigned_at,
+        follow_up_status: row.follow_up_status,
+        follow_up_action: row.follow_up_action,
+        promise_date: row.promise_date,
+        notes: row.notes,
+        payment_amount: row.payment_amount !== null ? Number(row.payment_amount) : null,
+        attachment_url: row.attachment_url,
+      };
+      const key = row.invoice_id.trim().toLowerCase();
+      const bucket = logsByInvoice.get(key) ?? [];
+      bucket.push(item);
+      logsByInvoice.set(key, bucket);
+    }
+  }
+
+  const enriched = paginated.map((invoice) => {
+    const logs =
+      logsByInvoice.get(invoice.id.trim().toLowerCase()) ??
+      logsByInvoice.get(invoice.invoice_number.trim().toLowerCase()) ??
+      [];
+    return {
+      ...invoice,
+      logs,
+      latest_log: logs[0] ?? null,
+    };
+  });
+
+  return {
+    data: enriched,
+    kpiSummary: calculateOverdueKpi(filtered),
+    total,
+    page,
+    limit,
+    totalPages,
+  };
 }
