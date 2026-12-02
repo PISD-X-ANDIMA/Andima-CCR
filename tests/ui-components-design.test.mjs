@@ -317,6 +317,15 @@ test("Header, Pagination, and CustomTable guard against mobile overflow", () => 
   assert.match(table, /overflow-x-auto overscroll-x-contain/);
 });
 
+test("SalesOverview and SalesOverviewExportModal adapt across mobile, 1220px, 1480px, and TV", () => {
+  const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  const exportModal = fs.readFileSync("components/Sales Overview/SalesOverviewExportModal.tsx", "utf8");
+  assert.match(sales, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(sales, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.match(sales, /min-w-0/);
+  assert.match(exportModal, /overflow-y-auto md:overflow-hidden/);
+});
+
 
 
 

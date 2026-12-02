@@ -1096,11 +1096,11 @@ export default function SalesOverviewExportModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-3 md:p-6 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 sm:p-4 md:p-6 backdrop-blur-md animate-in fade-in duration-200"
     >
-      <div className="flex h-[92vh] w-full max-w-6xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+      <div className="flex max-h-[92vh] h-[92vh] w-full max-w-6xl 2xl:max-w-7xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <header className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/80">
+        <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50/80">
           <div>
             <h2 id="export-modal-title" className="text-base font-bold text-slate-900 font-heading">
               {t("salesOverview.exportButton", "Sales Overview Export")}
@@ -1120,9 +1120,9 @@ export default function SalesOverviewExportModal({
         </header>
 
         {/* Modal Body: 2 Columns */}
-        <div className="grid flex-1 grid-cols-1 md:grid-cols-[360px_1fr] overflow-hidden">
+        <div className="grid flex-1 grid-cols-1 md:grid-cols-[360px_1fr] overflow-y-auto md:overflow-hidden">
           {/* Left Column: Checklist & Configuration */}
-          <aside className="border-r border-slate-200 bg-slate-50 p-5 overflow-y-auto space-y-5">
+          <aside className="border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50 p-4 sm:p-5 md:overflow-y-auto space-y-5">
             {/* Format File Output Selector */}
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-700 font-heading">
