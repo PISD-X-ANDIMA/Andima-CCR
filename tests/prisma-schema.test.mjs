@@ -36,3 +36,12 @@ test("Prisma schema file defines all active C1 models without C1MidFeed and pass
   const output = execSync("npx prisma validate", { encoding: "utf8" });
   assert.match(output, /is valid/, "Prisma validation must report schema is valid");
 });
+
+test("Prisma schema and package.json are configured for Vercel serverless builds", () => {
+  const schema = readFileSync("prisma/schema.prisma", "utf8");
+  assert.match(schema, /binaryTargets\s*=\s*\["native",\s*"rhel-openssl-3\.0\.x"\]/);
+
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(pkg.scripts.postinstall, "prisma generate");
+  assert.match(pkg.scripts.build, /^prisma generate\s*&&\s*next build$/);
+});
