@@ -175,17 +175,17 @@ export function ChartAreaStacked({
       </CardHeader>
       <CardContent className="pt-5">
         {loading ? (
-          <div aria-label="Loading chart" className="h-72 animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+          <div aria-label="Loading chart" className="h-80 sm:h-96 animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
         ) : error ? (
-          <div role="alert" className="flex h-72 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-sm text-red-700">
+          <div role="alert" className="flex h-80 sm:h-96 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-sm text-red-700">
             {t("salesOverview.chartLoadError", "Chart could not be loaded.")}
           </div>
         ) : !ordered.length ? (
-          <div className="flex h-72 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
+          <div className="flex h-80 sm:h-96 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
             {t("salesOverview.noChartData", "No chart data available for this period.")}
           </div>
         ) : (
-          <div className="h-72 w-full min-w-0">
+          <div className="h-80 sm:h-96 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <RechartsAreaChart data={ordered} margin={{ top: 10, right: 8, left: 0, bottom: 4 }}>
                 <defs>
@@ -247,23 +247,18 @@ export function ChartAreaStacked({
       <CardFooter className="border-t border-slate-100 bg-white">
         {loading ? (
           <div className="grid gap-2 text-sm" aria-hidden="true">
-            <div className="h-4 w-36 animate-pulse rounded bg-slate-200" />
-            <div className="h-3.5 w-28 animate-pulse rounded bg-slate-100" />
+            <div className="h-3.5 w-36 animate-pulse rounded bg-slate-200" />
           </div>
         ) : (
           <div className="grid gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium leading-none text-slate-700">
-              {error || change === null ? (
-                t("salesOverview.changeUnavailable", "Change unavailable")
-              ) : (
-                <>
-                  {getMetricLabel(trendMetric, t)}{" "}
-                  {change > 0 ? t("salesOverview.trendUp", "up") : change < 0 ? t("salesOverview.trendDown", "down") : t("salesOverview.trendFlat", "flat")}{" "}
-                  {Math.abs(change).toFixed(1)}%
-                  <Trend className="size-4" />
-                </>
-              )}
-            </div>
+            {!error && change !== null && (
+              <div className="flex items-center gap-2 font-medium leading-none text-slate-700">
+                {getMetricLabel(trendMetric, t)}{" "}
+                {change > 0 ? t("salesOverview.trendUp", "up") : change < 0 ? t("salesOverview.trendDown", "down") : t("salesOverview.trendFlat", "flat")}{" "}
+                {Math.abs(change).toFixed(1)}%
+                <Trend className="size-4" />
+              </div>
+            )}
             <div className="leading-none text-slate-500">
               {monthLabel(startPeriod, isId)} - {monthLabel(endPeriod, isId)}
             </div>

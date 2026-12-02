@@ -291,6 +291,13 @@ test("SalesOverview renders 4 macro cards (Revenue, Cost, Profit, Outstanding), 
   assert.match(sales, /aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6"/);
 });
 
+test("ChartAreaStacked removes Change unavailable and uses h-80 sm:h-96 height", () => {
+  const chart = fs.readFileSync("components/Sales Overview/chart.tsx", "utf8");
+  assert.doesNotMatch(chart, /changeUnavailable|Change unavailable/);
+  assert.match(chart, /h-80 sm:h-96/);
+  assert.doesNotMatch(chart, /h-72/);
+});
+
 
 
 
