@@ -131,3 +131,12 @@ test("OverdueInvoicePreviewSkeleton and ActivityHistorySkeleton provide loading 
   assert.match(overdueView, /setHistoryLoading/);
   assert.match(overdueView, /historyLoading=\{historyLoading\}/);
 });
+
+test("SalesOverview and DocumentsPanel render full header and section title skeletons while loading", () => {
+  const sales = fs.readFileSync(path.join(rootDir, "components/Sales Overview/SalesOverview.tsx"), "utf8");
+  assert.match(sales, /isLoading \?[\s\S]*animate-pulse[\s\S]*QuickPeriodFilters/);
+  assert.match(sales, /loading \?[\s\S]*animate-pulse[\s\S]*salesOverview\.overdueAlertsList/);
+
+  const panel = fs.readFileSync(path.join(rootDir, "components/Sales Overview/DocumentsPanel.tsx"), "utf8");
+  assert.match(panel, /loading \?[\s\S]*animate-pulse[\s\S]*salesOverview\.recentDocuments/);
+});

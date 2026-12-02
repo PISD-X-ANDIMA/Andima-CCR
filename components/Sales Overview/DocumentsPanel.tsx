@@ -98,16 +98,31 @@ export function RecentDocumentsPanel({
   return (
     <section className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" aria-label="Recent documents">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 font-heading">{t("salesOverview.recentDocuments", "Recent Documents")}</h2>
-          <p className="text-xs text-slate-500">{t("salesOverview.fiveLatest", "Five latest uploaded files.")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/uploaded-documents" className="text-xs font-semibold text-blue-700 hover:underline">
-            {t("salesOverview.viewAll", "View all")}
-          </Link>
-          <FileText className="size-5 text-blue-600" />
-        </div>
+        {loading ? (
+          <>
+            <div className="space-y-1.5">
+              <div className="h-5 w-40 animate-pulse rounded bg-slate-200" />
+              <div className="h-3.5 w-52 animate-pulse rounded bg-slate-100" />
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-4 w-16 animate-pulse rounded bg-slate-200" />
+              <div className="size-5 animate-pulse rounded bg-slate-200" />
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 font-heading">{t("salesOverview.recentDocuments", "Recent Documents")}</h2>
+              <p className="text-xs text-slate-500">{t("salesOverview.fiveLatest", "Five latest uploaded files.")}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Link href="/uploaded-documents" className="text-xs font-semibold text-blue-700 hover:underline">
+                {t("salesOverview.viewAll", "View all")}
+              </Link>
+              <FileText className="size-5 text-blue-600" />
+            </div>
+          </>
+        )}
       </div>
       {error ? (
         <p className="px-5 py-8 text-sm text-red-700">{error}</p>
