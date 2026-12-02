@@ -35,9 +35,9 @@ export async function GET(req: NextRequest) {
     const sortBy = searchParams.get('sortBy') || 'sales_profit';
     const sortOrder = searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc';
     const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10);
-    const requestedLimit = Number.parseInt(searchParams.get('limit') || '5', 10);
+    const requestedLimit = Number.parseInt(searchParams.get('limit') || '10', 10);
     const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
-    const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 5;
+    const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 10;
 
     const rpcStarted = performance.now();
     const { customers, kpi, totalItems } = await fetchCustomerAnalyticsFromSupabase({ search, paymentCycle, sortBy, sortOrder, page, limit });

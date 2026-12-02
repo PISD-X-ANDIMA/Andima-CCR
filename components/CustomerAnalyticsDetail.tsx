@@ -31,7 +31,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   const [selectedInvoiceDetail, setSelectedInvoiceDetail] = useState<CustomerInvoice | null>(null);
   const [codeSearch, setCodeSearch] = useState("");
   const [codePage, setCodePage] = useState(1);
-  const [codePageSize, setCodePageSize] = useState(5);
+  const [codePageSize, setCodePageSize] = useState(10);
   const [openInvoice, setOpenInvoice] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -97,7 +97,6 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
     );
   }, [codeRows, codeSearch]);
 
-  const CODE_PAGE_SIZE = 10;
   const totalCodePages = Math.max(1, Math.ceil(filteredCodeRows.length / codePageSize));
   const paginatedCodeRows = useMemo(() => {
     return filteredCodeRows.slice((codePage - 1) * codePageSize, codePage * codePageSize);

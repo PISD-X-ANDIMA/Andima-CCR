@@ -243,7 +243,7 @@ function MetricCard({ label, value, detail, formula, icon, empty }: { label: str
 
 function AlertPanel({ alerts, loading, onRefresh }: { alerts: AlertRow[]; loading: boolean; onRefresh: () => void }) {
   const { t } = useLanguage();
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(10);
   const alertsVersion = alerts.map((alert) => `${alert.id}:${alert.due}:${alert.amount}`).join("|");
   const [pageState, setPageState] = useState({ version: alertsVersion, page: 1 });
   const ordered = [...alerts].sort((a, b) => a.due.localeCompare(b.due));

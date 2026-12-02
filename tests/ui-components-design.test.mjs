@@ -205,6 +205,33 @@ test("Detail modal tables include localized No column", () => {
   assert.match(trendModal, /common\.colNo/);
 });
 
+test("All tables with selectable pagination default to 10 items per page", () => {
+  const overdue = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
+  assert.match(overdue, /const PAGE_SIZE = 10;/);
+  assert.match(overdue, /const \[pageSize, setPageSize\] = useState\(10\);/);
+
+  const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
+  assert.match(detail, /const \[codePageSize, setCodePageSize\] = useState\(10\);/);
+
+  const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  assert.match(sales, /const \[pageSize, setPageSize\] = useState\(10\);/);
+
+  const customTable = fs.readFileSync("components/CustomTable.tsx", "utf8");
+  assert.match(customTable, /itemsPerPage = 10,/);
+
+  const analyticsPage = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
+  assert.match(analyticsPage, /const \[itemsPerPage, setItemsPerPage\] = useState\(10\);/);
+
+  const uploadsPage = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
+  assert.match(uploadsPage, /const \[pageSize, setPageSize\] = useState\(10\);/);
+
+  const pagination = fs.readFileSync("components/Pagination.tsx", "utf8");
+  assert.match(pagination, /pageSize = 10,/);
+
+  const analyticsApi = fs.readFileSync("app/api/v1/customers/analytics/route.ts", "utf8");
+  assert.match(analyticsApi, /searchParams\.get\('limit'\)\s*\|\|\s*'10'/);
+});
+
 
 
 

@@ -47,7 +47,7 @@ const EMPTY_KPI: OverdueKpiSummary = {
   unassignedFloatingValue: 0,
 };
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 10;
 
 function formatRupiah(value: number) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value || 0);
@@ -90,7 +90,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [onlyOverdue30, setOnlyOverdue30] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(8);
+  const [pageSize, setPageSize] = useState(10);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [staffOptions, setStaffOptions] = useState<StaffOption[]>([]);
   const [staffLoading, setStaffLoading] = useState(true);

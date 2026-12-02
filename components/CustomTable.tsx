@@ -42,7 +42,7 @@ export function CustomTable<T extends Record<string, any>>({
   totalPages = 24,
   onPageChange,
   totalItems = 120,
-  itemsPerPage = 5,
+  itemsPerPage = 10,
   pageSize,
   pageSizeOptions,
   onPageSizeChange,
@@ -108,10 +108,10 @@ export function CustomTable<T extends Record<string, any>>({
                   key={col.key}
                   style={{ width: col.width }}
                   className={`px-5 py-3.5 text-xs font-semibold text-slate-600 ${col.align === "center"
-                      ? "text-center"
-                      : col.align === "right"
-                        ? "text-right"
-                        : "text-left"
+                    ? "text-center"
+                    : col.align === "right"
+                      ? "text-right"
+                      : "text-left"
                     }`}
                 >
                   {col.header}
@@ -156,10 +156,10 @@ export function CustomTable<T extends Record<string, any>>({
                       <td
                         key={col.key}
                         className={`px-5 py-3.5 text-slate-800 ${col.align === "center"
-                            ? "text-center"
-                            : col.align === "right"
-                              ? "text-right"
-                              : "text-left"
+                          ? "text-center"
+                          : col.align === "right"
+                            ? "text-right"
+                            : "text-left"
                           }`}
                       >
                         {col.render
