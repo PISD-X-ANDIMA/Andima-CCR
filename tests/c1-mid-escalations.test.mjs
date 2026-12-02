@@ -404,3 +404,68 @@ test("MID Sales Overview helper parses periods and maps macro + trend metrics", 
   assert.match(helperCode, /profit:\s*Number\(summaryRaw\.sales_profit/);
   assert.match(helperCode, /outstanding:\s*Number\(summaryRaw\.total_outstanding/);
 });
+
+test("MID Sales Overview macro and trend GET endpoints + aliases work without login session", async () => {
+  const macroRoutePath = new URL("../app/api/v1/mid/sales-overview/macro/route.ts", import.meta.url);
+  const macroAliasPath = new URL("../app/api/v1/integrations/mid/sales-overview/macro/route.ts", import.meta.url);
+  const trendRoutePath = new URL("../app/api/v1/mid/sales-overview/trend/route.ts", import.meta.url);
+  const trendAliasPath = new URL("../app/api/v1/integrations/mid/sales-overview/trend/route.ts", import.meta.url);
+
+  assert.ok(existsSync(macroRoutePath), "macro route must exist");
+  assert.ok(existsSync(macroAliasPath), "macro integrations alias must exist");
+  assert.ok(existsSync(trendRoutePath), "trend route must exist");
+  assert.ok(existsSync(trendAliasPath), "trend integrations alias must exist");
+
+  const macroCode = readFileSync(macroRoutePath, "utf8");
+  const trendCode = readFileSync(trendRoutePath, "utf8");
+  assert.doesNotMatch(macroCode, /requireSession|getCcrProfile|canUseCcr/);
+  assert.doesNotMatch(trendCode, /requireSession|getCcrProfile|canUseCcr/);
+  assert.match(readFileSync(macroAliasPath, "utf8"), /@\/app\/api\/v1\/mid\/sales-overview\/macro\/route/);
+  assert.match(readFileSync(trendAliasPath, "utf8"), /@\/app\/api\/v1\/mid\/sales-overview\/trend\/route/);
+
+  const vm = await import("node:vm");
+  const ts = (await import("typescript")).default;
+
+  const runRoute = (code, url) => {
+    const exports = {};
+    const mocks = {
+      "next/server": {
+        NextResponse: {
+          json: (body, init = {}) => ({ status: init.status ?? 200, headers: init.headers ?? {}, body }),
+        },
+      },
+      "@/lib/server/http": {
+        apiError: (message, status, code) => ({ status, body: { error: { code, message } } }),
+      },
+      "@/lib/server/midSalesOverviewApi": {
+        parseMidPeriodRange: (startParam, endParam) => {
+          if (endParam === "bad") return { ok: false, code: "INVALID_PERIOD", message: "end_period must use YYYY-MM format." };
+          return { ok: true, startPeriod: startParam ?? "2026-01", endPeriod: endParam ?? "2026-12", startDate: "2026-01-01", endDateExclusive: "2027-01-01" };
+        },
+        fetchMidSalesOverviewAnalytics: async (startParam, endParam) => ({
+          period: { start_period: startParam ?? "2026-01", end_period: endParam ?? "2026-12" },
+          summary: { revenue: 1000, cost: 400, profit: 600, outstanding: 250 },
+          series: [{ period_month: "2026-11", revenue: 1000, cost: 400, profit: 600, outstanding: 250 }],
+        }),
+      },
+    };
+    vm.runInNewContext(
+      ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+      { exports, require: (name) => mocks[name] ?? (() => { throw new Error(`Missing mock: ${name}`); })(), process, console, URL }
+    );
+    return exports.GET({ url });
+  };
+
+  const badMacro = await runRoute(macroCode, "http://localhost/api/v1/mid/sales-overview/macro?end_period=bad");
+  assert.equal(badMacro.status, 400);
+  assert.equal(badMacro.body.error.code, "INVALID_PERIOD");
+
+  const okMacro = await runRoute(macroCode, "http://localhost/api/v1/mid/sales-overview/macro?start_period=2026-01&end_period=2026-12");
+  assert.equal(okMacro.status, 200);
+  assert.deepEqual(okMacro.body.data.summary, { revenue: 1000, cost: 400, profit: 600, outstanding: 250 });
+
+  const okTrend = await runRoute(trendCode, "http://localhost/api/v1/mid/sales-overview/trend?start_period=2026-01&end_period=2026-12");
+  assert.equal(okTrend.status, 200);
+  assert.equal(okTrend.body.data.series.length, 1);
+  assert.equal(okTrend.body.data.series[0].period_month, "2026-11");
+});
