@@ -158,12 +158,12 @@ export default function CustomerPaymentTrendChart({
 
       <div className="pt-4">
         {!chartData.length ? (
-          <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+          <div className="flex h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
             {t("customerAnalytics.noPaymentData", "No payment transaction data recorded yet.")}
           </div>
         ) : (
-          <div className="h-64 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="w-full min-w-0" style={{ width: "100%", height: 260, minHeight: 260 }}>
+            <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
                 <defs>
                   <linearGradient id="paymentTrendGradient" x1="0" y1="0" x2="0" y2="1">

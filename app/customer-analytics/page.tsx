@@ -89,7 +89,7 @@ export default function CustomerAnalyticsPage() {
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
         <Header pageName="Customer Analytics" />
-        <main className="mx-auto w-full max-w-[1800px] flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             {isLoading ? (
               <>
@@ -119,7 +119,7 @@ export default function CustomerAnalyticsPage() {
                 <>
                   <div className="h-10 w-full lg:w-96 animate-pulse rounded-xl bg-slate-100" />
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="h-9 w-[160px] animate-pulse rounded-full bg-slate-100" />
+                    <div className="h-9 w-full sm:w-[160px] animate-pulse rounded-full bg-slate-100" />
                     <div className="h-9 w-28 animate-pulse rounded-full bg-slate-100" />
                   </div>
                 </>
@@ -135,8 +135,8 @@ export default function CustomerAnalyticsPage() {
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="w-[160px]">
+                  <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                    <div className="w-full sm:w-[160px]">
                       <CustomDropdown
                         id="sort-filter"
                         ariaLabel={t("common.sortBy", "Sort by")}
@@ -158,11 +158,11 @@ export default function CustomerAnalyticsPage() {
           </section>
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                    <th className="w-14 px-4 py-3.5 text-center">{t("common.colNo", "No")}</th>
-                    <th className="px-6 py-3.5">{t("common.company", "Company")}</th>
+                    <th className="w-12 sm:w-14 px-3 sm:px-4 py-3.5 text-center">{t("common.colNo", "No")}</th>
+                    <th className="px-3 sm:px-6 py-3.5">{t("common.company", "Company")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

@@ -336,6 +336,22 @@ test("Upload Documents page and UploadForm adapt across mobile, 1220px, 1480px, 
   assert.match(uploadForm, /max-h-\[92vh\]/);
 });
 
+test("Customer Analytics list, breakdown, and PaymentTrendChart adapt across mobile, 1220px, 1480px, and TV", () => {
+  const analytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
+  const kpi = fs.readFileSync("components/KpiSummaryCards.tsx", "utf8");
+  const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
+  const trendChart = fs.readFileSync("components/CustomerPaymentTrendChart.tsx", "utf8");
+  assert.match(analytics, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(analytics, /w-full sm:w-\[160px\]/);
+  assert.doesNotMatch(analytics, /min-w-\[560px\]/);
+  assert.match(kpi, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.match(detail, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(detail, /w-full sm:w-80/);
+  assert.match(detail, /sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5/);
+  assert.match(trendChart, /height=\{260\}/);
+  assert.match(trendChart, /minHeight:\s*260/);
+});
+
 
 
 

@@ -168,8 +168,8 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
             <h2 className="text-sm font-bold text-slate-800 font-heading">{t("customerAnalytics.customerInvoices", "Customer Invoices")}</h2>
             <p className="mt-1 text-xs text-slate-500">{t("customerAnalytics.customerCodesHint", "Validated invoices and transaction history from Sales Report and Outstanding Report.")}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="relative w-64 sm:w-80">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-80">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
               {language === "id" ? (
                 <input
@@ -319,16 +319,16 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
           )}
         </div>
       </section>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {metrics.map(([label, value]) => (
-          <section key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <section key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p className="text-xs font-semibold text-slate-500 font-heading">{label}</p>
-            <p className="mt-3 text-xl font-bold text-slate-900 font-heading">{formatRupiah(value)}</p>
+            <p className="mt-3 break-words text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">{formatRupiah(value)}</p>
           </section>
         ))}
-        <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5 shadow-xs">
+        <section className="min-w-0 rounded-2xl border border-rose-200 bg-rose-50 p-5 shadow-xs">
           <p className="text-xs font-semibold text-rose-600 font-heading">{t("customerAnalytics.overdueInvoices", "Overdue Invoices")}</p>
-          <p className="mt-3 text-xl font-bold text-rose-700 font-heading">{formatRupiah(overdueSummary.value)}</p>
+          <p className="mt-3 break-words text-lg sm:text-xl font-bold tabular-nums text-rose-700 font-heading">{formatRupiah(overdueSummary.value)}</p>
           <p className="mt-2 text-xs font-medium text-rose-600">
             {t("customerAnalytics.overdueSummaryText", "{count} invoices · average {days} days", {
               count: overdueSummary.count,
@@ -336,9 +336,9 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
             })}
           </p>
         </section>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 font-heading">{t("customerAnalytics.paymentCycle", "Payment Cycle")}</p>
-          <p className="mt-3 text-xl font-bold text-slate-900 font-heading">{Number(customer.dso_days ?? 0).toLocaleString(language === "id" ? "id-ID" : "en-US")} {t("common.daysLower", "days")}</p>
+          <p className="mt-3 text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">{Number(customer.dso_days ?? 0).toLocaleString(language === "id" ? "id-ID" : "en-US")} {t("common.daysLower", "days")}</p>
           <p className="mt-2 text-xs font-medium text-slate-500">{t("customerAnalytics.averageDso", "Average customer DSO")}</p>
         </section>
       </div>
@@ -511,7 +511,7 @@ function DetailShell({ returnTo, loading = false, children }: { returnTo: string
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] items-center justify-between px-3.5 py-4 sm:px-6 lg:px-8">
             {loading ? (
               <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />
             ) : (
@@ -521,7 +521,7 @@ function DetailShell({ returnTo, loading = false, children }: { returnTo: string
             )}
           </div>
         </header>
-        <main className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );
@@ -567,7 +567,7 @@ function DetailSkeleton() {
       </div>
 
       {/* 5 Metric Cards Skeleton */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {[1, 2, 3, 4, 5].map((item) => (
           <div key={item} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
             <div className="h-3 w-24 rounded bg-slate-200" />

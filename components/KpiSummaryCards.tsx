@@ -51,13 +51,13 @@ export default function KpiSummaryCards({ kpi }: KpiSummaryCardsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 font-sans sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 font-sans sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((card) => (
-        <section key={card.icon} className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+        <section key={card.icon} className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="mb-2 text-xs font-semibold text-slate-500 font-heading">{card.label}</p>
-              <p className={`text-xl font-bold tracking-tight font-heading ${card.color}`}>{card.value}</p>
+              <p className={`break-words text-lg sm:text-xl font-bold tracking-tight tabular-nums font-heading ${card.color}`}>{card.value}</p>
             </div>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-500">{card.icon}</span>
           </div>
