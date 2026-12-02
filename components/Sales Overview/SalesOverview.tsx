@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Pagination from "@/components/Pagination";
 import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, Calendar, FileText, RefreshCw, Wallet, Receipt, PieChart, Activity, HelpCircle, X } from "lucide-react";
 import { ChartAreaStacked } from "./chart";
 import { QUICK_PERIODS, matchingQuickPeriod, quickPeriodRange } from "@/lib/salesOverviewPeriod";
@@ -230,15 +229,43 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
               <h2 className="text-xs font-semibold text-slate-500 font-heading">{t("salesOverview.macroAnalytics", "Monthly Macro Analytics")}</h2>
             )}
           </div>
-          {error ? <PanelError message={error} onRetry={onRefresh} /> : isLoading ? <MetricSkeleton /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"><MetricCard label={t("salesOverview.salesProfit", "Sales Profit Period")} value={hasMacro ? money.format(summary?.sales_profit ?? 0) : "-"} detail={t("salesOverview.salesProfitFormula", "Sales Profit = Revenue - Cost")} formula={t("salesOverview.salesProfitFormula", "Sales Profit = Revenue - Cost")} icon={<Wallet className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.costRequirement", "Cost Requirement Period")} value={hasMacro ? money.format(summary?.cost ?? 0) : "-"} detail={t("salesOverview.costDetail", "Total operational costs")} icon={<Receipt className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.outstandingPeriod", "Outstanding Period")} value={hasMacro ? money.format(summary?.total_outstanding ?? 0) : "-"} detail={t("salesOverview.outstandingDetail", "Total uncollected invoices")} icon={<AlertCircle className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.netMarginRatio", "Net Margin Ratio")} value={summary && summary.revenue ? `${((summary.sales_profit / summary.revenue) * 100).toFixed(1)}%` : "-"} detail={t("salesOverview.ratioAcrossPeriod", "Ratio across selected period")} formula={t("salesOverview.netMarginFormula", "Net Margin Ratio = (Sales Profit / Revenue) x 100")} icon={<PieChart className="size-4" />} empty={!hasMacro} /></div>}
+          {error ? <PanelError message={error} onRetry={onRefresh} /> : isLoading ? <MetricSkeleton /> : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <MetricCard
+                label={t("salesOverview.revenue", "Revenue")}
+                value={hasMacro ? money.format(summary?.revenue ?? 0) : "-"}
+                detail={t("salesOverview.revenueDetail", "Total validated sales revenue")}
+                icon={<Wallet className="size-4" />}
+                empty={!hasMacro}
+              />
+              <MetricCard
+                label={t("salesOverview.costRequirement", "Cost")}
+                value={hasMacro ? money.format(summary?.cost ?? 0) : "-"}
+                detail={t("salesOverview.costDetail", "Total operational costs")}
+                icon={<Receipt className="size-4" />}
+                empty={!hasMacro}
+              />
+              <MetricCard
+                label={t("salesOverview.salesProfit", "Profit")}
+                value={hasMacro ? money.format(summary?.sales_profit ?? 0) : "-"}
+                detail={t("salesOverview.salesProfitFormula", "Profit = Revenue - Cost")}
+                formula={t("salesOverview.salesProfitFormula", "Profit = Revenue - Cost")}
+                icon={<PieChart className="size-4" />}
+                empty={!hasMacro}
+              />
+              <MetricCard
+                label={t("salesOverview.outstandingPeriod", "Outstanding")}
+                value={hasMacro ? money.format(summary?.total_outstanding ?? 0) : "-"}
+                detail={t("salesOverview.outstandingDetail", "Total uncollected invoices")}
+                icon={<AlertCircle className="size-4" />}
+                empty={!hasMacro}
+              />
+            </div>
+          )}
         </section>
-        <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6">
           <ChartAreaStacked title={t("salesOverview.chartsTitle", "Sales & Cost Performance Trend")} series={series} metrics={["revenue", "cost", "total_outstanding"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />
-          <ChartAreaStacked title={t("salesOverview.revenue", "Revenue")} series={series} metrics={["revenue"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />
-          <ChartAreaStacked title={t("salesOverview.cost", "Cost")} series={series} metrics={["cost"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />
-          <ChartAreaStacked title={t("salesOverview.outstandingPeriod", "Outstanding")} series={series} metrics={["total_outstanding"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />
         </section>
-        <AlertPanel alerts={alerts} loading={isLoading} onRefresh={onRefresh} />
         <RecentDocumentsPanel documents={documents} loading={documentsLoading} error={documentsError} onPreview={setPreviewDocumentId} onOpenOriginal={(id) => void openOriginal(id)} onRejectedDownload={showRejectedDownload} />
       </div>
       {previewDocumentId && <DocumentPreviewModal documentId={previewDocumentId} onClose={() => setPreviewDocumentId(null)} />}
@@ -260,115 +287,9 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
 
 function MetricCard({ label, value, detail, formula, icon, empty }: { label: string; value: string; detail: string; formula?: string; icon: React.ReactNode; empty: boolean }) { const { t } = useLanguage(); return <article className="min-h-32 rounded-xl border border-slate-100 bg-white p-5 shadow-sm"><div className="flex items-start justify-between"><div><div className="flex items-center gap-1.5"><h3 className="text-xs font-semibold text-slate-600 font-heading">{label}</h3>{formula && <span className="group relative inline-flex"><button type="button" className="inline-flex size-4 items-center justify-center rounded-full border border-blue-200 text-blue-600" aria-label={`Formula for ${label}`} title={formula}><HelpCircle className="size-3" /></button><span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-52 -translate-x-1/2 rounded-md bg-slate-900 px-2.5 py-2 text-left text-[11px] font-medium normal-case tracking-normal text-white shadow-lg group-hover:block group-focus-within:block">{formula}</span></span>}</div><p className="text-[11px] text-slate-400">{detail}</p></div><span className="rounded bg-blue-50 p-1.5 text-blue-600">{icon}</span></div><p className={`mt-4 text-2xl font-bold tracking-tight font-heading ${empty ? "text-slate-400" : "text-slate-900"}`}>{value}</p><div className="mt-3 flex items-center gap-1 text-xs text-slate-500">{empty ? t("salesOverview.noDataYet", "No data yet") : <><Activity className="size-3.5 text-teal-600" />{t("salesOverview.validated", "Validated")}</>}</div></article>; }
 
-function AlertPanel({ alerts, loading, onRefresh }: { alerts: AlertRow[]; loading: boolean; onRefresh: () => void }) {
-  const { t } = useLanguage();
-  const [pageSize, setPageSize] = useState(10);
-  const alertsVersion = alerts.map((alert) => `${alert.id}:${alert.due}:${alert.amount}`).join("|");
-  const [pageState, setPageState] = useState({ version: alertsVersion, page: 1 });
-  const ordered = [...alerts].sort((a, b) => a.due.localeCompare(b.due));
-  const totalItems = ordered.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-  const currentPage = pageState.version === alertsVersion ? Math.min(pageState.page, totalPages) : 1;
-  const visible = ordered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  return (
-    <section className="min-w-0 rounded-xl border border-slate-100 bg-white p-6 shadow-sm">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
-        {loading ? (
-          <>
-            <div className="space-y-1.5">
-              <div className="h-5 w-44 animate-pulse rounded bg-slate-200" />
-              <div className="h-3.5 w-72 max-w-full animate-pulse rounded bg-slate-100" />
-            </div>
-            <div className="h-4 w-28 animate-pulse rounded bg-slate-200" />
-          </>
-        ) : (
-          <>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 font-heading">{t("salesOverview.overdueAlertsList", "Overdue Alerts List")}</h2>
-              <p className="text-xs text-slate-500">{t("salesOverview.overdueSubtitle", "Validated invoices exceeding 30 days, sorted by oldest due date.")}</p>
-            </div>
-            <span className="text-xs font-medium text-slate-500">
-              Total: <strong className="text-slate-800 font-semibold">{totalItems}</strong> {t("salesOverview.totalOverdue", "overdue")}
-            </span>
-          </>
-        )}
-      </div>
-      {loading ? (
-        <AlertSkeleton />
-      ) : ordered.length ? (
-        <>
-          <div className="space-y-3">
-            {visible.map((alert, index) => {
-              const rowNumber = (currentPage - 1) * pageSize + index + 1;
-              return (
-                <AlertCard
-                  key={`alert-row-${alert.id}-${alert.due}-${rowNumber}`}
-                  alert={alert}
-                  rowNumber={rowNumber}
-                  onRefresh={onRefresh}
-                />
-              );
-            })}
-          </div>
-          <div className="relative z-20 mt-5 border-t border-slate-100 pt-4">
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={(nextPage) => setPageState({ version: alertsVersion, page: nextPage })}
-              pageSize={pageSize}
-              onPageSizeChange={(newSize) => {
-                setPageSize(newSize);
-                setPageState({ version: alertsVersion, page: 1 });
-              }}
-              totalItems={totalItems}
-              itemLabel={t("common.overdueInvoices", "overdue invoices")}
-            />
-          </div>
-        </>
-      ) : (
-        <PanelEmpty text={t("salesOverview.noOverdueData", "No overdue alert data found.")} />
-      )}
-    </section>
-  );
-}
-
-function AlertCard({ alert, rowNumber }: { alert: AlertRow; rowNumber: number; onRefresh?: () => void }) {
-  const { t } = useLanguage();
-  return (
-    <div className="rounded-lg bg-slate-50 p-3.5 border border-slate-200/60 hover:border-slate-300 transition-colors">
-      <div className="flex items-center justify-between text-xs font-bold">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center rounded-md bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800 font-mono">
-            #{rowNumber}
-          </span>
-          <span className="text-slate-800">{alert.id}</span>
-        </div>
-        <span className="text-red-600 font-semibold">{alert.days} {t("common.days", "Days")}</span>
-      </div>
-      <p className="mt-1 text-sm font-semibold text-indigo-700">{alert.client}</p>
-      <p className="text-[11px] text-slate-500">{t("common.due", "Due")}: {alert.due} · {money.format(alert.amount)}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
-        {alert.riskStatus && (
-          <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">
-            {alert.riskStatus === "High Risk"
-              ? t("overdue.riskHigh", "High Risk")
-              : alert.riskStatus === "Medium Risk"
-                ? t("overdue.riskMedium", "Medium Risk")
-                : alert.riskStatus === "Watchlist"
-                  ? t("overdue.riskWatchlist", "Watchlist")
-                  : alert.riskStatus === "Negotiation"
-                    ? t("overdue.riskNegotiation", "Negotiation")
-                    : alert.riskStatus}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
 function MetricSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4" aria-label="Loading metrics" aria-busy="true">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Loading metrics" aria-busy="true">
       {[1, 2, 3, 4].map((item) => (
         <article key={item} className="min-h-32 animate-pulse rounded-xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between">
@@ -388,28 +309,4 @@ function MetricSkeleton() {
     </div>
   );
 }
-function AlertSkeleton() {
-  return (
-    <div className="space-y-3" aria-label="Loading alerts" aria-busy="true">
-      {Array.from({ length: 10 }, (_, item) => (
-        <div key={item} className="animate-pulse rounded-lg border border-slate-200/60 bg-slate-50 p-3.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="h-4 w-7 rounded bg-slate-200" />
-              <div className="h-4 w-28 rounded bg-slate-200" />
-            </div>
-            <div className="h-4 w-16 rounded bg-slate-200" />
-          </div>
-          <div className="mt-2 h-4 w-48 rounded bg-slate-200" />
-          <div className="mt-1.5 h-3 w-40 rounded bg-slate-100" />
-          <div className="mt-2.5 flex items-center gap-2">
-            <div className="h-3 w-20 rounded bg-slate-100" />
-            <div className="h-4 w-16 rounded-full bg-slate-200" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-function PanelEmpty({ text }: { text: string }) { return <div className="my-6 rounded-lg border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-500">{text}</div>; }
 function PanelError({ message, onRetry }: { message: string; onRetry?: () => void }) { const { t } = useLanguage(); return <div className="my-6 rounded-lg border border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700"><AlertCircle className="mx-auto mb-2 size-5" />{message}{onRetry && <button type="button" onClick={onRetry} className="ml-2 inline-flex items-center gap-1 font-bold underline"><RefreshCw className="size-3" />{t("common.retry", "Retry")}</button>}</div>; }

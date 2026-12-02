@@ -632,7 +632,7 @@ export default function SalesOverviewExportModal({
           metricRows.push(["Sales Profit Period", summary.sales_profit ?? 0, '"Rp"#,##0', "Total Revenue - Cost"]);
         }
         if (selectedCards.cost) {
-          metricRows.push(["Cost Requirement Period", summary.cost ?? 0, '"Rp"#,##0', "Total Operational Cost"]);
+          metricRows.push(["Cost", summary.cost ?? 0, '"Rp"#,##0', "Total Operational Cost"]);
         }
         if (selectedCards.outstanding) {
           metricRows.push(["Outstanding Period", summary.total_outstanding ?? 0, '"Rp"#,##0', "Total Outstanding Receivables"]);
@@ -807,7 +807,7 @@ export default function SalesOverviewExportModal({
           lines.push(`Sales Profit Period,${summary.sales_profit ?? 0},Total Revenue - Cost`);
         }
         if (selectedCards.cost) {
-          lines.push(`Cost Requirement Period,${summary.cost ?? 0},Total Operational Cost`);
+          lines.push(`Cost,${summary.cost ?? 0},Total Operational Cost`);
         }
         if (selectedCards.outstanding) {
           lines.push(`Outstanding Period,${summary.total_outstanding ?? 0},Total Outstanding Receivables`);
@@ -942,21 +942,21 @@ export default function SalesOverviewExportModal({
         <div className="grid grid-cols-2 gap-2.5">
           {selectedCards.salesProfit && (
             <div className="rounded border border-slate-300 bg-white p-2.5">
-              <p className="text-[9px] font-bold uppercase text-slate-600">Sales Profit Period</p>
+              <p className="text-[9px] font-bold uppercase text-slate-600">Profit</p>
               <p className="text-xs font-extrabold text-slate-950 mt-0.5">{money.format(summary.sales_profit ?? 0)}</p>
               <p className="text-[9px] text-slate-500">Total Revenue - Cost</p>
             </div>
           )}
           {selectedCards.cost && (
             <div className="rounded border border-slate-300 bg-white p-2.5">
-              <p className="text-[9px] font-bold uppercase text-slate-600">Cost Requirement Period</p>
+              <p className="text-[9px] font-bold uppercase text-slate-600">Cost</p>
               <p className="text-xs font-extrabold text-slate-950 mt-0.5">{money.format(summary.cost ?? 0)}</p>
               <p className="text-[9px] text-slate-500">Total Operational Cost</p>
             </div>
           )}
           {selectedCards.outstanding && (
             <div className="rounded border border-slate-300 bg-white p-2.5">
-              <p className="text-[9px] font-bold uppercase text-slate-600">Outstanding Period</p>
+              <p className="text-[9px] font-bold uppercase text-slate-600">Outstanding</p>
               <p className="text-xs font-extrabold text-slate-950 mt-0.5">{money.format(summary.total_outstanding ?? 0)}</p>
               <p className="text-[9px] text-slate-500">Total Outstanding Receivables</p>
             </div>
@@ -1223,7 +1223,7 @@ export default function SalesOverviewExportModal({
                     onChange={(e) => setSelectedCards({ ...selectedCards, salesProfit: e.target.checked })}
                     className="size-3.5 accent-blue-600 cursor-pointer"
                   />
-                  <span>{t("salesOverview.salesProfit", "Sales Profit Period")}</span>
+                  <span>{t("salesOverview.salesProfit", "Profit")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -1232,7 +1232,7 @@ export default function SalesOverviewExportModal({
                     onChange={(e) => setSelectedCards({ ...selectedCards, cost: e.target.checked })}
                     className="size-3.5 accent-blue-600 cursor-pointer"
                   />
-                  <span>{t("salesOverview.costRequirement", "Cost Requirement Period")}</span>
+                  <span>{t("salesOverview.costRequirement", "Cost")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -1241,7 +1241,7 @@ export default function SalesOverviewExportModal({
                     onChange={(e) => setSelectedCards({ ...selectedCards, outstanding: e.target.checked })}
                     className="size-3.5 accent-blue-600 cursor-pointer"
                   />
-                  <span>{t("salesOverview.outstandingPeriod", "Outstanding Period")}</span>
+                  <span>{t("salesOverview.outstandingPeriod", "Outstanding")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input

@@ -151,12 +151,9 @@ test("Uploaded documents and Customer Analytics pass dynamic pageSize and onPage
   assert.match(analyticsContent, /limit:\s*String\(itemsPerPage\)/);
 });
 
-test("OverdueAlertView, SalesOverview, CustomerAnalyticsDetail, and CustomTable support functional onPageSizeChange", () => {
+test("OverdueAlertView, CustomerAnalyticsDetail, and CustomTable support functional onPageSizeChange", () => {
   const overdueContent = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
   assert.match(overdueContent, /onPageSizeChange/);
-
-  const salesContent = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
-  assert.match(salesContent, /onPageSizeChange/);
 
   const detailContent = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
   assert.match(detailContent, /onPageSizeChange/);
@@ -213,9 +210,6 @@ test("All tables with selectable pagination default to 10 items per page", () =>
   const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
   assert.match(detail, /const \[codePageSize, setCodePageSize\] = useState\(10\);/);
 
-  const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
-  assert.match(sales, /const \[pageSize, setPageSize\] = useState\(10\);/);
-
   const customTable = fs.readFileSync("components/CustomTable.tsx", "utf8");
   assert.match(customTable, /itemsPerPage = 10,/);
 
@@ -234,7 +228,7 @@ test("All tables with selectable pagination default to 10 items per page", () =>
 
 test("Loading skeletons and UploadForm pagination match default 10 items per page", () => {
   const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
-  assert.match(sales, /function AlertSkeleton[\s\S]*length:\s*10/);
+  assert.match(sales, /function MetricSkeleton/);
 
   const overdue = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
   assert.match(overdue, /function InvoiceTableSkeleton[\s\S]*length:\s*10/);
@@ -283,6 +277,18 @@ test("Upload Documents page/sidebar rename and Period-free metric i18n labels", 
   const uploadsPage = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
   assert.match(uploadsPage, /<Header pageName="Upload Documents" \/>/);
   assert.match(uploadsPage, /t\("upload\.tableTitle",\s*"Uploaded Documents"\)/);
+});
+
+test("SalesOverview renders 4 macro cards (Revenue, Cost, Profit, Outstanding), single full-width chart, and no AlertPanel", () => {
+  const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  assert.match(sales, /t\("salesOverview\.revenue",\s*"Revenue"\)/);
+  assert.match(sales, /t\("salesOverview\.costRequirement",\s*"Cost"\)/);
+  assert.match(sales, /t\("salesOverview\.salesProfit",\s*"Profit"\)/);
+  assert.match(sales, /t\("salesOverview\.outstandingPeriod",\s*"Outstanding"\)/);
+  assert.doesNotMatch(sales, /Sales Profit Period|Cost Requirement Period|Outstanding Period|Net Margin Ratio|function AlertPanel/);
+  const chartCount = (sales.match(/<ChartAreaStacked/g) ?? []).length;
+  assert.equal(chartCount, 1, "SalesOverview should render only the Sales & Cost Performance Trend chart");
+  assert.match(sales, /aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6"/);
 });
 
 
