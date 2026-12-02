@@ -289,6 +289,14 @@ test("SalesOverview renders 4 macro cards (Revenue, Cost, Profit, Outstanding), 
   const chartCount = (sales.match(/<ChartAreaStacked/g) ?? []).length;
   assert.equal(chartCount, 1, "SalesOverview should render only the Sales & Cost Performance Trend chart");
   assert.match(sales, /aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6"/);
+  assert.ok(
+    sales.indexOf('aria-label="Sales Overview Charts"') < sales.indexOf('t("salesOverview.revenue"'),
+    "Chart section must appear above the 4 macro metric cards"
+  );
+  assert.ok(
+    sales.indexOf('aria-label="Sales Overview Charts"') < sales.indexOf("<MetricSkeleton />"),
+    "Chart section must appear above MetricSkeleton"
+  );
 });
 
 test("ChartAreaStacked removes Change unavailable and uses h-80 sm:h-96 height", () => {

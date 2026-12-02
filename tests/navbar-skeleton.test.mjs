@@ -136,6 +136,10 @@ test("SalesOverview and DocumentsPanel render full header and section title skel
   const sales = fs.readFileSync(path.join(rootDir, "components/Sales Overview/SalesOverview.tsx"), "utf8");
   assert.match(sales, /isLoading \?[\s\S]*animate-pulse[\s\S]*QuickPeriodFilters/);
   assert.doesNotMatch(sales, /function AlertPanel/);
+  assert.ok(
+    sales.indexOf('aria-label="Sales Overview Charts"') < sales.indexOf("<MetricSkeleton />"),
+    "SalesOverview loading skeleton must place chart skeleton above MetricSkeleton"
+  );
 
   const panel = fs.readFileSync(path.join(rootDir, "components/Sales Overview/DocumentsPanel.tsx"), "utf8");
   assert.match(panel, /loading \?[\s\S]*animate-pulse[\s\S]*salesOverview\.recentDocuments/);

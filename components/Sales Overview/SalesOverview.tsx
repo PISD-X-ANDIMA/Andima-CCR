@@ -221,14 +221,10 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
             </>
           )}
         </header>
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            {isLoading ? (
-              <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />
-            ) : (
-              <h2 className="text-xs font-semibold text-slate-500 font-heading">{t("salesOverview.macroAnalytics", "Monthly Macro Analytics")}</h2>
-            )}
-          </div>
+        <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6">
+          <ChartAreaStacked title={t("salesOverview.chartsTitle", "Sales & Cost Performance Trend")} series={series} metrics={["revenue", "cost", "total_outstanding"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />
+        </section>
+        <section aria-label={t("salesOverview.macroAnalytics", "Monthly Macro Analytics")}>
           {error ? <PanelError message={error} onRetry={onRefresh} /> : isLoading ? <MetricSkeleton /> : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
@@ -262,9 +258,6 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
               />
             </div>
           )}
-        </section>
-        <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6">
-          <ChartAreaStacked title={t("salesOverview.chartsTitle", "Sales & Cost Performance Trend")} series={series} metrics={["revenue", "cost", "total_outstanding"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />
         </section>
         <RecentDocumentsPanel documents={documents} loading={documentsLoading} error={documentsError} onPreview={setPreviewDocumentId} onOpenOriginal={(id) => void openOriginal(id)} onRejectedDownload={showRejectedDownload} />
       </div>
