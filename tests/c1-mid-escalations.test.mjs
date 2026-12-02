@@ -393,3 +393,14 @@ test("MID escalation TypeScript types, open GET API, alias, and docs match spec"
     assert.match(docText, /completed/);
   }
 });
+
+test("MID Sales Overview helper parses periods and maps macro + trend metrics", async () => {
+  const helperPath = new URL("../lib/server/midSalesOverviewApi.ts", import.meta.url);
+  assert.ok(existsSync(helperPath), "lib/server/midSalesOverviewApi.ts must exist");
+  const helperCode = readFileSync(helperPath, "utf8");
+  assert.match(helperCode, /export function parseMidPeriodRange/);
+  assert.match(helperCode, /export async function fetchMidSalesOverviewAnalytics/);
+  assert.match(helperCode, /c1_get_sales_overview_analytics/);
+  assert.match(helperCode, /profit:\s*Number\(summaryRaw\.sales_profit/);
+  assert.match(helperCode, /outstanding:\s*Number\(summaryRaw\.total_outstanding/);
+});
