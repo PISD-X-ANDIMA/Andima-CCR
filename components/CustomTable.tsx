@@ -88,7 +88,7 @@ export function CustomTable<T extends Record<string, any>>({
   return (
     <div className={`w-full bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden font-sans ${className}`}>
       {/* Table Content Wrapper */}
-      <div className="w-full overflow-x-auto">
+      <div className="w-full overflow-x-auto overscroll-x-contain">
         <table className="w-full text-left border-collapse">
           {/* Table Header matching D1 / Pagination dark slate aesthetic */}
           <thead>

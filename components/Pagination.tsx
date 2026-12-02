@@ -197,7 +197,7 @@ export const Pagination: React.FC<PaginationProps> = ({
       )}
 
       {/* Right side: Pill capsule with < 1 2 3 ... > */}
-      <div className="rounded-full border border-slate-200 bg-white px-3 py-1 flex items-center gap-1.5 shadow-xs shrink-0">
+      <div className="rounded-full border border-slate-200 bg-white px-2.5 sm:px-3 py-1 flex items-center gap-1.5 shadow-xs max-w-full">
         {/* Previous button */}
         <button
           type="button"
@@ -214,7 +214,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         </button>
 
         {/* Page numbers */}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap justify-center items-center gap-1">
           {pageItems.map((item, idx) => {
             if (typeof item === "number") {
               const isActive = currentPage === item;

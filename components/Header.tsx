@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
       {/* Left Group: Burger Toggle + Brand Title & Breadcrumb */}
       <div className="flex items-center h-full min-w-0">
         {/* Burger Button Compartment */}
-        <div className="h-full px-3.5 flex items-center justify-center border-r border-[#F1F5F9] shrink-0">
+        <div className="h-full px-2.5 sm:px-3.5 flex items-center justify-center border-r border-[#F1F5F9] shrink-0">
           <button
             id="burgerBtn"
             type="button"
@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
       {/* Right Group: Language Switcher + Notification Bell + User Profile */}
       <div className="flex items-center h-full shrink-0">
         {/* Language Switcher Compartment */}
-        <div className="h-full px-3 flex items-center justify-center border-l border-[#E2E8F0]">
+        <div className="h-full px-2 sm:px-3 flex items-center justify-center border-l border-[#E2E8F0]">
           <div
             role="group"
             aria-label={t("nav.selectLanguage", "Select language")}
@@ -118,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
         {/* Notification Bell Compartment */}
         <div
           ref={notifRef}
-          className="h-full px-4 flex items-center justify-center border-l border-[#E2E8F0] relative"
+          className="h-full px-2.5 sm:px-4 flex items-center justify-center border-l border-[#E2E8F0] relative"
         >
           <button
             id="notifBtn"
@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
           {isNotifOpen && (
             <div
               id="notifDropdown"
-              className="absolute right-3 top-[54px] w-72 bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-1"
+              className="absolute right-2 sm:right-3 top-[54px] w-[min(18rem,calc(100vw-1.5rem))] bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-1"
             >
               <div className="px-3.5 py-2 border-b border-[#F1F5F9] flex items-center justify-between">
                 <span className="text-[12px] font-bold text-[#121B2E]">

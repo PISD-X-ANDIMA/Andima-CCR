@@ -307,6 +307,16 @@ test("ChartAreaStacked removes Change unavailable and guarantees 380px chart hei
   assert.match(chart, /h-\[380px\]/);
 });
 
+test("Header, Pagination, and CustomTable guard against mobile overflow", () => {
+  const header = fs.readFileSync("components/Header.tsx", "utf8");
+  const pagination = fs.readFileSync("components/Pagination.tsx", "utf8");
+  const table = fs.readFileSync("components/CustomTable.tsx", "utf8");
+  assert.match(header, /w-\[min\(18rem,calc\(100vw-1\.5rem\)\)\]/);
+  assert.match(header, /px-2\.5 sm:px-3\.5/);
+  assert.match(pagination, /flex-wrap justify-center/);
+  assert.match(table, /overflow-x-auto overscroll-x-contain/);
+});
+
 
 
 
