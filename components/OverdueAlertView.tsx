@@ -216,19 +216,31 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
       <Header pageName="Overdue Alert" />
       <main className="mx-auto w-full max-w-[1800px] space-y-5 p-4 sm:p-6 lg:p-7">
         <section className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            {language === "id" ? (
-              <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">{t("overdue.title", "Peringatan Jatuh Tempo & Pemantauan Piutang")}</h1>
-            ) : (
-              <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">Overdue Alerts &amp; Receivables Monitoring</h1>
-            )}
-            <p className="mt-1 max-w-2xl text-xs text-slate-500">{t("overdue.subtitle", "Monitor overdue receivables and track customer collection status.")}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => void handleRefresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60 cursor-pointer">
-              <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />{t("common.refresh", "Refresh")}
-            </button>
-          </div>
+          {loading ? (
+            <>
+              <div className="space-y-2">
+                <div className="h-7 w-72 max-w-full animate-pulse rounded-lg bg-slate-200" />
+                <div className="h-3.5 w-80 max-w-full animate-pulse rounded bg-slate-100" />
+              </div>
+              <div className="h-9 w-24 animate-pulse rounded-md bg-slate-200" />
+            </>
+          ) : (
+            <>
+              <div>
+                {language === "id" ? (
+                  <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">{t("overdue.title", "Peringatan Jatuh Tempo & Pemantauan Piutang")}</h1>
+                ) : (
+                  <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">Overdue Alerts &amp; Receivables Monitoring</h1>
+                )}
+                <p className="mt-1 max-w-2xl text-xs text-slate-500">{t("overdue.subtitle", "Monitor overdue receivables and track customer collection status.")}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => void handleRefresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60 cursor-pointer">
+                  <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />{t("common.refresh", "Refresh")}
+                </button>
+              </div>
+            </>
+          )}
         </section>
 
         {loading ? <KpiSkeleton /> : (
@@ -260,59 +272,71 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
 
         <section className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <label className="relative block min-w-0 flex-1 xl:max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={t("overdue.searchPlaceholder", "Search invoice number, customer, or tax ID...")} className="w-full rounded-md border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100" />
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-              <div className="w-full sm:w-44">
-                <CustomDropdown
-                  placeholder={
-                    agingBucket === "All Buckets"
-                      ? t("overdue.allBuckets", "All Buckets")
-                      : agingBucket === "1 - 30 Days"
-                        ? t("overdue.bucket1", "1 - 30 Days")
-                        : agingBucket === "31 - 60 Days"
-                          ? t("overdue.bucket2", "31 - 60 Days")
-                          : t("overdue.bucket3", "> 60 Days")
-                  }
-                  categoryTitle={t("overdue.agingBucket", "Aging Bucket")}
-                  items={[
-                    { id: "all", label: "All Buckets", displayLabel: t("overdue.allBuckets", "All Buckets") },
-                    { id: "b1", label: "1 - 30 Days", displayLabel: t("overdue.bucket1", "1 - 30 Days") },
-                    { id: "b2", label: "31 - 60 Days", displayLabel: t("overdue.bucket2", "31 - 60 Days") },
-                    { id: "b3", label: "> 60 Days", displayLabel: t("overdue.bucket3", "> 60 Days") },
-                  ]}
-                  value={agingBucket}
-                  onChange={(item) => setAgingBucket(item.label)}
-                />
-              </div>
-              <div className="w-full sm:w-44">
-                <CustomDropdown
-                  placeholder={
-                    selectedStatus === "All"
-                      ? t("common.all", "All")
-                      : selectedStatus === "High Risk"
-                        ? t("overdue.riskHigh", "High Risk")
-                        : selectedStatus === "Medium Risk"
-                          ? t("overdue.riskMedium", "Medium Risk")
-                          : selectedStatus === "Watchlist"
-                            ? t("overdue.riskWatchlist", "Watchlist")
-                            : t("overdue.riskNegotiation", "Negotiation")
-                  }
-                  categoryTitle={t("overdue.colRiskStatus", "Risk Status")}
-                  items={[
-                    { id: "all", label: "All", displayLabel: t("common.all", "All") },
-                    { id: "high", label: "High Risk", displayLabel: t("overdue.riskHigh", "High Risk") },
-                    { id: "medium", label: "Medium Risk", displayLabel: t("overdue.riskMedium", "Medium Risk") },
-                    { id: "watch", label: "Watchlist", displayLabel: t("overdue.riskWatchlist", "Watchlist") },
-                    { id: "nego", label: "Negotiation", displayLabel: t("overdue.riskNegotiation", "Negotiation") },
-                  ]}
-                  value={selectedStatus}
-                  onChange={(item) => setSelectedStatus(item.label)}
-                />
-              </div>
-            </div>
+            {loading ? (
+              <>
+                <div className="h-10 w-full xl:max-w-md animate-pulse rounded-md bg-slate-100" />
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                  <div className="h-10 w-full sm:w-44 animate-pulse rounded-md bg-slate-100" />
+                  <div className="h-10 w-full sm:w-44 animate-pulse rounded-md bg-slate-100" />
+                </div>
+              </>
+            ) : (
+              <>
+                <label className="relative block min-w-0 flex-1 xl:max-w-md">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={t("overdue.searchPlaceholder", "Search invoice number, customer, or tax ID...")} className="w-full rounded-md border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100" />
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                  <div className="w-full sm:w-44">
+                    <CustomDropdown
+                      placeholder={
+                        agingBucket === "All Buckets"
+                          ? t("overdue.allBuckets", "All Buckets")
+                          : agingBucket === "1 - 30 Days"
+                            ? t("overdue.bucket1", "1 - 30 Days")
+                            : agingBucket === "31 - 60 Days"
+                              ? t("overdue.bucket2", "31 - 60 Days")
+                              : t("overdue.bucket3", "> 60 Days")
+                      }
+                      categoryTitle={t("overdue.agingBucket", "Aging Bucket")}
+                      items={[
+                        { id: "all", label: "All Buckets", displayLabel: t("overdue.allBuckets", "All Buckets") },
+                        { id: "b1", label: "1 - 30 Days", displayLabel: t("overdue.bucket1", "1 - 30 Days") },
+                        { id: "b2", label: "31 - 60 Days", displayLabel: t("overdue.bucket2", "31 - 60 Days") },
+                        { id: "b3", label: "> 60 Days", displayLabel: t("overdue.bucket3", "> 60 Days") },
+                      ]}
+                      value={agingBucket}
+                      onChange={(item) => setAgingBucket(item.label)}
+                    />
+                  </div>
+                  <div className="w-full sm:w-44">
+                    <CustomDropdown
+                      placeholder={
+                        selectedStatus === "All"
+                          ? t("common.all", "All")
+                          : selectedStatus === "High Risk"
+                            ? t("overdue.riskHigh", "High Risk")
+                            : selectedStatus === "Medium Risk"
+                              ? t("overdue.riskMedium", "Medium Risk")
+                              : selectedStatus === "Watchlist"
+                                ? t("overdue.riskWatchlist", "Watchlist")
+                                : t("overdue.riskNegotiation", "Negotiation")
+                      }
+                      categoryTitle={t("overdue.colRiskStatus", "Risk Status")}
+                      items={[
+                        { id: "all", label: "All", displayLabel: t("common.all", "All") },
+                        { id: "high", label: "High Risk", displayLabel: t("overdue.riskHigh", "High Risk") },
+                        { id: "medium", label: "Medium Risk", displayLabel: t("overdue.riskMedium", "Medium Risk") },
+                        { id: "watch", label: "Watchlist", displayLabel: t("overdue.riskWatchlist", "Watchlist") },
+                        { id: "nego", label: "Negotiation", displayLabel: t("overdue.riskNegotiation", "Negotiation") },
+                      ]}
+                      value={selectedStatus}
+                      onChange={(item) => setSelectedStatus(item.label)}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </section>
 
@@ -481,11 +505,16 @@ function InvoiceTable({
     <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-3">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 font-heading">{t("overdue.tableTitle", "Overdue Invoices List")}</h2>
           {loading ? (
-            <div className="mt-1 h-3.5 w-36 animate-pulse rounded bg-slate-200" />
+            <div className="space-y-1.5">
+              <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />
+              <div className="h-3.5 w-36 animate-pulse rounded bg-slate-100" />
+            </div>
           ) : (
-            <p className="mt-0.5 text-[11px] text-slate-500">{totalItems} {t("overdue.tableSubtitle", "invoices from validated data")}</p>
+            <>
+              <h2 className="text-sm font-bold text-slate-900 font-heading">{t("overdue.tableTitle", "Overdue Invoices List")}</h2>
+              <p className="mt-0.5 text-[11px] text-slate-500">{totalItems} {t("overdue.tableSubtitle", "invoices from validated data")}</p>
+            </>
           )}
         </div>
       </div>

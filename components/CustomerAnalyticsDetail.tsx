@@ -146,7 +146,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
     finally { setSaving(false); }
   };
 
-  if (loading) return <DetailShell returnTo={returnTo}><DetailSkeleton /></DetailShell>;
+  if (loading) return <DetailShell returnTo={returnTo} loading={loading}><DetailSkeleton /></DetailShell>;
   if (error || !customer) return <DetailShell returnTo={returnTo}><div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-700">{error ?? t("customerAnalytics.companyNotFound", "Company not found.")}</div></DetailShell>;
   const companyGroupId = customer.company_group_id ?? customer.customer_id ?? customer.id;
 
@@ -505,16 +505,20 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   </>;
 }
 
-function DetailShell({ returnTo, children }: { returnTo: string; children: React.ReactNode }) {
+function DetailShell({ returnTo, loading = false, children }: { returnTo: string; loading?: boolean; children: React.ReactNode }) {
   const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
         <header className="border-b border-slate-200 bg-white">
           <div className="mx-auto flex w-full max-w-[1800px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-            <Link href={returnTo} className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700">
-              <ArrowLeft className="h-4 w-4" />{t("customerAnalytics.backToAnalytics", "Back to Customer Analytics")}
-            </Link>
+            {loading ? (
+              <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />
+            ) : (
+              <Link href={returnTo} className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700">
+                <ArrowLeft className="h-4 w-4" />{t("customerAnalytics.backToAnalytics", "Back to Customer Analytics")}
+              </Link>
+            )}
           </div>
         </header>
         <main className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">{children}</main>

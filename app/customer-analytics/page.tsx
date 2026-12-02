@@ -91,45 +91,69 @@ export default function CustomerAnalyticsPage() {
         <Header pageName="Customer Analytics" />
         <main className="mx-auto w-full max-w-[1800px] flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>
-              <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Unique customer portfolio from validated C1 records.")}</p>
-            </div>
-            <button type="button" onClick={() => void loadAnalyticsData()} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
-              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
-            </button>
+            {isLoading ? (
+              <>
+                <div className="space-y-2">
+                  <div className="h-7 w-52 animate-pulse rounded-lg bg-slate-200" />
+                  <div className="h-3.5 w-72 max-w-full animate-pulse rounded bg-slate-100" />
+                </div>
+                <div className="h-9 w-24 animate-pulse rounded-xl bg-slate-200" />
+              </>
+            ) : (
+              <>
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>
+                  <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Unique customer portfolio from validated C1 records.")}</p>
+                </div>
+                <button type="button" onClick={() => void loadAnalyticsData()} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
+                  <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
+                </button>
+              </>
+            )}
           </div>
           {isLoading ? <CustomerKpiSkeleton /> : kpiSummary && <KpiSummaryCards kpi={kpiSummary} />}
           {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{loadError}</div>}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="relative w-full lg:w-96">
-                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => { setSearchQuery(event.target.value); setCurrentPage(1); }}
-                  placeholder={t("customerAnalytics.searchCustomer", "Search customer name or code...")}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="w-[160px]">
-                  <CustomDropdown
-                    id="sort-filter"
-                    ariaLabel={t("common.sortBy", "Sort by")}
-                    categoryTitle={t("common.sortBy", "Sort by")}
-                    placeholder={t("customerAnalytics.profit", "Profit")}
-                    items={sortByOptions}
-                    value={sortBy}
-                    onChange={(item) => { setSortBy(String(item.id)); setCurrentPage(1); }}
-                    variant="pill"
-                  />
-                </div>
-                <button type="button" onClick={() => setSortOrder((current) => current === "asc" ? "desc" : "asc")} className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 shadow-xs cursor-pointer" aria-label="Toggle sort order">
-                  {sortOrder === "asc" ? t("common.ascending", "Ascending") : t("common.descending", "Descending")}
-                </button>
-              </div>
+              {isLoading ? (
+                <>
+                  <div className="h-10 w-full lg:w-96 animate-pulse rounded-xl bg-slate-100" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="h-9 w-[160px] animate-pulse rounded-full bg-slate-100" />
+                    <div className="h-9 w-28 animate-pulse rounded-full bg-slate-100" />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="relative w-full lg:w-96">
+                    <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(event) => { setSearchQuery(event.target.value); setCurrentPage(1); }}
+                      placeholder={t("customerAnalytics.searchCustomer", "Search customer name or code...")}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="w-[160px]">
+                      <CustomDropdown
+                        id="sort-filter"
+                        ariaLabel={t("common.sortBy", "Sort by")}
+                        categoryTitle={t("common.sortBy", "Sort by")}
+                        placeholder={t("customerAnalytics.profit", "Profit")}
+                        items={sortByOptions}
+                        value={sortBy}
+                        onChange={(item) => { setSortBy(String(item.id)); setCurrentPage(1); }}
+                        variant="pill"
+                      />
+                    </div>
+                    <button type="button" onClick={() => setSortOrder((current) => current === "asc" ? "desc" : "asc")} className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 shadow-xs cursor-pointer" aria-label="Toggle sort order">
+                      {sortOrder === "asc" ? t("common.ascending", "Ascending") : t("common.descending", "Descending")}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </section>
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">

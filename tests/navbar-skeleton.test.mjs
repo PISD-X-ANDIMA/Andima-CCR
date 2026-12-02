@@ -140,3 +140,21 @@ test("SalesOverview and DocumentsPanel render full header and section title skel
   const panel = fs.readFileSync(path.join(rootDir, "components/Sales Overview/DocumentsPanel.tsx"), "utf8");
   assert.match(panel, /loading \?[\s\S]*animate-pulse[\s\S]*salesOverview\.recentDocuments/);
 });
+
+test("UploadedDocuments, CustomerAnalytics, OverdueAlertView, and CustomerAnalyticsDetail render full header and filter skeletons while loading", () => {
+  const uploads = fs.readFileSync(path.join(rootDir, "app/uploaded-documents/page.tsx"), "utf8");
+  assert.match(uploads, /loading \?[\s\S]*animate-pulse[\s\S]*upload\.title/);
+  assert.match(uploads, /loading \?[\s\S]*animate-pulse[\s\S]*CustomDropdown/);
+
+  const analytics = fs.readFileSync(path.join(rootDir, "app/customer-analytics/page.tsx"), "utf8");
+  assert.match(analytics, /isLoading \?[\s\S]*animate-pulse[\s\S]*customerAnalytics\.subtitle/);
+  assert.match(analytics, /isLoading \?[\s\S]*animate-pulse[\s\S]*sortByOptions/);
+
+  const overdue = fs.readFileSync(path.join(rootDir, "components/OverdueAlertView.tsx"), "utf8");
+  assert.match(overdue, /loading \?[\s\S]*animate-pulse[\s\S]*overdue\.subtitle/);
+  assert.match(overdue, /loading \?[\s\S]*animate-pulse[\s\S]*agingBucket/);
+  assert.match(overdue, /loading \?[\s\S]*animate-pulse[\s\S]*overdue\.tableTitle/);
+
+  const detail = fs.readFileSync(path.join(rootDir, "components/CustomerAnalyticsDetail.tsx"), "utf8");
+  assert.match(detail, /DetailShell returnTo=\{returnTo\} loading=\{loading\}/);
+});
