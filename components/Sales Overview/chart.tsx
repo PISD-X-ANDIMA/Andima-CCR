@@ -175,18 +175,18 @@ export function ChartAreaStacked({
       </CardHeader>
       <CardContent className="pt-5">
         {loading ? (
-          <div aria-label="Loading chart" className="h-80 sm:h-96 animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+          <div aria-label="Loading chart" className="h-[380px] animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
         ) : error ? (
-          <div role="alert" className="flex h-80 sm:h-96 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-sm text-red-700">
+          <div role="alert" className="flex h-[380px] items-center justify-center rounded-lg border border-red-100 bg-red-50 text-sm text-red-700">
             {t("salesOverview.chartLoadError", "Chart could not be loaded.")}
           </div>
         ) : !ordered.length ? (
-          <div className="flex h-80 sm:h-96 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
+          <div className="flex h-[380px] items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
             {t("salesOverview.noChartData", "No chart data available for this period.")}
           </div>
         ) : (
-          <div className="h-80 sm:h-96 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="w-full min-w-0" style={{ width: "100%", height: 380, minHeight: 380 }}>
+            <ResponsiveContainer width="100%" height={380}>
               <RechartsAreaChart data={ordered} margin={{ top: 10, right: 8, left: 0, bottom: 4 }}>
                 <defs>
                   {metrics.map((metric) => (

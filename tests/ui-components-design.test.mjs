@@ -299,11 +299,12 @@ test("SalesOverview renders 4 macro cards (Revenue, Cost, Profit, Outstanding), 
   );
 });
 
-test("ChartAreaStacked removes Change unavailable and uses h-80 sm:h-96 height", () => {
+test("ChartAreaStacked removes Change unavailable and guarantees 380px chart height", () => {
   const chart = fs.readFileSync("components/Sales Overview/chart.tsx", "utf8");
   assert.doesNotMatch(chart, /changeUnavailable|Change unavailable/);
-  assert.match(chart, /h-80 sm:h-96/);
-  assert.doesNotMatch(chart, /h-72/);
+  assert.match(chart, /height=\{380\}/);
+  assert.match(chart, /minHeight:\s*380/);
+  assert.match(chart, /h-\[380px\]/);
 });
 
 
