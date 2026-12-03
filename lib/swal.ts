@@ -1,6 +1,7 @@
 "use client";
 
 import Swal, { SweetAlertOptions, SweetAlertResult, SweetAlertIcon } from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useMemo } from "react";
 import { UI_FEEDBACK_CONFIG } from "@/lib/uiFeedbackConfig";
