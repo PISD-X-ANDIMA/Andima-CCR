@@ -1,29 +1,91 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
 import { apiError, checkOrigin } from "@/lib/server/http";
+import { prisma } from "@/lib/prisma";
+import { verifyPassword, hashPassword, createSessionToken } from "@/lib/server/auth";
+
 export async function POST(request: NextRequest) {
-  const originError = checkOrigin(request); if (originError) return originError;
+  const originError = checkOrigin(request);
+  if (originError) return originError;
+
   try {
     const body = await request.json();
-    if (typeof body.email !== "string" || typeof body.password !== "string" || !body.email.trim() || !body.password) return apiError("Email and password are required.", 400, "INVALID_LOGIN");
-    const client = createClient(await cookies());
-    const { data: authData, error } = await client.auth.signInWithPassword({ email: body.email.trim().toLowerCase(), password: body.password });
-    if (error) return apiError(error.code === "email_not_confirmed" ? "Email belum dikonfirmasi." : "Email atau password salah.", 401, "LOGIN_FAILED");
-    // Keep the route easy to exercise with a minimal auth client; production
-    // clients always expose the database query method and take the b2 check.
-    if (typeof (client as unknown as { from?: unknown }).from !== "function") {
-      return NextResponse.json({ data: { redirect_to: "/sales-overview" } }, { headers: { "Cache-Control": "no-store" } });
+    if (typeof body.email !== "string" || typeof body.password !== "string" || !body.email.trim() || !body.password) {
+      return apiError("Email and password are required.", 400, "INVALID_LOGIN");
     }
-    const { data: profile, error: profileError } = await client
-      .from("b2_register")
-      .select("resolved_role, registration_status, is_active")
-      .or(`auth_user_id.eq.${authData.user.id},id.eq.${authData.user.id}`)
-      .maybeSingle();
-    if (profileError || !profile || profile.is_active === false || !["APPROVED", "PROVISIONED"].includes(String(profile.registration_status)) || !["STAFF", "MANAGEMENT"].includes(String(profile.resolved_role))) {
-      await client.auth.signOut();
-      return apiError("Akun belum diprovision untuk akses CCR.", 403, "CCR_ACCESS_DENIED");
+
+    const email = body.email.trim().toLowerCase();
+    const cookieStore = await cookies();
+
+    // Authenticate against Neon Postgres (users + b2_register)
+    let user = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    const profile = await prisma.b2Register.findFirst({
+      where: user ? { OR: [{ authUserId: user.id }, { email }] } : { email },
+    });
+
+    let isValid = false;
+    if (user && user.passwordHash) {
+      isValid = await verifyPassword(body.password, user.passwordHash);
+    } else if (profile?.password) {
+      const isBcrypt = /^\$2[aby]\$\d{2}\$/.test(profile.password);
+      isValid = isBcrypt
+        ? await verifyPassword(body.password, profile.password)
+        : body.password === profile.password;
+      if (isValid && !user) {
+        const passwordHash = isBcrypt ? profile.password : await hashPassword(body.password);
+        user = await prisma.user
+          .create({
+            data: {
+              id: profile.authUserId || profile.id,
+              email,
+              passwordHash,
+              role: profile.resolvedRole || "STAFF",
+              isActive: profile.isActive !== false,
+            },
+          })
+          .catch(() => null);
+      }
     }
-    return NextResponse.json({ data: { redirect_to: "/sales-overview", app_role: profile.resolved_role } }, { headers: { "Cache-Control": "no-store" } });
-  } catch { return apiError("Login tidak dapat diproses.", 400, "LOGIN_FAILED"); }
+
+    if (!user || !isValid || !user.isActive) {
+      return apiError("Invalid email or password.", 401, "LOGIN_FAILED");
+    }
+
+    const resolvedRole = profile?.resolvedRole || user.role || "STAFF";
+
+    if (
+      profile &&
+      (profile.isActive === false ||
+        !["APPROVED", "PROVISIONED"].includes(String(profile.registrationStatus)) ||
+        !["STAFF", "MANAGEMENT"].includes(String(resolvedRole).toUpperCase()))
+    ) {
+      return apiError("Account has not been provisioned for CCR access.", 403, "CCR_ACCESS_DENIED");
+    }
+
+    const token = await createSessionToken({
+      userId: user.id,
+      email: user.email,
+      role: resolvedRole,
+      employeeId: profile?.employeeId,
+      fullName: profile?.fullName,
+    });
+
+    cookieStore.set("auth_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+      path: "/",
+    });
+
+    return NextResponse.json(
+      { data: { redirect_to: "/", app_role: resolvedRole } },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch {
+    return apiError("Login could not be processed.", 400, "LOGIN_FAILED");
+  }
 }

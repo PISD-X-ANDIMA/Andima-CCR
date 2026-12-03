@@ -1,6 +1,6 @@
 import { requireSession } from "@/lib/server/http";
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchCustomerAnalyticsFromSupabase } from '@/lib/supabaseApi';
+import { fetchCustomerAnalytics } from '@/lib/customerApi';
 import { getCcrProfile, canUseCcr } from '@/lib/server/authorization';
 
 export async function GET(req: NextRequest) {
@@ -30,18 +30,17 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const branch = searchParams.get('branch');
     const search = searchParams.get('search')?.trim().toLowerCase() || '';
     const paymentCycle = searchParams.get('paymentCycle');
     const sortBy = searchParams.get('sortBy') || 'sales_profit';
     const sortOrder = searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc';
     const requestedPage = Number.parseInt(searchParams.get('page') || '1', 10);
-    const requestedLimit = Number.parseInt(searchParams.get('limit') || '5', 10);
+    const requestedLimit = Number.parseInt(searchParams.get('limit') || '10', 10);
     const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
-    const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 5;
+    const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 10;
 
     const rpcStarted = performance.now();
-    const { customers, kpi, totalItems } = await fetchCustomerAnalyticsFromSupabase({ branch, search, paymentCycle, sortBy, sortOrder, page, limit });
+    const { customers, kpi, totalItems } = await fetchCustomerAnalytics({ search, paymentCycle, sortBy, sortOrder, page, limit });
     const rpcDuration = performance.now() - rpcStarted;
     const totalPages = Math.ceil(totalItems / limit) || 1;
 

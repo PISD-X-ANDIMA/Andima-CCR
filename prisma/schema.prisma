@@ -1,0 +1,1453 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model B2Register {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  employeeId             String?                 @unique @map("employee_id") @db.VarChar
+  fullName               String?                 @map("full_name") @db.VarChar
+  email                  String?                 @db.VarChar
+  phone                  String?                 @db.VarChar
+  employmentStatus       String?                 @map("employment_status") @db.VarChar
+  positionId             String?                 @default(dbgenerated("gen_random_uuid()")) @map("position_id") @db.Uuid
+  departmentId           String?                 @map("departement_id") @db.Uuid
+  password               String?
+  isActive               Boolean?                @default(true) @map("is_active")
+  authUserId             String?                 @map("auth_user_id") @db.Uuid
+  registrationStatus     String                  @default("APPROVED") @map("registration_status")
+  resolvedRole           String?                 @default("STAFF") @map("resolved_role")
+  approvedAt             DateTime?               @map("approved_at") @db.Timestamptz(6)
+  appRole                D3AppRole               @default(EMPLOYEE) @map("app_role")
+  a1_customers           A1Customer[]
+  a1_meetings            a1_meetings[]
+  b2_account_maintenance b2_account_maintenance?
+  b3_log_login           b3_log_login[]
+
+  @@index([email], map: "idx_b2_register_email")
+  @@index([positionId], map: "idx_b2_register_position")
+  @@map("b2_register")
+}
+
+model D3Position {
+  id                         String                       @id(map: "positions_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                       String                       @unique(map: "positions_code_key") @db.VarChar(20)
+  title                      String                       @db.VarChar(100)
+  departmentId               String?                      @map("department_id") @db.Uuid
+  createdAt                  DateTime?                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  isGlobal                   Boolean                      @default(false) @map("is_global")
+  d3_d1_position_mappings    d3_d1_position_mappings?
+  d3_employee                d3_employee[]
+  department                 D3Department?                @relation(fields: [departmentId], references: [id], onUpdate: NoAction, map: "positions_department_id_fkey")
+  d4_competency_assessments  d4_competency_assessments[]
+  d4_performance_evaluations d4_performance_evaluations[]
+  d4_position_kpi_roles      d4_position_kpi_roles[]
+  position_requirements      position_requirements[]
+
+  @@map("d3_positions")
+}
+
+model D3Department {
+  id                        String                     @id(map: "departments_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                      String                     @unique(map: "departments_code_key") @db.VarChar(20)
+  name                      String                     @db.VarChar(100)
+  createdAt                 DateTime?                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  d3_d1_department_mappings d3_d1_department_mappings?
+  d3_employee               d3_employee[]
+  positions                 D3Position[]
+
+  @@map("d3_departments")
+}
+
+model A1Customer {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyName   String        @map("company_name")
+  address       String?
+  picName       String?       @map("pic_name")
+  picPhone      String?       @map("pic_phone")
+  createdBy     String?       @map("created_by") @db.Uuid
+  createdByName String?       @map("created_by_name")
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  createdAt     DateTime      @default(dbgenerated("timezone('utc'::text, now())")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(dbgenerated("timezone('utc'::text, now())")) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  companyCode   String?       @map("company_code") @db.VarChar(20)
+  b2_register    B2Register?       @relation(fields: [createdBy], references: [id], onUpdate: NoAction)
+  a1_meetings    a1_meetings[]
+  midEscalations C1MidEscalation[]
+
+  @@index([deletedAt, createdBy, createdAt], map: "idx_a1_customers_active")
+  @@index([deletedAt, createdAt(sort: Desc)], map: "idx_a1_customers_created")
+  @@index([deletedAt, companyName], map: "idx_a1_customers_sort")
+  @@map("a1_customers")
+}
+
+model a1_meetings {
+  id                   String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customer_id          String      @db.Uuid
+  created_by           String?     @db.Uuid
+  agenda               String
+  meeting_date         DateTime?   @db.Date
+  start_time           DateTime    @db.Time(6)
+  end_time             DateTime?   @db.Time(6)
+  meeting_day          String?
+  schedule_type        String      @default("one_day")
+  effective_start_date DateTime?   @db.Date
+  pic_name             String?
+  representative_name  String?
+  meeting_type         String      @default("offline")
+  location             String?
+  meeting_link         String?
+  notes                String?
+  status               String      @default("scheduled")
+  is_active            Boolean     @default(true)
+  deleted_at           DateTime?   @db.Timestamptz(6)
+  created_at           DateTime    @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  updated_at           DateTime    @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  b2_register          B2Register? @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  a1_customers         A1Customer  @relation(fields: [customer_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([is_active, deleted_at, status], map: "idx_a1_meetings_active_status")
+  @@index([customer_id, status, is_active, deleted_at], map: "idx_a1_meetings_customer")
+}
+
+model b1_activity {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String   @db.Uuid
+  register_id String?  @db.Uuid
+  action      String   @db.VarChar(50)
+  description String?
+  ip_address  String?  @db.Inet
+  user_agent  String?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([action])
+  @@index([created_at(sort: Desc)])
+  @@index([register_id])
+  @@index([user_id])
+}
+
+model b1_issue_board {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customer_id     String    @db.Uuid
+  pic_employee_id String?   @unique @db.Uuid
+  title           String
+  description     String
+  issue_date      DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
+  status          String
+  task            String?
+  source          String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  issue_id        String?   @unique @db.Uuid
+  job_number      String?
+  job_position_id String?   @db.Uuid
+  priority        String?   @default("MEDIUM") @db.VarChar
+  due_date        DateTime? @db.Date
+}
+
+model b1_salesperform_board {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  outstanding_row_id String?   @db.Uuid
+  sales_row_id       String?   @db.Uuid
+  customer           String
+  job_number         String?
+  due_date           DateTime? @db.Date
+  outstanding_amount Decimal?  @default(0) @db.Decimal(18, 2)
+  overdue_by         Int?      @default(0)
+  status             String?   @db.VarChar(50)
+  revenue            Decimal?  @default(0) @db.Decimal(18, 2)
+  period_month       DateTime? @db.Date
+  sales_profit       Decimal?  @default(0) @db.Decimal(18, 2)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model b2_account_maintenance {
+  id           String     @id(map: "akun_maintenance_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  register_id  String     @unique(map: "akun_maintenance_register_id_unique") @db.Uuid
+  auth_user_id String?    @unique(map: "akun_maintenance_auth_user_id_unique") @db.Uuid
+  full_name    String?    @db.VarChar
+  email        String?    @db.VarChar
+  role         String?    @db.VarChar
+  created_at   DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime   @default(now()) @db.Timestamptz(6)
+  password     String?
+  b2_register  B2Register @relation(fields: [register_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model b2_register_audit_log {
+  id          Int       @id @default(autoincrement())
+  table_name  String?
+  action_type String?
+  old_data    Json?
+  new_data    Json?
+  changed_by  String?   @db.Uuid
+  changed_at  DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model b3_log_login {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  register_id    String     @db.Uuid
+  nama           String?    @db.VarChar
+  email          String     @db.VarChar
+  position       String?    @db.VarChar
+  departement    String?    @db.VarChar
+  waktu_login    DateTime?  @default(dbgenerated("((now() AT TIME ZONE 'Asia/Jakarta'::text))::time without time zone")) @db.Time(6)
+  waktu_logout   DateTime?  @db.Time(6)
+  created_at     DateTime   @default(now()) @db.Timestamptz(6)
+  tanggal_login  DateTime?  @db.Date
+  tanggal_logout DateTime?  @db.Date
+  last_seen_at   DateTime?  @db.Timestamptz(6)
+  b2_register    B2Register @relation(fields: [register_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([register_id, tanggal_login], map: "b3_log_login_register_date_key")
+  @@index([created_at(sort: Desc)], map: "idx_b3_log_login_created_at")
+  @@index([created_at(sort: Desc)], map: "idx_b3_log_login_created_at_desc")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d1_activity_logs {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_type String
+  entity_id   String?
+  position_id String?  @db.Uuid
+  action      String
+  summary     String
+  old_value   Json?
+  new_value   Json?
+  changed_by  String?
+  changed_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([changed_at(sort: Desc)])
+  @@index([entity_type, changed_at(sort: Desc)], map: "d1_activity_logs_entity_idx")
+  @@index([position_id, changed_at(sort: Desc)], map: "d1_activity_logs_position_idx")
+}
+
+model d1_departments {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nama_departemen  String             @db.VarChar
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  deleted_at       DateTime?          @db.Timestamptz(6)
+  d1_job_positions d1_job_positions[]
+}
+
+model d1_gap_analysis_history {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  period        DateTime @db.Date
+  employee_ref  String
+  employee_name String
+  is_dummy      Boolean  @default(false)
+  position_id   String?  @db.Uuid
+  position_name String?
+  department    String?
+  kpi_target    Decimal? @db.Decimal
+  kpi_score     Decimal? @db.Decimal
+  gap           Decimal? @db.Decimal
+  status        String
+  captured_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([period, employee_ref, is_dummy], map: "d1_gap_analysis_history_unique")
+  @@index([period(sort: Desc)])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d1_job_positions {
+  id                         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nama_posisi                String                       @db.VarChar(100)
+  departemen                 String                       @db.VarChar(255)
+  deskripsi_posisi           String?                      @db.VarChar(500)
+  status_posisi              String?                      @default("Active") @db.VarChar(20)
+  created_at                 DateTime?                    @default(now()) @db.Timestamp(6)
+  updated_at                 DateTime?                    @default(now()) @db.Timestamp(6)
+  job_code                   String                       @db.VarChar(20)
+  id_departments             String?                      @db.Uuid
+  level_jabatan              String?
+  reports_to_position_id     String?                      @db.Uuid
+  d1_departments             d1_departments?              @relation(fields: [id_departments], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  d1_job_positions           d1_job_positions?            @relation("d1_job_positionsTod1_job_positions", fields: [reports_to_position_id], references: [id], onUpdate: NoAction, map: "d1_job_positions_reports_to_fkey")
+  other_d1_job_positions     d1_job_positions[]           @relation("d1_job_positionsTod1_job_positions")
+  d1_kpi_definitions         d1_kpi_definitions[]
+  d1_kpi_scores              d1_kpi_scores[]
+  d1_kpi_scores_dummy        d1_kpi_scores_dummy[]
+  d1_position_certifications d1_position_certifications[]
+  d1_position_requirements   d1_position_requirements[]
+
+  @@index([reports_to_position_id], map: "d1_job_positions_reports_to_idx")
+}
+
+model d1_kpi_definitions {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  position_id         String                @db.Uuid
+  kpi_name            String                @db.VarChar(150)
+  kpi_target          String                @db.VarChar(255)
+  kpi_weight          Int
+  is_active           Boolean               @default(true)
+  metadata            Json?
+  created_at          DateTime?             @default(now()) @db.Timestamp(6)
+  updated_at          DateTime?             @default(now()) @db.Timestamp(6)
+  created_by          String?               @db.Uuid
+  deleted_at          DateTime?             @db.Timestamptz(6)
+  d1_job_positions    d1_job_positions      @relation(fields: [position_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  d1_kpi_scores       d1_kpi_scores[]
+  d1_kpi_scores_dummy d1_kpi_scores_dummy[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d1_kpi_scores {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_ref       String
+  employee_name      String
+  employment_status  String             @default("PROBATION")
+  position_id        String             @db.Uuid
+  kpi_id             String             @db.Uuid
+  score              Int
+  period             DateTime           @default(dbgenerated("date_trunc('month'::text, now())")) @db.Date
+  note               String?
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  d1_kpi_definitions d1_kpi_definitions @relation(fields: [kpi_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  d1_job_positions   d1_job_positions   @relation(fields: [position_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([employee_ref, kpi_id, period], map: "d1_kpi_scores_unique")
+  @@index([employee_ref, period(sort: Desc)], map: "d1_kpi_scores_employee_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d1_kpi_scores_dummy {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_ref       String
+  employee_name      String
+  employment_status  String             @default("PROBATION")
+  position_id        String             @db.Uuid
+  kpi_id             String             @db.Uuid
+  score              Int
+  period             DateTime           @default(dbgenerated("date_trunc('month'::text, now())")) @db.Date
+  note               String?
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  d1_kpi_definitions d1_kpi_definitions @relation(fields: [kpi_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  d1_job_positions   d1_job_positions   @relation(fields: [position_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([employee_ref, kpi_id, period], map: "d1_kpi_scores_dummy_unique")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d1_position_certifications {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  position_id          String           @db.Uuid
+  certification_name   String           @db.VarChar(150)
+  issuing_authority    String           @db.VarChar(100)
+  regulation_reference String?          @db.VarChar(100)
+  is_required          Boolean          @default(true)
+  notes                String?          @db.VarChar(500)
+  created_at           DateTime?        @default(now()) @db.Timestamp(6)
+  updated_at           DateTime?        @default(now()) @db.Timestamp(6)
+  created_by           String?          @db.Uuid
+  deleted_at           DateTime?        @db.Timestamptz(6)
+  validity_months      Int?
+  d1_job_positions     d1_job_positions @relation(fields: [position_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d1_position_requirements {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  position_id      String           @db.Uuid
+  category         String
+  requirement      String
+  is_mandatory     Boolean          @default(true)
+  requested_by     String?
+  sort_order       Int              @default(0)
+  deleted_at       DateTime?        @db.Timestamptz(6)
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime         @default(now()) @db.Timestamptz(6)
+  d1_job_positions d1_job_positions @relation(fields: [position_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d1_report_settings {
+  id           Int      @id @default(1) @db.SmallInt
+  enabled      Boolean  @default(false)
+  frequency    String   @default("MINGGUAN")
+  day_of_week  Int      @default(1) @db.SmallInt
+  day_of_month Int      @default(1) @db.SmallInt
+  send_time    DateTime @default(dbgenerated("'08:00:00'::time without time zone")) @db.Time(6)
+  recipients   String[]
+  updated_by   String?
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model d2_application_history {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  candidate_id      String?        @db.Uuid
+  email             String?        @db.VarChar(255)
+  nik               String?        @db.VarChar(16)
+  full_name         String?        @db.VarChar(150)
+  job_id            String?        @db.Uuid
+  job_title         String?        @db.VarChar(255)
+  application_date  DateTime?      @default(now()) @db.Timestamptz(6)
+  application_round Int?           @default(1)
+  status            String?        @default("rejected") @db.VarChar(50)
+  assessment_score  Decimal?       @db.Decimal
+  assessment_notes  String?
+  rejection_reason  String?
+  is_read_only      Boolean?       @default(true)
+  is_deleted        Boolean?       @default(false)
+  employment_type   String?        @db.VarChar(50)
+  generated_user_id String?        @db.VarChar(50)
+  accepted_at       DateTime?      @default(now()) @db.Timestamptz(6)
+  rejected_at_stage String?        @db.VarChar(50)
+  employee_user_id  String?        @db.VarChar(50)
+  initial_level     String?        @db.VarChar(50)
+  created_at        DateTime?      @default(now()) @db.Timestamptz(6)
+  d2_candidates     d2_candidates? @relation(fields: [candidate_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([candidate_id], map: "idx_d2_app_history_candidate_id")
+  @@index([is_deleted], map: "idx_d2_app_history_is_deleted")
+  @@index([rejected_at_stage], map: "idx_d2_app_history_rejected_stage")
+  @@index([status], map: "idx_d2_app_history_status")
+}
+
+model d2_audit_logs {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  candidate_id  String?        @db.Uuid
+  actor_id      String?        @db.Uuid
+  actor_name    String?        @default("Budi Santoso") @db.VarChar(100)
+  old_status    String?        @db.VarChar(50)
+  new_status    String?        @db.VarChar(50)
+  change_reason String?        @db.VarChar(255)
+  created_at    DateTime?      @default(now()) @db.Timestamptz(6)
+  d2_candidates d2_candidates? @relation(fields: [candidate_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([candidate_id], map: "idx_d2_audit_logs_candidate_id")
+  @@index([created_at(sort: Desc)], map: "idx_d2_audit_logs_created_at")
+}
+
+model d2_candidates {
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  job_id                    String?                     @db.Uuid
+  full_name                 String                      @db.VarChar(255)
+  nik                       String?                     @db.VarChar(16)
+  email                     String?                     @db.VarChar(255)
+  phone_number              String?                     @db.VarChar(50)
+  registration_way          String?                     @db.VarChar(50)
+  cv_file_path              String?
+  certificate_file_path     String?
+  stage                     String?                     @default("screening") @db.VarChar(50)
+  status                    String?                     @default("applied") @db.VarChar(50)
+  skills_tagged             Boolean?                    @default(false)
+  rejection_reason          String?
+  application_count         Int?                        @default(1)
+  rejected_at_stage         String?                     @db.VarChar(50)
+  employee_user_id          String?                     @db.VarChar(50)
+  initial_level             String?                     @db.VarChar(50)
+  is_deleted                Boolean?                    @default(false)
+  created_at                DateTime?                   @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime?                   @default(now()) @db.Timestamptz(6)
+  d2_application_history    d2_application_history[]
+  d2_audit_logs             d2_audit_logs[]
+  d2_fit_proper_evaluations d2_fit_proper_evaluations[]
+
+  @@index([email], map: "idx_d2_candidates_email")
+  @@index([is_deleted], map: "idx_d2_candidates_is_deleted")
+  @@index([job_id], map: "idx_d2_candidates_job_id")
+  @@index([nik], map: "idx_d2_candidates_nik")
+  @@index([status], map: "idx_d2_candidates_status")
+}
+
+model d2_fit_proper_evaluations {
+  id                       String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  candidate_id             String?        @db.Uuid
+  position_id              String?        @db.Uuid
+  threshold_percentage     Decimal?       @default(80) @db.Decimal
+  total_requirements       Int?           @default(0)
+  fulfilled_requirements   Int?           @default(0)
+  missing_requirements     Int?           @default(0)
+  overall_match_percentage Decimal?       @default(0) @db.Decimal
+  capability_fit_status    String?        @default("UNFULLFILLED") @db.VarChar(20)
+  evaluation_details       Json?
+  evaluator_name           String?        @default("HR Manager") @db.VarChar(100)
+  decision                 String?        @db.VarChar(30)
+  notes                    String?
+  is_deleted               Boolean?       @default(false)
+  created_at               DateTime?      @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime?      @default(now()) @db.Timestamptz(6)
+  d2_candidates            d2_candidates? @relation(fields: [candidate_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([candidate_id], map: "idx_d2_fit_proper_candidate_id")
+  @@index([is_deleted], map: "idx_d2_fit_proper_is_deleted")
+}
+
+model d2_job_posts {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title        String    @db.VarChar(255)
+  department   String?   @db.VarChar(100)
+  location     String?   @default("Jakarta, Indonesia") @db.VarChar(100)
+  description  String?
+  requirements String[]
+  status       String?   @default("active") @db.VarChar(50)
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([status], map: "idx_d2_job_posts_status")
+}
+
+model d3_attendance_audit_log {
+  id                        String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attendance_id             String?                    @db.Uuid
+  correction_id             BigInt?
+  closing_id                String?                    @db.Uuid
+  target_b2_register_id     String?                    @db.Uuid
+  actor_b2_register_id      String?                    @db.Uuid
+  action                    String
+  details                   Json                       @default("{}")
+  created_at                DateTime                   @default(now()) @db.Timestamptz(6)
+  d3_attendances            d3_attendances?            @relation(fields: [attendance_id], references: [id], onUpdate: NoAction)
+  d3_attendance_closings    d3_attendance_closings?    @relation(fields: [closing_id], references: [id], onUpdate: NoAction)
+  d3_attendance_corrections d3_attendance_corrections? @relation(fields: [correction_id], references: [id], onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)])
+  @@index([target_b2_register_id, created_at(sort: Desc)], map: "d3_attendance_audit_log_target_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_attendance_closings {
+  id                         String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  period_start               DateTime                  @db.Date
+  period_end                 DateTime                  @db.Date
+  status                     String                    @default("CLOSED")
+  closed_by_b2_register_id   String                    @db.Uuid
+  closed_at                  DateTime                  @default(now()) @db.Timestamptz(6)
+  reopened_by_b2_register_id String?                   @db.Uuid
+  reopened_at                DateTime?                 @db.Timestamptz(6)
+  reason                     String?
+  created_at                 DateTime                  @default(now()) @db.Timestamptz(6)
+  d3_attendance_audit_log    d3_attendance_audit_log[]
+
+  @@unique([period_start, period_end], map: "d3_attendance_closings_period_unique")
+  @@index([period_start, period_end, status], map: "d3_attendance_closings_period_idx")
+}
+
+model d3_attendance_corrections {
+  id                          BigInt                    @id @default(autoincrement())
+  created_at                  DateTime                  @default(now()) @db.Timestamptz(6)
+  attendance_id               String?                   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requested_by_b2_register_id String?                   @db.Uuid
+  correction_type             String?                   @db.VarChar
+  proposed_clock_in           DateTime?                 @db.Timestamptz(6)
+  proposed_clock_out          DateTime?                 @db.Timestamptz(6)
+  reason                      String?
+  status                      String?                   @db.VarChar
+  reviewed_by_b2_register_id  String?                   @db.Uuid
+  review_note                 String?
+  d3_attendance_audit_log     d3_attendance_audit_log[]
+  d3_attendances              d3_attendances?           @relation(fields: [attendance_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_d3_attendance_corrections_d3_attendances")
+
+  @@index([attendance_id])
+  @@index([requested_by_b2_register_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_attendances {
+  id                        String                      @id(map: "attendances_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  date                      DateTime                    @default(dbgenerated("CURRENT_DATE")) @db.Date
+  clock_in                  DateTime                    @db.Timestamptz(6)
+  clock_out                 DateTime?                   @db.Timestamptz(6)
+  status                    String?                     @default("PRESENT") @db.VarChar(20)
+  notes                     String?
+  created_at                DateTime?                   @default(now()) @db.Timestamptz(6)
+  clock_in_latitude         Decimal?                    @db.Decimal(9, 6)
+  clock_in_longitude        Decimal?                    @db.Decimal(9, 6)
+  clock_in_accuracy_meters  Decimal?                    @db.Decimal(8, 2)
+  clock_out_latitude        Decimal?                    @db.Decimal(9, 6)
+  clock_out_longitude       Decimal?                    @db.Decimal(9, 6)
+  clock_out_accuracy_meters Decimal?                    @db.Decimal(8, 2)
+  b2_register_id            String                      @db.Uuid
+  d3_attendance_audit_log   d3_attendance_audit_log[]
+  d3_attendance_corrections d3_attendance_corrections[]
+
+  @@unique([b2_register_id, date])
+  @@index([b2_register_id, date(sort: Desc)])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_b2_employee_sources {
+  b2_register_id String      @id @db.Uuid
+  employee_id    String      @unique @db.Uuid
+  link_kind      String
+  linked_at      DateTime    @default(now()) @db.Timestamptz(6)
+  d3_employee    d3_employee @relation(fields: [employee_id], references: [id], onUpdate: NoAction)
+
+  @@index([employee_id])
+}
+
+model d3_competencies {
+  id                    String                  @id(map: "competencies_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                  String                  @unique(map: "competencies_code_key") @db.VarChar(20)
+  name                  String                  @db.VarChar(100)
+  category              String?                 @default("Technical") @db.VarChar(50)
+  created_at            DateTime?               @default(now()) @db.Timestamptz(6)
+  d3_employee_skills    d3_employee_skills[]
+  position_requirements position_requirements[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_d1_department_mappings {
+  source_department_key   String                    @id
+  source_department_name  String                    @db.VarChar
+  department_id           String                    @unique @db.Uuid
+  created_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  d3_departments          D3Department              @relation(fields: [department_id], references: [id], onUpdate: NoAction)
+  d3_d1_position_mappings d3_d1_position_mappings[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_d1_position_mappings {
+  d1_position_id            String                    @id @db.Uuid
+  position_id               String                    @unique @db.Uuid
+  source_job_code           String?                   @db.VarChar
+  source_position_name      String                    @db.VarChar
+  source_department_key     String
+  is_active                 Boolean                   @default(true)
+  created_at                DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime                  @default(now()) @db.Timestamptz(6)
+  d3_positions              D3Position                @relation(fields: [position_id], references: [id], onUpdate: NoAction)
+  d3_d1_department_mappings d3_d1_department_mappings @relation(fields: [source_department_key], references: [source_department_key], onUpdate: NoAction)
+
+  @@index([is_active, position_id], map: "d3_d1_position_mappings_active_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee {
+  id                                                                                        String                             @id(map: "employees_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id                                                                               String                             @unique(map: "employees_employee_id_key") @db.VarChar(50)
+  full_name                                                                                 String                             @db.VarChar(255)
+  email                                                                                     String                             @unique(map: "employees_email_key") @db.VarChar(255)
+  phone                                                                                     String?                            @db.VarChar(20)
+  identity_type                                                                             String?                            @default("KTP") @db.VarChar(20)
+  identity_number                                                                           String?                            @db.VarChar(100)
+  join_date                                                                                 DateTime                           @db.Date
+  employment_status                                                                         String                             @default("PROBATION") @db.VarChar(30)
+  position_id                                                                               String                             @db.Uuid
+  department_id                                                                             String                             @db.Uuid
+  work_location                                                                             String                             @default("HQ") @db.VarChar(100)
+  avatar_url                                                                                String?
+  created_at                                                                                DateTime?                          @default(now()) @db.Timestamptz(6)
+  updated_at                                                                                DateTime?                          @default(now()) @db.Timestamptz(6)
+  d3_b2_employee_sources                                                                    d3_b2_employee_sources?
+  d3_departments                                                                            D3Department                       @relation(fields: [department_id], references: [id], onUpdate: NoAction, map: "employees_department_id_fkey")
+  d3_positions                                                                              D3Position                         @relation(fields: [position_id], references: [id], onUpdate: NoAction, map: "employees_position_id_fkey")
+  d3_employee_audit_log                                                                     d3_employee_audit_log[]
+  d3_employee_certifications                                                                d3_employee_certifications[]
+  d3_employee_directory_hidden                                                              d3_employee_directory_hidden?
+  d3_employee_feedback_d3_employee_feedback_employee_idTod3_employee                        d3_employee_feedback[]             @relation("d3_employee_feedback_employee_idTod3_employee")
+  d3_employee_feedback_d3_employee_feedback_given_byTod3_employee                           d3_employee_feedback[]             @relation("d3_employee_feedback_given_byTod3_employee")
+  d3_employee_reporting_d3_employee_reporting_manager_employee_idTod3_employee              d3_employee_reporting[]            @relation("d3_employee_reporting_manager_employee_idTod3_employee")
+  d3_employee_reporting_d3_employee_reporting_subordinate_employee_idTod3_employee          d3_employee_reporting[]            @relation("d3_employee_reporting_subordinate_employee_idTod3_employee")
+  d3_employee_rewards_d3_employee_rewards_approved_byTod3_employee                          d3_employee_rewards[]              @relation("d3_employee_rewards_approved_byTod3_employee")
+  d3_employee_rewards_d3_employee_rewards_employee_idTod3_employee                          d3_employee_rewards[]              @relation("d3_employee_rewards_employee_idTod3_employee")
+  d3_employee_rewards_d3_employee_rewards_proposed_byTod3_employee                          d3_employee_rewards[]              @relation("d3_employee_rewards_proposed_byTod3_employee")
+  d3_employee_skills                                                                        d3_employee_skills[]
+  d3_employee_sync_events                                                                   d3_employee_sync_events[]
+  d3_face_biometric_events                                                                  d3_face_biometric_events[]
+  d3_face_biometric_templates                                                               d3_face_biometric_templates?
+  d3_feedback_reward_audit_log_d3_feedback_reward_audit_log_actor_employee_idTod3_employee  d3_feedback_reward_audit_log[]     @relation("d3_feedback_reward_audit_log_actor_employee_idTod3_employee")
+  d3_feedback_reward_audit_log_d3_feedback_reward_audit_log_target_employee_idTod3_employee d3_feedback_reward_audit_log[]     @relation("d3_feedback_reward_audit_log_target_employee_idTod3_employee")
+  d3_feedback_reward_notifications                                                          d3_feedback_reward_notifications[]
+  d3_ticket_followups                                                                       d3_ticket_followups[]
+  d3_ticket_history                                                                         d3_ticket_history[]
+  d3_tickets                                                                                d3_tickets[]
+  d3_user_access                                                                            d3_user_access[]
+
+  @@index([employee_id], map: "idx_employees_employee_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee_audit_log {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_record_id String       @db.Uuid
+  action             String
+  actor_auth_user_id String?      @db.Uuid
+  actor_employee_id  String?      @db.Uuid
+  changed_fields     String[]     @default([])
+  created_at         DateTime     @default(now()) @db.Timestamptz(6)
+  d3_employee        d3_employee? @relation(fields: [actor_employee_id], references: [id], onUpdate: NoAction)
+
+  @@index([employee_record_id, created_at(sort: Desc)], map: "idx_d3_employee_audit_log_employee")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee_certifications {
+  id                   String      @id(map: "employee_certifications_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id          String      @db.Uuid
+  title                String      @db.VarChar(255)
+  issuing_organization String      @db.VarChar(255)
+  issue_date           DateTime    @db.Date
+  expiry_date          DateTime?   @db.Date
+  credential_id        String?     @db.VarChar(100)
+  created_at           DateTime?   @default(now()) @db.Timestamptz(6)
+  document_url         String?
+  d3_employee          d3_employee @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "employee_certifications_employee_id_fkey")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model d3_employee_directory_hidden {
+  employee_id String      @id @db.Uuid
+  hidden_at   DateTime    @default(now()) @db.Timestamptz(6)
+  hidden_by   String?     @db.Uuid
+  reason      String      @default("Hidden from Employee Directory")
+  d3_employee d3_employee @relation(fields: [employee_id], references: [id], onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee_feedback {
+  id                                                        BigInt      @id @default(autoincrement())
+  employee_id                                               String      @db.Uuid
+  given_by                                                  String      @db.Uuid
+  date                                                      DateTime    @db.Date
+  feedback_text                                             String
+  created_at                                                DateTime    @default(now()) @db.Timestamptz(6)
+  title                                                     String
+  feedback_type                                             String
+  category                                                  String
+  follow_up_text                                            String?
+  target_date                                               DateTime?   @db.Date
+  follow_up_status                                          String
+  progress_note                                             String?
+  updated_at                                                DateTime    @default(now()) @db.Timestamptz(6)
+  d3_employee_d3_employee_feedback_employee_idTod3_employee d3_employee @relation("d3_employee_feedback_employee_idTod3_employee", fields: [employee_id], references: [id], onUpdate: NoAction)
+  d3_employee_d3_employee_feedback_given_byTod3_employee    d3_employee @relation("d3_employee_feedback_given_byTod3_employee", fields: [given_by], references: [id], onUpdate: NoAction)
+
+  @@index([employee_id, date], map: "d3_employee_feedback_employee_date_idx")
+  @@index([given_by, date])
+  @@index([employee_id, date(sort: Desc), follow_up_status], map: "d3_feedback_employee_filter_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee_reporting {
+  id                                                                     String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  manager_employee_id                                                    String      @db.Uuid
+  subordinate_employee_id                                                String      @db.Uuid
+  effective_from                                                         DateTime    @default(dbgenerated("CURRENT_DATE")) @db.Date
+  effective_to                                                           DateTime?   @db.Date
+  is_active                                                              Boolean     @default(true)
+  created_at                                                             DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at                                                             DateTime    @default(now()) @db.Timestamptz(6)
+  d3_employee_d3_employee_reporting_manager_employee_idTod3_employee     d3_employee @relation("d3_employee_reporting_manager_employee_idTod3_employee", fields: [manager_employee_id], references: [id], onUpdate: NoAction)
+  d3_employee_d3_employee_reporting_subordinate_employee_idTod3_employee d3_employee @relation("d3_employee_reporting_subordinate_employee_idTod3_employee", fields: [subordinate_employee_id], references: [id], onUpdate: NoAction)
+
+  @@index([manager_employee_id, is_active], map: "d3_employee_reporting_manager_active_idx")
+  @@index([subordinate_employee_id, is_active], map: "d3_employee_reporting_subordinate_active_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee_rewards {
+  id                                                       BigInt       @id @default(autoincrement())
+  employee_id                                              String       @db.Uuid
+  reward_name                                              String       @db.VarChar
+  date                                                     DateTime     @db.Date
+  description                                              String
+  created_at                                               DateTime     @default(now()) @db.Timestamptz(6)
+  reward_type                                              String
+  title                                                    String
+  reason                                                   String
+  proposed_by                                              String?      @db.Uuid
+  status                                                   String
+  visibility                                               String
+  approval_reason                                          String?
+  approved_by                                              String?      @db.Uuid
+  approved_at                                              DateTime?    @db.Timestamptz(6)
+  evidence_path                                            String?
+  updated_at                                               DateTime     @default(now()) @db.Timestamptz(6)
+  is_legacy                                                Boolean      @default(false)
+  d3_employee_d3_employee_rewards_approved_byTod3_employee d3_employee? @relation("d3_employee_rewards_approved_byTod3_employee", fields: [approved_by], references: [id], onUpdate: NoAction)
+  d3_employee_d3_employee_rewards_employee_idTod3_employee d3_employee  @relation("d3_employee_rewards_employee_idTod3_employee", fields: [employee_id], references: [id], onUpdate: NoAction)
+  d3_employee_d3_employee_rewards_proposed_byTod3_employee d3_employee? @relation("d3_employee_rewards_proposed_byTod3_employee", fields: [proposed_by], references: [id], onUpdate: NoAction)
+
+  @@index([employee_id, date], map: "d3_employee_rewards_employee_date_idx")
+  @@index([employee_id, date(sort: Desc), status, reward_type], map: "d3_reward_employee_filter_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee_skills {
+  id                String          @id(map: "employee_skills_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id       String          @db.Uuid
+  competency_id     String          @db.Uuid
+  proficiency_level Int             @default(1)
+  evidence_notes    String?
+  updated_at        DateTime?       @default(now()) @db.Timestamptz(6)
+  d3_competencies   d3_competencies @relation(fields: [competency_id], references: [id], onUpdate: NoAction, map: "employee_skills_competency_id_fkey")
+  d3_employee       d3_employee     @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "employee_skills_employee_id_fkey")
+
+  @@unique([employee_id, competency_id], map: "employee_skills_employee_id_competency_id_key")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_employee_sync_events {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  b2_register_id String       @db.Uuid
+  employee_id    String?      @db.Uuid
+  event_kind     String
+  message        String
+  created_at     DateTime     @default(now()) @db.Timestamptz(6)
+  d3_employee    d3_employee? @relation(fields: [employee_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([b2_register_id, event_kind])
+  @@index([created_at(sort: Desc)])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_face_biometric_events {
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id      String      @db.Uuid
+  auth_user_id     String      @db.Uuid
+  event_type       String
+  similarity       Decimal     @db.Decimal(5, 4)
+  liveness_score   Decimal?    @db.Decimal(5, 4)
+  anti_spoof_score Decimal?    @db.Decimal(5, 4)
+  verified_at      DateTime    @default(now()) @db.Timestamptz(6)
+  created_at       DateTime    @default(now()) @db.Timestamptz(6)
+  d3_employee      d3_employee @relation(fields: [employee_id], references: [id], onUpdate: NoAction)
+
+  @@index([employee_id, verified_at(sort: Desc)], map: "d3_face_biometric_events_employee_verified_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_face_biometric_templates {
+  id                 String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id        String      @unique @db.Uuid
+  auth_user_id       String      @unique @db.Uuid
+  embedding_model    String
+  embedding_version  Int         @default(1)
+  descriptors        Json
+  enrollment_quality Json        @default("{}")
+  enrolled_at        DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime    @default(now()) @db.Timestamptz(6)
+  sample_paths       Json        @default("[]")
+  d3_employee        d3_employee @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_feedback_reward_audit_log {
+  id                                                                       String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity_type                                                              String
+  entity_id                                                                BigInt
+  target_employee_id                                                       String       @db.Uuid
+  action                                                                   String
+  actor_auth_user_id                                                       String?      @db.Uuid
+  actor_employee_id                                                        String?      @db.Uuid
+  created_at                                                               DateTime     @default(now()) @db.Timestamptz(6)
+  before_data                                                              Json?
+  after_data                                                               Json?
+  reason                                                                   String?
+  d3_employee_d3_feedback_reward_audit_log_actor_employee_idTod3_employee  d3_employee? @relation("d3_feedback_reward_audit_log_actor_employee_idTod3_employee", fields: [actor_employee_id], references: [id], onUpdate: NoAction)
+  d3_employee_d3_feedback_reward_audit_log_target_employee_idTod3_employee d3_employee  @relation("d3_feedback_reward_audit_log_target_employee_idTod3_employee", fields: [target_employee_id], references: [id], onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_feedback_reward_notifications {
+  id                    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipient_employee_id String      @db.Uuid
+  entity_type           String
+  entity_id             BigInt
+  event_type            String
+  message               String
+  metadata              Json        @default("{}")
+  read_at               DateTime?   @db.Timestamptz(6)
+  created_at            DateTime    @default(now()) @db.Timestamptz(6)
+  d3_employee           d3_employee @relation(fields: [recipient_employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([recipient_employee_id, created_at(sort: Desc)], map: "d3_feedback_notifications_recipient_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_ticket_attachments {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticket_id    String     @db.Uuid
+  storage_path String     @unique
+  file_name    String
+  mime_type    String?
+  byte_size    BigInt?
+  created_at   DateTime   @default(now()) @db.Timestamptz(6)
+  d3_tickets   d3_tickets @relation(fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([ticket_id], map: "d3_ticket_attachments_ticket_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_ticket_followups {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticket_id         String      @db.Uuid
+  actor_employee_id String      @db.Uuid
+  note              String
+  follow_up_at      DateTime?   @db.Timestamptz(6)
+  created_at        DateTime    @default(now()) @db.Timestamptz(6)
+  d3_employee       d3_employee @relation(fields: [actor_employee_id], references: [id], onUpdate: NoAction)
+  d3_tickets        d3_tickets  @relation(fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([actor_employee_id], map: "d3_ticket_followups_actor_idx")
+  @@index([ticket_id, follow_up_at(sort: Desc)], map: "d3_ticket_followups_ticket_date_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_ticket_history {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticket_id         String            @db.Uuid
+  actor_employee_id String            @db.Uuid
+  event_type        String
+  from_status       d3_ticket_status?
+  to_status         d3_ticket_status?
+  note              String?
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  d3_employee       d3_employee       @relation(fields: [actor_employee_id], references: [id], onUpdate: NoAction)
+  d3_tickets        d3_tickets        @relation(fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([actor_employee_id], map: "d3_ticket_history_actor_idx")
+  @@index([ticket_id, created_at(sort: Desc)], map: "d3_ticket_history_ticket_created_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d3_tickets {
+  id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticket_code            String                  @unique @default(dbgenerated("('TKT-'::text || upper(substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 10)))"))
+  employee_id            String                  @db.Uuid
+  title                  String
+  category               String
+  description            String
+  occurred_at            DateTime?               @db.Timestamptz(6)
+  status                 d3_ticket_status        @default(PENDING)
+  created_at             DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime                @default(now()) @db.Timestamptz(6)
+  reporter_name          String?
+  reporter_employee_code String?
+  reporter_department    String?
+  priority               d3_ticket_priority      @default(NORMAL)
+  due_at                 DateTime?               @db.Timestamptz(6)
+  d3_ticket_attachments  d3_ticket_attachments[]
+  d3_ticket_followups    d3_ticket_followups[]
+  d3_ticket_history      d3_ticket_history[]
+  d3_employee            d3_employee             @relation(fields: [employee_id], references: [id], onUpdate: NoAction)
+
+  @@index([employee_id, created_at(sort: Desc)], map: "d3_tickets_employee_created_idx")
+  @@index([priority, created_at(sort: Desc)], map: "d3_tickets_priority_created_idx")
+  @@index([status, created_at(sort: Desc)], map: "d3_tickets_status_created_idx")
+}
+
+model d3_user_access {
+  auth_user_id String      @id @db.Uuid
+  employee_id  String      @db.Uuid
+  app_role     D3AppRole
+  created_at   DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime    @default(now()) @db.Timestamptz(6)
+  d3_employee  d3_employee @relation(fields: [employee_id], references: [id], onUpdate: NoAction)
+
+  @@index([employee_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_competency_assessments {
+  id                      String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id             String                 @db.Uuid
+  position_id             String                 @db.Uuid
+  position_title_snapshot String
+  effective_date          DateTime               @db.Date
+  context                 String                 @db.VarChar(24)
+  overall_status          String                 @db.VarChar(32)
+  findings                Json
+  actor_auth_user_id      String                 @db.Uuid
+  actor_employee_id       String                 @db.Uuid
+  created_at              DateTime               @default(now()) @db.Timestamptz(6)
+  assessed_with           String?
+  d3_positions            D3Position             @relation(fields: [position_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  d4_development_needs    d4_development_needs[]
+
+  @@unique([id, employee_id])
+  @@index([employee_id, effective_date(sort: Desc), created_at(sort: Desc)], map: "d4_competency_employee_date_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_development_need_versions {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  development_need_id  String               @db.Uuid
+  revision             Int
+  status               String               @db.VarChar(16)
+  notes                String               @default("")
+  actor_auth_user_id   String               @db.Uuid
+  actor_employee_id    String               @db.Uuid
+  created_at           DateTime             @default(now()) @db.Timestamptz(6)
+  priority             String?              @db.VarChar(8)
+  method               String?
+  pic                  String?
+  reassessment         String?              @db.VarChar(20)
+  d4_development_needs d4_development_needs @relation(fields: [development_need_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([development_need_id, revision])
+  @@index([development_need_id, revision(sort: Desc)], map: "d4_development_versions_need_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_development_needs {
+  id                           String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id                  String                         @db.Uuid
+  source_type                  String                         @db.VarChar(24)
+  position_requirement_id      String?                        @db.Uuid
+  competency_assessment_id     String?                        @db.Uuid
+  performance_evaluation_id    String?                        @db.Uuid
+  objective                    String
+  priority                     String                         @db.VarChar(8)
+  actor_auth_user_id           String                         @db.Uuid
+  actor_employee_id            String                         @db.Uuid
+  created_at                   DateTime                       @default(now()) @db.Timestamptz(6)
+  kpi_assessment_id            String?                        @db.Uuid
+  method                       String?
+  pic                          String?
+  d4_development_need_versions d4_development_need_versions[]
+  d4_competency_assessments    d4_competency_assessments?     @relation(fields: [competency_assessment_id, employee_id], references: [id, employee_id], onDelete: Cascade, onUpdate: NoAction)
+  d4_kpi_assessments           d4_kpi_assessments?            @relation(fields: [kpi_assessment_id, employee_id], references: [id, employee_id], onDelete: NoAction, onUpdate: NoAction, map: "d4_development_needs_kpi_assessment_fkey")
+  d4_performance_evaluations   d4_performance_evaluations?    @relation(fields: [performance_evaluation_id, employee_id], references: [id, employee_id], onDelete: NoAction, onUpdate: NoAction)
+  position_requirements        position_requirements?         @relation(fields: [position_requirement_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  d4_training_records          d4_training_records[]
+
+  @@unique([id, employee_id])
+  @@index([employee_id, created_at(sort: Desc)], map: "d4_development_needs_employee_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_kpi_assessments {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id          String                 @db.Uuid
+  role_order           Int
+  role_name            String
+  period               String                 @db.VarChar(7)
+  evaluation_date      DateTime?              @db.Date
+  evaluator_name       String                 @default("")
+  status               String                 @db.VarChar(16)
+  lines                Json
+  overall_score        Decimal?               @db.Decimal(5, 2)
+  general_notes        String                 @default("")
+  actor_auth_user_id   String                 @db.Uuid
+  actor_employee_id    String                 @db.Uuid
+  created_at           DateTime               @default(now()) @db.Timestamptz(6)
+  definition_version   String                 @default("V5.1")
+  evidence_reference   String?
+  d4_development_needs d4_development_needs[]
+
+  @@unique([id, employee_id])
+  @@index([employee_id, period, created_at(sort: Desc)], map: "d4_kpi_assessments_employee_period_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_kpi_catalog_versions {
+  source_version        String                  @id
+  effective_from        String                  @unique @db.VarChar(7)
+  d4_position_kpi_roles d4_position_kpi_roles[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_kpi_daily_entries {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id        String   @db.Uuid
+  entry_date         DateTime @db.Date
+  period             String   @db.VarChar(7)
+  definition_version String
+  role_order         Int
+  role_name          String
+  status             String   @default("completed") @db.VarChar(16)
+  lines              Json
+  overall_score      Decimal? @db.Decimal(5, 2)
+  actor_auth_user_id String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([employee_id, period, entry_date, created_at(sort: Desc)], map: "d4_kpi_daily_entries_employee_period_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_kpi_role_catalog {
+  role_order      Int
+  role_name       String
+  indicator_order Int
+  kpi_name        String
+  target          String?
+  weight_percent  Int
+  source_version  String  @default("V3.1")
+
+  @@id([source_version, role_order, indicator_order])
+  @@unique([source_version, role_name, kpi_name], map: "d4_kpi_role_catalog_version_role_kpi_key")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_performance_evaluations {
+  id                      String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id             String                 @db.Uuid
+  position_id             String                 @db.Uuid
+  position_title_snapshot String
+  period                  String                 @db.VarChar(7)
+  evaluation_date         DateTime?              @db.Date
+  evaluator_name_snapshot String                 @default("")
+  status                  String                 @db.VarChar(16)
+  review_status           String                 @db.VarChar(32)
+  overall_score           Decimal?               @db.Decimal(3, 2)
+  aspects                 Json                   @default("[]")
+  general_notes           String                 @default("")
+  evidence_reference      String?
+  actor_auth_user_id      String                 @db.Uuid
+  actor_employee_id       String                 @db.Uuid
+  created_at              DateTime               @default(now()) @db.Timestamptz(6)
+  d4_development_needs    d4_development_needs[]
+  d3_positions            D3Position             @relation(fields: [position_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([id, employee_id])
+  @@index([employee_id, period, created_at(sort: Desc)], map: "d4_performance_employee_period_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_position_kpi_roles {
+  source_version          String
+  position_id             String                  @db.Uuid
+  role_order              Int
+  d3_positions            D3Position              @relation(fields: [position_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  d4_kpi_catalog_versions d4_kpi_catalog_versions @relation(fields: [source_version], references: [source_version], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([source_version, position_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_training_records {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id          String                 @db.Uuid
+  development_need_id  String                 @db.Uuid
+  activity             String
+  activity_date        DateTime               @db.Date
+  actor_auth_user_id   String                 @db.Uuid
+  actor_employee_id    String                 @db.Uuid
+  created_at           DateTime               @default(now()) @db.Timestamptz(6)
+  d4_development_needs d4_development_needs   @relation(fields: [development_need_id, employee_id], references: [id, employee_id], onDelete: Cascade, onUpdate: NoAction)
+  d4_training_versions d4_training_versions[]
+
+  @@index([employee_id, activity_date(sort: Desc)], map: "d4_training_records_employee_idx")
+  @@index([development_need_id], map: "d4_training_records_need_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model d4_training_versions {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  training_id         String              @db.Uuid
+  revision            Int
+  status              String              @db.VarChar(16)
+  result              String              @default("")
+  notes               String              @default("")
+  actor_auth_user_id  String              @db.Uuid
+  actor_employee_id   String              @db.Uuid
+  created_at          DateTime            @default(now()) @db.Timestamptz(6)
+  follow_up           String?             @db.VarChar(16)
+  d4_training_records d4_training_records @relation(fields: [training_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([training_id, revision])
+  @@index([training_id, revision(sort: Desc)], map: "d4_training_versions_training_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model position_requirements {
+  id                    String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  position_id           String                 @db.Uuid
+  competency_id         String                 @db.Uuid
+  min_proficiency_level Int                    @default(1)
+  is_mandatory          Boolean?               @default(true)
+  created_at            DateTime?              @default(now()) @db.Timestamptz(6)
+  d4_development_needs  d4_development_needs[]
+  d3_competencies       d3_competencies        @relation(fields: [competency_id], references: [id], onUpdate: NoAction)
+  d3_positions          D3Position             @relation(fields: [position_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([position_id, competency_id])
+}
+
+enum D3AppRole {
+  EMPLOYEE
+  HR
+  MANAGER
+  STAFF
+  MANAGEMENT
+
+  @@map("d3_app_role")
+}
+
+enum d3_ticket_priority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum d3_ticket_status {
+  PENDING
+  TODO
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+
+// ==========================================
+// User & Auth Models (Internal Auth)
+// ==========================================
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         String    @default("STAFF")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  uploads      C1DocumentUpload[]
+
+  @@map("users")
+}
+
+// ==========================================
+// C1 Core Tables
+// ==========================================
+
+model C1MacroMetric {
+  id               String   @id @default(uuid()) @db.Uuid
+  periodMonth      DateTime @unique(map: "c1_macro_metric_period_month_key") @map("period_month") @db.Date
+  revenue          Decimal  @default(0) @db.Decimal(18, 2)
+  cost             Decimal  @default(0) @db.Decimal(18, 2)
+  salesProfit      Decimal? @default(0) @map("sales_profit") @db.Decimal(18, 2)
+  totalOutstanding Decimal  @default(0) @map("total_outstanding") @db.Decimal(18, 2)
+  validationStatus String   @default("pending") @map("validation_status")
+  sourceDocument   String?  @map("source_document")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([periodMonth], map: "c1_macro_metric_period_month_idx")
+  @@index([validationStatus], map: "c1_macro_metric_validation_status_idx")
+  @@map("c1_macro_metric")
+}
+
+model C1DocumentUpload {
+  id                  String    @id @default(uuid()) @db.Uuid
+  fileName            String    @map("file_name")
+  documentType        String    @map("document_type")
+  storageBucket       String    @default("c1-document-uploads") @map("storage_bucket")
+  storagePath         String    @unique @map("storage_path")
+  mimeType            String    @map("mime_type")
+  fileSizeBytes       BigInt    @map("file_size_bytes")
+  checksum            String?
+  uploaderUserId      String?   @map("uploader_user_id") @db.Uuid
+  uploadedAt          DateTime  @default(now()) @map("uploaded_at") @db.Timestamptz
+  processingStartedAt DateTime? @map("processing_started_at") @db.Timestamptz
+  processedAt         DateTime? @map("processed_at") @db.Timestamptz
+  validationStatus    String    @default("uploaded") @map("validation_status")
+  rowCount            Int       @default(0) @map("row_count")
+  validRowCount       Int       @default(0) @map("valid_row_count")
+  invalidRowCount     Int       @default(0) @map("invalid_row_count")
+  errorSummary        String?   @map("error_summary")
+
+  uploader            User?     @relation(fields: [uploaderUserId], references: [id], onDelete: SetNull)
+  validationErrors    C1DocumentValidationError[]
+  salesStagingRows    C1CompanySalesStagingRow[]
+  outstandingStagingRows C1OutstandingStagingRow[]
+
+  @@map("c1_document_uploads")
+}
+
+model C1DocumentValidationError {
+  id           String           @id @default(uuid()) @db.Uuid
+  documentId   String           @map("document_id") @db.Uuid
+  rowNumber    Int?             @map("row_number")
+  fieldName    String           @map("field_name")
+  errorCode    String           @map("error_code")
+  errorMessage String           @map("error_message")
+  rawValue     String?          @map("raw_value")
+  severity     String?          @default("error")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  document     C1DocumentUpload @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId], map: "c1_doc_validation_errors_doc_id_idx")
+  @@map("c1_document_validation_errors")
+}
+
+model C1CompanySalesStagingRow {
+  id                   String           @id @default(uuid()) @db.Uuid
+  documentId           String           @map("document_id") @db.Uuid
+  rowNumber            Int              @map("row_number")
+  periodMonth          DateTime         @map("period_month") @db.Date
+  customerName         String           @map("customer_name")
+  customerId           String?          @map("customer_id") @db.Uuid
+  c1CustomerId         String?          @map("c1_customer_id") @db.Uuid
+  revenue              Decimal          @db.Decimal(18, 2)
+  truckingCost         Decimal          @default(0) @map("trucking_cost") @db.Decimal(18, 2)
+  handlingCost         Decimal          @default(0) @map("handling_cost") @db.Decimal(18, 2)
+  storageCost          Decimal          @default(0) @map("storage_cost") @db.Decimal(18, 2)
+  otherOperationalCost Decimal          @default(0) @map("other_operational_cost") @db.Decimal(18, 2)
+  totalCost            Decimal?         @default(0) @map("total_cost") @db.Decimal(18, 2)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  document             C1DocumentUpload @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, rowNumber], map: "c1_company_sales_staging_rows_doc_row_key")
+  @@index([documentId], map: "c1_sales_staging_doc_id_idx")
+  @@index([periodMonth], map: "c1_sales_staging_period_month_idx")
+  @@index([customerName], map: "c1_sales_staging_customer_name_idx")
+  @@map("c1_company_sales_staging_rows")
+}
+
+model C1OutstandingStagingRow {
+  id                String           @id @default(uuid()) @db.Uuid
+  documentId        String           @map("document_id") @db.Uuid
+  rowNumber         Int              @map("row_number")
+  createDate        DateTime?        @map("create_date") @db.Date
+  invoiceNumber     String           @map("invoice_number")
+  customerName      String           @map("customer_name")
+  customerId        String?          @map("customer_id") @db.Uuid
+  c1CustomerId      String?          @map("c1_customer_id") @db.Uuid
+  jobNumber         String?          @map("job_number")
+  mawb              String?
+  outstandingAmount Decimal          @map("outstanding_amount") @db.Decimal(18, 2)
+  dueDate           DateTime         @map("due_date") @db.Date
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  document          C1DocumentUpload @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, rowNumber], map: "c1_outstanding_staging_rows_doc_row_key")
+  @@index([documentId], map: "c1_outstanding_staging_doc_id_idx")
+  @@index([invoiceNumber], map: "c1_outstanding_staging_invoice_idx")
+  @@index([customerName], map: "c1_outstanding_staging_customer_name_idx")
+  @@map("c1_outstanding_staging_rows")
+}
+
+model C1OverdueAlert {
+  alertId        String       @id @default(uuid()) @map("alert_id") @db.Uuid
+  invoiceId      String       @unique(map: "c1_overdue_alert_invoice_id_key") @map("invoice_id")
+  customerId     String?      @map("customer_id") @db.Uuid
+  c1CustomerId   String?      @map("c1_customer_id") @db.Uuid
+  dueDate        DateTime     @map("due_date") @db.Date
+  evaluationDate DateTime     @map("evaluation_date") @db.Date
+  daysOverdue    Int          @map("days_overdue")
+  overdueAlert   Boolean      @default(false) @map("overdue_alert")
+  alertStatus    String       @map("alert_status")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  assignments    C1Assignment[]
+
+  @@index([alertStatus], map: "c1_overdue_alert_alert_status_idx")
+  @@index([overdueAlert], map: "c1_overdue_alert_overdue_alert_idx")
+  @@map("c1_overdue_alert")
+}
+
+model C1Assignment {
+  assignmentId   String         @id @default(uuid()) @map("assignment_id") @db.Uuid
+  invoiceId      String         @map("invoice_id")
+  assignedTo     String         @map("assigned_to")
+  assignedBy     String         @map("assigned_by")
+  assignedAt     DateTime       @default(now()) @map("assigned_at") @db.Timestamptz
+  followUpStatus String         @default("ASSIGNED") @map("follow_up_status")
+  notes          String?
+  followUpAction String?        @map("follow_up_action")
+  promiseDate    DateTime?      @map("promise_date") @db.Date
+  attachmentUrl  String?        @map("attachment_url")
+  updatedBy      String?        @map("updated_by")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  paymentAmount  Decimal?       @default(0) @map("payment_amount") @db.Decimal(18, 2)
+
+  overdueAlert   C1OverdueAlert @relation(fields: [invoiceId], references: [invoiceId], onDelete: Cascade)
+
+  @@index([invoiceId], map: "c1_assignment_invoice_id_idx")
+  @@index([assignedTo], map: "c1_assignment_assigned_to_idx")
+  @@map("c1_assignment")
+}
+
+model C1FollowUpLog {
+  logId          String    @id @default(uuid()) @map("log_id") @db.Uuid
+  invoiceId      String    @map("invoice_id")
+  assignedTo     String    @default("STAFF") @map("assigned_to")
+  assignedBy     String    @map("assigned_by")
+  assignedAt     DateTime  @default(now()) @map("assigned_at") @db.Timestamptz
+  followUpStatus String    @default("in_progress") @map("follow_up_status")
+  notes          String?
+  followUpAction String?   @map("follow_up_action")
+  promiseDate    DateTime? @map("promise_date") @db.Date
+  attachmentUrl  String?   @map("attachment_url")
+  updatedBy      String?   @map("updated_by")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  paymentAmount  Decimal?  @default(0) @map("payment_amount") @db.Decimal(18, 2)
+
+  @@index([invoiceId], map: "c1_follow_up_logs_invoice_id_idx")
+  @@index([followUpStatus], map: "c1_follow_up_logs_status_idx")
+  @@map("c1_follow_up_logs")
+}
+
+model C1MidEscalation {
+  id                String      @id @default(uuid()) @db.Uuid
+  invoiceId         String      @unique(map: "c1_mid_escalations_invoice_id_key") @map("invoice_id")
+  staffName         String      @default("Unassigned") @map("staff_name")
+  judulIssue        String      @map("judul_issue")
+  deskripsiIssue    String?     @map("deskripsi_issue")
+  date              DateTime    @default(now()) @db.Timestamptz
+  priority          String      @default("Medium")
+  status            String      @default("pending")
+  customerName      String?     @map("customer_name")
+  a1CustomerId      String?     @map("a1_customer_id") @db.Uuid
+  outstandingAmount Decimal?    @default(0) @map("outstanding_amount") @db.Decimal(18, 2)
+  daysOverdue       Int?        @default(0) @map("days_overdue")
+  followUpAction    String?     @map("follow_up_action")
+  promiseDate       DateTime?   @map("promise_date") @db.Date
+  lastNotes         String?     @map("last_notes")
+  logId             String?     @map("log_id") @db.Uuid
+  attachmentUrl     String?     @map("attachment_url")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  a1Customer        A1Customer? @relation(fields: [a1CustomerId], references: [id], onDelete: SetNull)
+
+  @@index([status], map: "c1_mid_escalations_status_idx")
+  @@index([priority], map: "c1_mid_escalations_priority_idx")
+  @@index([date(sort: Desc)], map: "c1_mid_escalations_date_idx")
+  @@index([a1CustomerId], map: "c1_mid_escalations_a1_customer_idx")
+  @@map("c1_mid_escalations")
+}
+
+model C1PaymentTransaction {
+  paymentId     String      @id @default(uuid()) @map("payment_id") @db.Uuid
+  invoiceNumber String      @map("invoice_number")
+  customerId    String      @map("customer_id") @db.Uuid
+  amount        Decimal     @db.Decimal(18, 2)
+  paymentDate   DateTime    @default(now()) @map("payment_date") @db.Date
+  paymentMethod String      @default("bank_transfer") @map("payment_method")
+  referenceNote String?     @map("reference_note")
+  recordedBy    String      @map("recorded_by")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([invoiceNumber], map: "c1_payment_transactions_invoice_idx")
+  @@index([customerId], map: "c1_payment_transactions_customer_idx")
+  @@map("c1_payment_transactions")
+}
+
+model C1DocumentDeletionAudit {
+  auditId               String    @id @default(uuid()) @map("audit_id") @db.Uuid
+  documentId            String    @map("document_id") @db.Uuid
+  fileName              String    @map("file_name")
+  documentType          String    @map("document_type")
+  validationStatus      String    @map("validation_status")
+  uploaderUserId        String?   @map("uploader_user_id") @db.Uuid
+  deletedBy             String    @map("deleted_by")
+  deletedByRole         String    @map("deleted_by_role")
+  deletedAt             DateTime  @default(now()) @map("deleted_at") @db.Timestamptz
+  storageBucket         String    @map("storage_bucket")
+  storagePath           String    @map("storage_path")
+  storageCleanupStatus  String    @default("pending") @map("storage_cleanup_status")
+  storageCleanupError   String?   @map("storage_cleanup_error")
+  recalculationStatus   String    @default("pending") @map("recalculation_status")
+
+  @@map("c1_document_deletion_audit")
+}

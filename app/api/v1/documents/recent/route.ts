@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
-import { createAdminClient } from "@/lib/server/admin";
+import { prisma } from "@/lib/prisma";
 import { canUpload, canUseCcr, getCcrProfile } from "@/lib/server/authorization";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   const pageValue = Number.parseInt(params.get("page") ?? "1", 10);
   const pageSizeValue = Number.parseInt(params.get("limit") ?? (params.get("view") === "overview" ? "5" : "10"), 10);
   const page = Number.isFinite(pageValue) ? Math.max(1, pageValue) : 1;
-  const pageSize = Number.isFinite(pageSizeValue) ? Math.min(50, Math.max(1, pageSizeValue)) : 10;
+  const pageSize = Number.isFinite(pageSizeValue) ? Math.min(500, Math.max(1, pageSizeValue)) : 10;
   const rawType = params.get("document_type")?.trim().toLowerCase() ?? "all";
   const documentType = rawType === "sales" ? "COMPANY_SALES_REPORT" : rawType === "outstanding" ? "OUTSTANDING_REPORT" : rawType === "all" ? null : undefined;
   if (documentType === undefined) return timed(NextResponse.json({ error: { code: "INVALID_DOCUMENT_TYPE", message: "Invalid document type filter." } }, { status: 400 }), startedAt, { auth: authDuration });
@@ -31,18 +31,26 @@ export async function GET(request: NextRequest) {
   if (!["all", "xlsx", "xls", "pdf"].includes(fileType)) return timed(NextResponse.json({ error: { code: "INVALID_FILE_TYPE", message: "Invalid file type filter." } }, { status: 400 }), startedAt, { auth: authDuration });
   const search = params.get("search")?.trim().slice(0, 100) ?? "";
   const databaseStarted = performance.now();
-  const { data: result, error } = await createAdminClient().rpc("c1_list_managed_documents", {
-    p_search: search || null,
-    p_document_type: documentType,
-    p_file_type: fileType,
-    p_page: page,
-    p_page_size: pageSize,
-  });
+  let result: any = null;
+  let error: any = null;
+  try {
+    const raw = await prisma.$queryRawUnsafe<any[]>(
+      "SELECT public.c1_list_managed_documents($1, $2, $3, $4::integer, $5::integer) as data",
+      search || null,
+      documentType,
+      fileType,
+      page,
+      pageSize
+    );
+    result = raw?.[0]?.data;
+  } catch (neonErr: any) {
+    error = neonErr;
+  }
   const databaseDuration = performance.now() - databaseStarted;
-  if (error) {
+  if (error && !result) {
     const missingManagementRpc = error.code === "PGRST202" || error.code === "42883" || String(error.message ?? "").includes("c1_list_managed_documents");
     if (missingManagementRpc) {
-      return timed(NextResponse.json({ error: { code: "DOCUMENT_MANAGEMENT_NOT_READY", message: "Document management database setup is missing. Apply the latest Supabase migration, then refresh this page." } }, { status: 503 }), startedAt, { auth: authDuration, db: databaseDuration });
+      return timed(NextResponse.json({ error: { code: "DOCUMENT_MANAGEMENT_NOT_READY", message: "Document management database setup is missing. Apply the latest database migration, then refresh this page." } }, { status: 503 }), startedAt, { auth: authDuration, db: databaseDuration });
     }
     console.error("Managed document listing failed", { code: error.code, message: error.message });
     return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load documents. Please retry or contact support." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });

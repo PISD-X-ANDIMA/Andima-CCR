@@ -40,14 +40,25 @@ export interface AssignmentRecord {
   created_at?: string;
 }
 
-export interface MidFeedRecord {
-  feed_id: string;
+export interface MidEscalationRecord {
+  id: string;
   invoice_id: string;
-  customer_id: string;
-  days_overdue: number;
-  alert_status: string;
-  assignment_summary?: any;
-  exported_at?: string;
+  staff_name: string;
+  judul_issue: string;
+  deskripsi_issue: string | null;
+  date: string;
+  priority: 'High' | 'Medium' | 'Low' | string;
+  status: 'pending' | 'in_progress' | 'promise_to_pay' | 'completed' | string;
+  customer_name?: string | null;
+  a1_customer_id?: string | null;
+  outstanding_amount?: number;
+  days_overdue?: number;
+  follow_up_action?: string | null;
+  promise_date?: string | null;
+  last_notes?: string | null;
+  log_id?: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ExportRequestRecord {
@@ -100,6 +111,12 @@ export interface OverdueInvoiceItem {
 }
 
 export interface OverdueKpiSummary {
+  totalOverdueInvoices: number;
+  totalOverdueAmount: number;
+  oldestInvoiceDays: number;
+  oldestInvoiceNumber?: string | null;
+  oldestInvoiceCustomer?: string | null;
+  activeCasesCount: number;
   totalActiveCustomers: number;
   highRiskOutstanding: number;
   topContributingCustomer: {
@@ -123,13 +140,4 @@ export interface OverdueKpiSummary {
 export interface StaffOption {
   employee_id: string;
   full_name: string;
-}
-
-export interface WarningLetterParams {
-  escalationLevel: 'SP-1' | 'SP-2' | 'SP-3';
-  registrationNumber: string;
-  issueDate: string;
-  deadlineDate: string;
-  picName: string;
-  internalNotes: string;
 }

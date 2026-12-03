@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
-import { createAdminClient } from "@/lib/server/admin";
 import { getCcrProfile, canUseCcr } from "@/lib/server/authorization";
+import { requireSession } from "@/lib/server/http";
+import { prisma } from "@/lib/prisma";
 
 type MacroPoint = { period_month: string; revenue: number; cost: number; sales_profit: number; total_outstanding: number };
 type AlertRow = {
@@ -51,22 +50,11 @@ function withTiming(response: NextResponse, startedAt: number, phases: Record<st
 export async function GET(request: NextRequest) {
   const startedAt = performance.now();
   const authStarted = performance.now();
-  let supabase: ReturnType<typeof createClient>;
-  let userData: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["getUser"]>>["data"];
-  let userError: Awaited<ReturnType<ReturnType<typeof createClient>["auth"]["getUser"]>>["error"];
-  try {
-    const cookieStore = await cookies();
-    supabase = createClient(cookieStore);
-    ({ data: userData, error: userError } = await supabase.auth.getUser());
-  } catch (error) {
-    console.error("Supabase analytics configuration is unavailable", error instanceof Error ? error.message : error);
-    return withTiming(jsonError("Analytics service is not configured.", 503, "ANALYTICS_CONFIGURATION_MISSING"), startedAt, { auth: performance.now() - authStarted });
-  }
+  const session = await requireSession();
   const authDuration = performance.now() - authStarted;
+  if (session.error || !session.user) return withTiming(jsonError("Authentication is required.", 401, "UNAUTHENTICATED"), startedAt, { auth: authDuration });
 
-  if (userError || !userData.user) return withTiming(jsonError("Authentication is required.", 401, "UNAUTHENTICATED"), startedAt, { auth: authDuration });
-
-  const profile = await getCcrProfile(supabase, userData.user.id, { includeOrgDetails: false });
+  const profile = await getCcrProfile(session.client, session.user.id, { includeOrgDetails: false });
   if (!canUseCcr(profile)) {
     return withTiming(jsonError("Sales Overview is limited to staff and management users.", 403, "FORBIDDEN"), startedAt, { auth: performance.now() - authStarted });
   }
@@ -92,15 +80,20 @@ export async function GET(request: NextRequest) {
   const rpcStarted = performance.now();
   let rpcData: unknown;
   let rpcError: { message?: string } | null = null;
+
   try {
-    const result = await createAdminClient().rpc("c1_get_sales_overview_analytics", {
-      p_start_period: startDate,
-      p_end_period_exclusive: endDateExclusive,
-    });
-    rpcData = result.data;
-    rpcError = result.error;
+    const rawRes = await prisma.$queryRawUnsafe<any[]>(
+      "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
+      startDate,
+      endDateExclusive
+    );
+    if (rawRes?.[0]?.data) {
+      rpcData = rawRes[0].data;
+    } else {
+      throw new Error("No data returned from Prisma query");
+    }
   } catch (error) {
-    console.error("Sales Overview analytics RPC failed", error instanceof Error ? error.message : error);
+    console.error("Sales Overview analytics Prisma query failed", error instanceof Error ? error.message : error);
     rpcError = { message: error instanceof Error ? error.message : "Analytics database unavailable" };
   }
   const rpcDuration = performance.now() - rpcStarted;

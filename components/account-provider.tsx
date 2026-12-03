@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { readJsonResponse } from "@/lib/clientHttp";
-export type Account = { full_name: string; app_role: string | null; initials: string };
+export type Account = { full_name: string; app_role: string | null; initials: string; position?: string | null; department?: string | null };
 const Context = createContext<{ account: Account | null; clearAccount: () => void }>({ account: null, clearAccount: () => {} });
 export function AccountProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();

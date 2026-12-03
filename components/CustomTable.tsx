@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Pagination from "./Pagination";
-import StatusBadge from "./StatusBadge";
 
 export interface Column<T> {
   key: string;
@@ -25,9 +24,13 @@ export interface CustomTableProps<T> {
   onPageChange?: (page: number) => void;
   totalItems?: number;
   itemsPerPage?: number;
+  pageSize?: number;
+  pageSizeOptions?: number[];
+  onPageSizeChange?: (size: number) => void;
   className?: string;
 }
 
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 export function CustomTable<T extends Record<string, any>>({
   columns,
   data,
@@ -39,7 +42,10 @@ export function CustomTable<T extends Record<string, any>>({
   totalPages = 24,
   onPageChange,
   totalItems = 120,
-  itemsPerPage = 5,
+  itemsPerPage = 10,
+  pageSize,
+  pageSizeOptions,
+  onPageSizeChange,
   className = "",
 }: CustomTableProps<T>) {
   const [internalSelected, setInternalSelected] = useState<(string | number)[]>(selectedIds);
@@ -82,7 +88,7 @@ export function CustomTable<T extends Record<string, any>>({
   return (
     <div className={`w-full bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden font-sans ${className}`}>
       {/* Table Content Wrapper */}
-      <div className="w-full overflow-x-auto">
+      <div className="w-full overflow-x-auto overscroll-x-contain">
         <table className="w-full text-left border-collapse">
           {/* Table Header matching D1 / Pagination dark slate aesthetic */}
           <thead>
@@ -102,10 +108,10 @@ export function CustomTable<T extends Record<string, any>>({
                   key={col.key}
                   style={{ width: col.width }}
                   className={`px-5 py-3.5 text-xs font-semibold text-slate-600 ${col.align === "center"
-                      ? "text-center"
-                      : col.align === "right"
-                        ? "text-right"
-                        : "text-left"
+                    ? "text-center"
+                    : col.align === "right"
+                      ? "text-right"
+                      : "text-left"
                     }`}
                 >
                   {col.header}
@@ -150,10 +156,10 @@ export function CustomTable<T extends Record<string, any>>({
                       <td
                         key={col.key}
                         className={`px-5 py-3.5 text-slate-800 ${col.align === "center"
-                            ? "text-center"
-                            : col.align === "right"
-                              ? "text-right"
-                              : "text-left"
+                          ? "text-center"
+                          : col.align === "right"
+                            ? "text-right"
+                            : "text-left"
                           }`}
                       >
                         {col.render
@@ -170,18 +176,16 @@ export function CustomTable<T extends Record<string, any>>({
       </div>
 
       {/* Table Footer with Pagination matching Pagination Component */}
-      <div className="bg-[#FAFBFD] border-t border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="text-xs text-slate-500 font-medium">
-          Showing <span className="font-semibold text-slate-800">1</span> to{" "}
-          <span className="font-semibold text-slate-800">{Math.min(itemsPerPage, totalItems)}</span> of{" "}
-          <span className="font-semibold text-slate-800">{totalItems}</span> entries
-        </div>
-
-        <div className="flex items-center">
+      <div className="bg-[#FAFBFD] border-t border-slate-200 px-6 py-4 flex items-center justify-end">
+        <div className="w-full flex items-center">
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
             onPageChange={onPageChange}
+            pageSize={pageSize ?? itemsPerPage}
+            onPageSizeChange={onPageSizeChange}
+            pageSizeOptions={pageSizeOptions}
+            totalItems={totalItems}
           />
         </div>
       </div>

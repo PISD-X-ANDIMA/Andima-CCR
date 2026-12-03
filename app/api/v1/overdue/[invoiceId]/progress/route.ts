@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, checkOrigin, requireSession } from "@/lib/server/http";
 import { getCcrProfile, canUseCcr } from "@/lib/server/authorization";
-import { createAdminClient } from "@/lib/server/admin";
+import { prisma } from "@/lib/prisma";
+import { uploadStorageFile, getSignedStorageUrl } from "@/lib/server/neonStorage";
 import {
-  recordFollowUpProgressInSupabase,
-  updateFollowUpProgressInSupabase,
-  deleteFollowUpProgressInSupabase,
-} from "@/lib/supabaseOverdueApi";
+  recordFollowUpProgress,
+  updateFollowUpProgress,
+  deleteFollowUpProgress,
+} from "@/lib/overdueApi";
 
 export async function POST(req: NextRequest, context: { params: Promise<{ invoiceId: string }> }) {
   const session = await requireSession();
@@ -18,12 +19,15 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
   if (!canUseCcr(profile)) {
     return apiError("You are not allowed to update overdue follow-up progress.", 403, "FORBIDDEN");
   }
+  if (profile?.resolved_role === "MANAGEMENT") {
+    return apiError("Management role cannot create follow-up logs. Only assigned Staff can submit follow-up progress.", 403, "FORBIDDEN");
+  }
 
   try {
     const { invoiceId } = await context.params;
     const cleanInvoiceId = invoiceId.trim();
 
-    let followUpStatus = "IN_PROGRESS";
+    let followUpStatus = "in_progress";
     let followUpAction: string | null = null;
     let promiseDate: string | null = null;
     let notes: string | null = null;
@@ -33,7 +37,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
-      followUpStatus = (formData.get("followUpStatus") as string) || "IN_PROGRESS";
+      followUpStatus = ((formData.get("followUpStatus") as string) || "in_progress").trim().toLowerCase();
       followUpAction = (formData.get("followUpAction") as string) || null;
       promiseDate = (formData.get("promiseDate") as string) || null;
       notes = (formData.get("notes") as string) || null;
@@ -48,28 +52,17 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
         if (file.size > 5 * 1024 * 1024) {
           return apiError("Lampiran bukti maksimal 5MB.", 422, "FILE_TOO_LARGE");
         }
-        const admin = createAdminClient();
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const storagePath = `evidence/${cleanInvoiceId}/${crypto.randomUUID()}-${safeName}`;
         const buffer = Buffer.from(await file.arrayBuffer());
 
-        const { error: uploadError } = await admin.storage
-          .from("c1-document-uploads")
-          .upload(storagePath, buffer, {
-            contentType: file.type || "application/octet-stream",
-            upsert: false,
-          });
-
-        if (uploadError) {
-          console.error("Failed to upload evidence file", uploadError);
+        try {
+          await uploadStorageFile(storagePath, buffer, file.type || "application/octet-stream", "c1-document-uploads");
+          attachmentUrl = await getSignedStorageUrl(storagePath, 60 * 60 * 24 * 30, "c1-document-uploads");
+        } catch (storageErr) {
+          console.error("Failed to upload evidence file", storageErr);
           return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
         }
-
-        const { data: signedData } = await admin.storage
-          .from("c1-document-uploads")
-          .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
-
-        attachmentUrl = signedData?.signedUrl ?? storagePath;
       }
     } else {
       const body = (await req.json()) as {
@@ -81,7 +74,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
         paymentAmount?: number | string;
         payment_amount?: number | string;
       };
-      followUpStatus = body.followUpStatus || "IN_PROGRESS";
+      followUpStatus = (body.followUpStatus || "in_progress").trim().toLowerCase();
       followUpAction = body.followUpAction || null;
       promiseDate = body.promiseDate || null;
       notes = body.notes || null;
@@ -93,9 +86,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
       }
     }
 
-    const assignedTo = profile?.employee_id || profile?.full_name || "STAFF";
+    const assignedTo = profile?.full_name || profile?.employee_id || "STAFF";
 
-    const result = await recordFollowUpProgressInSupabase({
+    const result = await recordFollowUpProgress({
       invoiceId: cleanInvoiceId,
       followUpStatus,
       followUpAction,
@@ -124,6 +117,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
   if (!canUseCcr(profile)) {
     return apiError("You are not allowed to update overdue follow-up progress.", 403, "FORBIDDEN");
   }
+  if (profile?.resolved_role === "MANAGEMENT") {
+    return apiError("Management role cannot edit follow-up logs. Management may only reassign PIC.", 403, "FORBIDDEN");
+  }
 
   try {
     const { invoiceId } = await context.params;
@@ -141,7 +137,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       assignmentId = (formData.get("assignmentId") as string) || (formData.get("assignment_id") as string) || "";
-      if (formData.has("followUpStatus")) followUpStatus = formData.get("followUpStatus") as string;
+      if (formData.has("followUpStatus")) followUpStatus = String(formData.get("followUpStatus") || "").trim().toLowerCase();
       if (formData.has("followUpAction")) followUpAction = (formData.get("followUpAction") as string) || null;
       if (formData.has("promiseDate")) promiseDate = (formData.get("promiseDate") as string) || null;
       if (formData.has("notes")) notes = (formData.get("notes") as string) || null;
@@ -156,28 +152,17 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
         if (file.size > 5 * 1024 * 1024) {
           return apiError("Lampiran bukti maksimal 5MB.", 422, "FILE_TOO_LARGE");
         }
-        const admin = createAdminClient();
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const storagePath = `evidence/${cleanInvoiceId}/${crypto.randomUUID()}-${safeName}`;
         const buffer = Buffer.from(await file.arrayBuffer());
 
-        const { error: uploadError } = await admin.storage
-          .from("c1-document-uploads")
-          .upload(storagePath, buffer, {
-            contentType: file.type || "application/octet-stream",
-            upsert: false,
-          });
-
-        if (uploadError) {
-          console.error("Failed to upload evidence file", uploadError);
+        try {
+          await uploadStorageFile(storagePath, buffer, file.type || "application/octet-stream", "c1-document-uploads");
+          attachmentUrl = await getSignedStorageUrl(storagePath, 60 * 60 * 24 * 30, "c1-document-uploads");
+        } catch (storageErr) {
+          console.error("Failed to upload evidence file", storageErr);
           return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
         }
-
-        const { data: signedData } = await admin.storage
-          .from("c1-document-uploads")
-          .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
-
-        attachmentUrl = signedData?.signedUrl ?? storagePath;
       }
     } else {
       const body = (await req.json()) as {
@@ -192,7 +177,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
         payment_amount?: number | string;
       };
       assignmentId = body.assignmentId || body.assignment_id || "";
-      if (body.followUpStatus !== undefined) followUpStatus = body.followUpStatus;
+      if (body.followUpStatus !== undefined) followUpStatus = String(body.followUpStatus || "").trim().toLowerCase();
       if (body.followUpAction !== undefined) followUpAction = body.followUpAction || null;
       if (body.promiseDate !== undefined) promiseDate = body.promiseDate || null;
       if (body.notes !== undefined) notes = body.notes || null;
@@ -208,7 +193,17 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
       return apiError("Assignment ID wajib disertakan untuk update.", 400, "MISSING_ASSIGNMENT_ID");
     }
 
-    const result = await updateFollowUpProgressInSupabase({
+    const existingAsg = await prisma.c1FollowUpLog.findUnique({
+      where: { logId: assignmentId },
+      select: { assignedBy: true },
+    });
+
+    if (!existingAsg) return apiError("Follow-up log not found.", 404, "NOT_FOUND");
+    if (existingAsg.assignedBy !== session.user!.id) {
+      return apiError("Anda hanya dapat mengedit log yang Anda buat sendiri.", 403, "FORBIDDEN");
+    }
+
+    const result = await updateFollowUpProgress({
       assignmentId,
       invoiceId: cleanInvoiceId,
       followUpStatus,
@@ -237,6 +232,9 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ invo
   if (!canUseCcr(profile)) {
     return apiError("You are not allowed to delete overdue follow-up progress.", 403, "FORBIDDEN");
   }
+  if (profile?.resolved_role === "MANAGEMENT") {
+    return apiError("Management role cannot delete follow-up logs.", 403, "FORBIDDEN");
+  }
 
   try {
     const { invoiceId } = await context.params;
@@ -257,7 +255,17 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ invo
       return apiError("Assignment ID is required to delete.", 400, "MISSING_ASSIGNMENT_ID");
     }
 
-    const result = await deleteFollowUpProgressInSupabase({
+    const existingAsg = await prisma.c1FollowUpLog.findUnique({
+      where: { logId: assignmentId },
+      select: { assignedBy: true },
+    });
+
+    if (!existingAsg) return apiError("Follow-up log not found.", 404, "NOT_FOUND");
+    if (existingAsg.assignedBy !== session.user!.id) {
+      return apiError("Anda hanya dapat menghapus log yang Anda buat sendiri.", 403, "FORBIDDEN");
+    }
+
+    const result = await deleteFollowUpProgress({
       assignmentId,
       invoiceId: cleanInvoiceId,
       updatedBy: session.user!.id,

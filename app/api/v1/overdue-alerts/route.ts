@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, checkOrigin, requireSession } from "@/lib/server/http";
 import {
-  assignPicInSupabase,
+  assignPic,
   calculateOverdueKpi,
-  describeSupabaseError,
-  evaluateOverdueAlertsInSupabase,
-  fetchOverdueAlertsFromSupabase,
-  triggerBatchMidFeedEscalationInSupabase,
-} from "@/lib/supabaseOverdueApi";
+  describeDatabaseError,
+  evaluateOverdueAlerts,
+  fetchOverdueAlerts,
+} from "@/lib/overdueApi";
 import { getCcrProfile, canManage, canUseCcr } from "@/lib/server/authorization";
-import { createAdminClient } from "@/lib/server/admin";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
   const total = Math.round(performance.now() - startedAt);
@@ -35,7 +33,6 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const branch = searchParams.get("branch");
     const search = searchParams.get("search")?.trim().toLowerCase() ?? "";
     const status = searchParams.get("status")?.trim().toLowerCase() ?? "";
     const agingBucket = searchParams.get("agingBucket");
@@ -44,14 +41,11 @@ export async function GET(req: NextRequest) {
     const authDuration = performance.now() - authStarted;
     if (!canUseCcr(profile)) return timed(apiError("CCR access is required.", 403, "FORBIDDEN"), startedAt, { auth: authDuration });
     const databaseStarted = performance.now();
-    const { invoices: allInvoices, fromDb } = await fetchOverdueAlertsFromSupabase({ onlyOverdue30 }, createAdminClient());
+    const { invoices: allInvoices, fromDb } = await fetchOverdueAlerts({ onlyOverdue30 });
     const databaseDuration = performance.now() - databaseStarted;
-    const invoices = profile.resolved_role === "STAFF"
-      ? allInvoices.filter((invoice) => invoice.pic_assigned === profile.employee_id || invoice.pic_assigned === profile.full_name)
-      : allInvoices;
+    const invoices = allInvoices;
 
     const filtered = invoices.filter((invoice) => {
-      const branchMatches = !branch || branch === "all" || matches(branch, "Semua Cabang") || matches(branch, "All Branches") || branch?.toLowerCase() === invoice.branch.toLowerCase();
       const searchMatches = !search || [invoice.invoice_number, invoice.customer_name, invoice.npwp]
         .some((value) => value.toLowerCase().includes(search));
       const statusMatches = matches(status, "semua status") || status === "all" || invoice.risk_status.toLowerCase() === status;
@@ -59,12 +53,12 @@ export async function GET(req: NextRequest) {
         || ((agingBucket === "1 - 30 Hari" || agingBucket === "1 - 30 Days") && invoice.days_overdue >= 1 && invoice.days_overdue <= 30)
         || ((agingBucket === "31 - 60 Hari" || agingBucket === "31 - 60 Days") && invoice.days_overdue >= 31 && invoice.days_overdue <= 60)
         || ((agingBucket === "> 60 Hari" || agingBucket === "> 60 Days") && invoice.days_overdue > 60);
-      return branchMatches && searchMatches && statusMatches && agingMatches;
+      return searchMatches && statusMatches && agingMatches;
     });
 
     return timed(NextResponse.json({ kpiSummary: calculateOverdueKpi(filtered), totalItems: filtered.length, invoices: filtered, fromDb }), startedAt, { auth: authDuration, db: databaseDuration, mapping: 0 });
   } catch (error) {
-    console.error("Failed to read overdue alerts", describeSupabaseError(error));
+    console.error("Failed to read overdue alerts", describeDatabaseError(error));
     return timed(apiError("Unable to read overdue alerts.", 500, "OVERDUE_READ_FAILED"), startedAt, { auth: performance.now() - authStarted });
   }
 }
@@ -91,21 +85,17 @@ export async function POST(req: NextRequest) {
       if (!canManage(await getCcrProfile(session.client, session.user!.id, { includeOrgDetails: false }))) return timed(apiError("Only management users can evaluate overdue alerts.", 403, "FORBIDDEN"), startedAt, { auth: performance.now() - startedAt });
       // Evaluation writes the C1 projection and must use the server-only
       // client. Authorization has already been completed above.
-      const result = await evaluateOverdueAlertsInSupabase();
+      const result = await evaluateOverdueAlerts();
       return timed(NextResponse.json({ success: true, ...result }), startedAt, { db: 0 });
     }
     if (body.action === "ASSIGN_PIC" && body.invoiceId && body.assignedTo) {
       if (!canManage(await getCcrProfile(session.client, session.user!.id, { includeOrgDetails: false }))) return timed(apiError("Only management users can assign overdue work.", 403, "FORBIDDEN"), startedAt, { auth: performance.now() - startedAt });
-      const result = await assignPicInSupabase(body.invoiceId, body.assignedTo, session.user!.id, body.notes);
-      return timed(NextResponse.json(result, { status: result.success ? 200 : 400 }), startedAt, { db: 0 });
-    }
-    if (body.action === "BATCH_MID_ESCALATION" && Array.isArray(body.invoiceIds)) {
-      const result = await triggerBatchMidFeedEscalationInSupabase(body.invoiceIds, session.user!.id);
+      const result = await assignPic(body.invoiceId, body.assignedTo, session.user!.id, body.notes);
       return timed(NextResponse.json(result, { status: result.success ? 200 : 400 }), startedAt, { db: 0 });
     }
     return timed(apiError("Invalid overdue action.", 400, "INVALID_ACTION"), startedAt, { db: 0 });
   } catch (error) {
-    console.error("Failed to process overdue action", describeSupabaseError(error));
+    console.error("Failed to process overdue action", describeDatabaseError(error));
     return timed(apiError("Unable to process overdue action.", 500, "OVERDUE_ACTION_FAILED"), startedAt, { db: 0 });
   }
 }

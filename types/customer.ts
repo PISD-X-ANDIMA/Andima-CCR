@@ -111,6 +111,31 @@ export interface CustomerCodeOutstandingRow {
   bulk_close_status: string;
 }
 
+export interface CustomerTransactionItem {
+  id: string;
+  invoice_id?: string;
+  source: "OUTSTANDING_REPORT" | "COMPANY_SALES_REPORT";
+  invoice_number: string;
+  customer_name: string;
+  customer_id: string;
+  code: string;
+  amount: number;
+  paid_amount?: number;
+  remaining_amount?: number;
+  date: string;
+  due_date?: string;
+  job_number?: string | null;
+  mawb?: string | null;
+  status: "PAID" | "PARTIAL" | "UNPAID" | "CLOSED" | "SALES";
+  payment_status?: string;
+  sub_total?: number;
+  vat?: number;
+  pph_23?: number;
+  others_dip?: number;
+  total_cost?: number;
+  sales_profit?: number;
+}
+
 export interface CustomerCodeDetail {
   company_group_id: string;
   customer_id: string;
@@ -193,57 +218,4 @@ export interface AnalyticsResponse {
     totalItems: number;
     itemsPerPage: number;
   };
-}
-
-export interface LedgerMutationItem {
-  trans_date: string;
-  reference_no: string;
-  bl_number?: string;
-  cargo_description: string;
-  due_date?: string;
-  debit: number;
-  credit: number;
-  cumulative_balance: number;
-  status: string;
-  doc_action?: string;
-  raw_inv_id?: string;
-}
-
-export interface BankReconciliationItem {
-  bank_name: string;
-  account_no: string;
-  reference_no: string;
-  date: string;
-  amount: number;
-  matched_invoice: string;
-}
-
-export interface StatementOfAccountData {
-  customer_id: string;
-  customer_name: string;
-  legal_entity: string;
-  npwp: string;
-  category: string;
-  segmentation: string;
-  status_badge: string;
-  main_hub: string;
-  pic_account_officer: {
-    name: string;
-    phone: string;
-  };
-  client_finance_contact: {
-    name: string;
-    email: string;
-  };
-  credit_limit: number;
-  review_cycle: string;
-  outstanding_balance: number;
-  credit_usage_percent: number;
-  overdue_balance: number;
-  overdue_status_text: string;
-  payment_accuracy: number;
-  avg_dso_days: number;
-  top_days_policy: number;
-  mutations: LedgerMutationItem[];
-  bank_reconciliations: BankReconciliationItem[];
 }
