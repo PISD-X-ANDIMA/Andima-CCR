@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, checkOrigin, requireSession } from "@/lib/server/http";
-import { describeSupabaseError, evaluateOverdueAlertsInSupabase } from "@/lib/supabaseOverdueApi";
+import { describeDatabaseError, evaluateOverdueAlerts } from "@/lib/overdueApi";
 import { getCcrProfile, canManage } from "@/lib/server/authorization";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
@@ -26,10 +26,10 @@ export async function POST(req: NextRequest) {
 
   try {
     const databaseStarted = performance.now();
-    const result = await evaluateOverdueAlertsInSupabase();
+    const result = await evaluateOverdueAlerts();
     return timed(NextResponse.json({ success: true, ...result }), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
   } catch (error) {
-    console.error("Failed to evaluate overdue alerts", describeSupabaseError(error));
+    console.error("Failed to evaluate overdue alerts", describeDatabaseError(error));
     return timed(apiError("Unable to evaluate overdue alerts.", 500, "OVERDUE_EVALUATION_FAILED"), startedAt, { auth: authDuration });
   }
 }

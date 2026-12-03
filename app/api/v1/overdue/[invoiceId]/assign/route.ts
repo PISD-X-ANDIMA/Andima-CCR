@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, checkOrigin, requireSession } from "@/lib/server/http";
-import { assignPicInSupabase, fetchAssignmentHistoryInSupabase } from "@/lib/supabaseOverdueApi";
+import { assignPic, fetchAssignmentHistory } from "@/lib/overdueApi";
 import { getCcrProfile, canManage, canUseCcr } from "@/lib/server/authorization";
 import { prisma } from "@/lib/prisma";
 
@@ -15,7 +15,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ invoic
   try {
     const { invoiceId } = await context.params;
     const profile = await getCcrProfile(null, session.user!.id);
-    const history = await fetchAssignmentHistoryInSupabase(invoiceId);
+    const history = await fetchAssignmentHistory(invoiceId);
 
     const assignedByUuids = [...new Set(history.map((h) => h.assigned_by).filter(Boolean))];
     const assignedToIds = [...new Set(history.map((h) => h.assigned_to).filter(Boolean))];
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
       select: { employeeId: true, fullName: true },
     });
     if (!staff?.employeeId) return apiError("PIC harus merupakan Staff CCR yang sudah diprovision.", 422, "INVALID_ASSIGNMENT_TARGET");
-    const result = await assignPicInSupabase(invoiceId, staff.employeeId, session.user!.id, body.notes);
+    const result = await assignPic(invoiceId, staff.employeeId, session.user!.id, body.notes);
     return NextResponse.json(result, { status: result.success ? 200 : 400 });
   } catch (error) {
     console.error("Failed to assign overdue invoice", error);

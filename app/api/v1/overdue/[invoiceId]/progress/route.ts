@@ -4,10 +4,10 @@ import { getCcrProfile, canUseCcr } from "@/lib/server/authorization";
 import { prisma } from "@/lib/prisma";
 import { uploadStorageFile, getSignedStorageUrl } from "@/lib/server/neonStorage";
 import {
-  recordFollowUpProgressInSupabase,
-  updateFollowUpProgressInSupabase,
-  deleteFollowUpProgressInSupabase,
-} from "@/lib/supabaseOverdueApi";
+  recordFollowUpProgress,
+  updateFollowUpProgress,
+  deleteFollowUpProgress,
+} from "@/lib/overdueApi";
 
 export async function POST(req: NextRequest, context: { params: Promise<{ invoiceId: string }> }) {
   const session = await requireSession();
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
 
     const assignedTo = profile?.full_name || profile?.employee_id || "STAFF";
 
-    const result = await recordFollowUpProgressInSupabase({
+    const result = await recordFollowUpProgress({
       invoiceId: cleanInvoiceId,
       followUpStatus,
       followUpAction,
@@ -203,7 +203,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
       return apiError("Anda hanya dapat mengedit log yang Anda buat sendiri.", 403, "FORBIDDEN");
     }
 
-    const result = await updateFollowUpProgressInSupabase({
+    const result = await updateFollowUpProgress({
       assignmentId,
       invoiceId: cleanInvoiceId,
       followUpStatus,
@@ -265,7 +265,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ invo
       return apiError("Anda hanya dapat menghapus log yang Anda buat sendiri.", 403, "FORBIDDEN");
     }
 
-    const result = await deleteFollowUpProgressInSupabase({
+    const result = await deleteFollowUpProgress({
       assignmentId,
       invoiceId: cleanInvoiceId,
       updatedBy: session.user!.id,

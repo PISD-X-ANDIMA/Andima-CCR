@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const overdueApi = readFileSync(new URL("../lib/supabaseOverdueApi.ts", import.meta.url), "utf8");
+const overdueApi = readFileSync(new URL("../lib/overdueApi.ts", import.meta.url), "utf8");
 const overdueView = readFileSync(new URL("../components/OverdueAlertView.tsx", import.meta.url), "utf8");
 const previewModal = readFileSync(new URL("../components/OverdueInvoicePreviewModal.tsx", import.meta.url), "utf8");
 const createView = readFileSync(new URL("../components/OverdueInvoiceCreateView.tsx", import.meta.url), "utf8");
@@ -149,9 +149,9 @@ test("OverdueInvoiceEditView allows editing and deleting previous follow-up logs
 });
 
 test("Overdue settlement payment flow and exclusions", () => {
-  assert.match(overdueApi, /recordSettlementPaymentInSupabase/);
-  assert.match(overdueApi, /reverseSettlementPaymentInSupabase/);
-  assert.match(overdueApi, /deleteFollowUpProgressInSupabase/);
+  assert.match(overdueApi, /recordSettlementPayment/);
+  assert.match(overdueApi, /reverseSettlementPayment/);
+  assert.match(overdueApi, /deleteFollowUpProgress/);
   assert.match(overdueApi, /completedInvoiceIds\.has\(alert\.invoice_id\.trim\(\)\.toLowerCase\(\)\)/);
   assert.match(createView, /router\.push\("\/overdue-alert"\)/);
 
@@ -179,7 +179,7 @@ test("Follow-up logs are stored separately from PIC assignments", () => {
 });
 
 test("CCR users can read shared follow-up history while only authors may mutate their logs", () => {
-  assert.match(assignmentRoute, /const history = await fetchAssignmentHistoryInSupabase\(invoiceId\)/);
+  assert.match(assignmentRoute, /const history = await fetchAssignmentHistory\(invoiceId\)/);
   assert.doesNotMatch(assignmentRoute, /Assignment not found in your scope/);
   assert.match(progressRoute, /existingAsg\.assignedBy !== session\.user!\.id/);
   assert.match(editView, /currentUserId && record\.assigned_by === currentUserId/);
@@ -193,7 +193,7 @@ test("Customer Analytics and Overdue workflow enhancements meet user requirement
   assert.doesNotMatch(customerDetail, /All \(\{codeRows\.length\}\)/);
 
   // 2. Overdue settlement automatically aggregates into Payment Trend and provides Recent Payments
-  assert.match(paymentsRoute, /fetchRecentCustomerPaymentsFromSupabase/);
+  assert.match(paymentsRoute, /fetchRecentCustomerPayments/);
   assert.match(trendChart, /Recent Payments/);
   assert.match(trendChart, /Recent Settled Payments/);
   assert.match(trendChart, /loadRecentPayments/);

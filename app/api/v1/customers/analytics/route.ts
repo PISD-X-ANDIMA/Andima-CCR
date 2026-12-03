@@ -1,6 +1,6 @@
 import { requireSession } from "@/lib/server/http";
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchCustomerAnalyticsFromSupabase } from '@/lib/supabaseApi';
+import { fetchCustomerAnalytics } from '@/lib/customerApi';
 import { getCcrProfile, canUseCcr } from '@/lib/server/authorization';
 
 export async function GET(req: NextRequest) {
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 10;
 
     const rpcStarted = performance.now();
-    const { customers, kpi, totalItems } = await fetchCustomerAnalyticsFromSupabase({ search, paymentCycle, sortBy, sortOrder, page, limit });
+    const { customers, kpi, totalItems } = await fetchCustomerAnalytics({ search, paymentCycle, sortBy, sortOrder, page, limit });
     const rpcDuration = performance.now() - rpcStarted;
     const totalPages = Math.ceil(totalItems / limit) || 1;
 

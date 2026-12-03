@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { calculateOverdueKpi, fetchOverdueAlertsFromSupabase } from "@/lib/supabaseOverdueApi";
+import { calculateOverdueKpi, fetchOverdueAlerts } from "@/lib/overdueApi";
 import { MidEscalationRecord } from "@/types/overdue";
 
 export interface MidEscalationsQuery {
@@ -11,7 +11,7 @@ export interface MidEscalationsQuery {
   limit?: number;
 }
 
-export async function fetchMidEscalationsFromSupabase(query: MidEscalationsQuery = {}) {
+export async function fetchMidEscalations(query: MidEscalationsQuery = {}) {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(100, Math.max(1, query.limit ?? 20));
   const skip = (page - 1) * limit;
@@ -116,7 +116,7 @@ function matchesFilter(value: string | undefined, expected: string) {
 export async function fetchMidOverdueInvoicesWithLogs(query: MidOverdueQuery = {}) {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(100, Math.max(1, query.limit ?? 20));
-  const { invoices } = await fetchOverdueAlertsFromSupabase({
+  const { invoices } = await fetchOverdueAlerts({
     onlyOverdue30: query.onlyOverdue30 ?? false,
   });
 

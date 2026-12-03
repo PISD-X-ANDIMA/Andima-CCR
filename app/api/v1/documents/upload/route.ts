@@ -1,7 +1,7 @@
 import { checkOrigin, requireSession } from "@/lib/server/http";
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { describeSupabaseError, evaluateOverdueAlertsInSupabase } from "@/lib/supabaseOverdueApi";
+import { describeDatabaseError, evaluateOverdueAlerts } from "@/lib/overdueApi";
 import { getCcrProfile, canUpload } from "@/lib/server/authorization";
 import { normalize, validateRows } from "@/lib/documentUploadValidation";
 import { parseDocumentRows, parseFailureMessage } from "@/lib/server/documentUploadParser";
@@ -366,11 +366,11 @@ export async function POST(request: NextRequest) {
     const uploadWarnings = [...validationWarnings];
     if (documentType === "OUTSTANDING_REPORT") {
       try {
-        await evaluateOverdueAlertsInSupabase(new Date());
+        await evaluateOverdueAlerts(new Date());
       } catch (error) {
         console.error("[document-upload] overdue evaluation failed after upload", {
           documentId: document.id,
-          message: describeSupabaseError(error),
+          message: describeDatabaseError(error),
         });
         uploadWarnings.push({
           field: "overdue",
@@ -407,7 +407,7 @@ export async function POST(request: NextRequest) {
     await prisma
       .$queryRawUnsafe("SELECT public.c1_cleanup_unreferenced_upload_customers($1::uuid)", document.id)
       .catch(() => {});
-    const message = describeSupabaseError(error);
+    const message = describeDatabaseError(error);
     console.error("[document-upload] processing failed", { documentId: document.id, message });
     await prisma.c1DocumentUpload
       .update({

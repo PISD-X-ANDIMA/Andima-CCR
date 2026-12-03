@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError, requireSession } from "@/lib/server/http";
 import { canManage, canUseCcr, getCcrProfile } from "@/lib/server/authorization";
-import { describeSupabaseError } from "@/lib/supabaseOverdueApi";
+import { describeDatabaseError } from "@/lib/overdueApi";
 import { prisma } from "@/lib/prisma";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
@@ -48,7 +48,7 @@ export async function GET() {
       mapping: 0,
     });
   } catch (error) {
-    console.error("Failed to read active overdue staff", describeSupabaseError(error));
+    console.error("Failed to read active overdue staff", describeDatabaseError(error));
     return timed(apiError("Unable to read staff list.", 500, "STAFF_READ_FAILED"), startedAt, { auth: performance.now() - authStarted });
   }
 }

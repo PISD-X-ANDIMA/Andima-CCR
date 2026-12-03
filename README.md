@@ -174,9 +174,9 @@ Andima-POS/
 │   ├── i18n/                                  # Kamus EN/ID (en.ts, id.ts, LanguageContext.tsx)
 │   ├── server/                                # auth, authorization, neonStorage, midSalesOverviewApi, dll.
 │   ├── prisma.ts                              # Singleton PrismaClient + normalizer pooler Neon
-│   ├── supabaseApi.ts                         # Layanan analitik customer, invoice, & pembayaran via Prisma/Neon
-│   ├── supabaseMidApi.ts                      # Layanan baca eskalasi & overdue+logs untuk MID via Prisma/Neon
-│   ├── supabaseOverdueApi.ts                  # Layanan evaluasi, penugasan, & follow-up overdue via Prisma/Neon
+│   ├── customerApi.ts                         # Layanan analitik customer, invoice, & pembayaran via Prisma/Neon
+│   ├── midApi.ts                              # Layanan baca eskalasi & overdue+logs untuk MID via Prisma/Neon
+│   ├── overdueApi.ts                          # Layanan evaluasi, penugasan, & follow-up overdue via Prisma/Neon
 │   └── swal.ts                                # Wrapper SweetAlert2 selaras Design System
 ├── prisma/
 │   └── schema.prisma                          # Skema Prisma v6 (Neon PostgreSQL + 11 model aktif C1)

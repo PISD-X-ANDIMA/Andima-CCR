@@ -96,7 +96,7 @@ test("document uploads require a customer name but allow names outside the A1 cu
     "@/utils/supabase/server": { createClient: () => ({}) },
     "@/lib/server/admin": { createAdminClient: () => ({}) },
     "@/lib/server/http": { checkOrigin: () => null, apiError: () => responseMock.NextResponse.json({}) },
-    "@/lib/supabaseOverdueApi": { describeSupabaseError: String, evaluateOverdueAlertsInSupabase: async () => ({}) },
+    "@/lib/overdueApi": { describeDatabaseError: String, evaluateOverdueAlerts: async () => ({}) },
     "@/lib/server/authorization": { getCcrProfile: async () => null, canUpload: () => false },
   });
   const customerMap = new Map([
@@ -296,7 +296,7 @@ test("finalizing a validation failure creates a Rejected document without storin
     "@/lib/prisma": { prisma: prismaMock },
     "@/lib/server/neonStorage": { uploadStorageFile: async () => { storageUploadCalls += 1; return { path: "x" }; }, deleteStorageFile: async () => {} },
     "@/lib/server/http": { checkOrigin: () => null, requireSession: async () => ({ client: null, user: { id: user1 }, error: null }) },
-    "@/lib/supabaseOverdueApi": { describeSupabaseError: String, evaluateOverdueAlertsInSupabase: async () => ({}) },
+    "@/lib/overdueApi": { describeDatabaseError: String, evaluateOverdueAlerts: async () => ({}) },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: "STAFF", is_active: true, registration_status: "PROVISIONED" }), canUpload: () => true },
     "@/lib/server/documentUploadParser": { parseDocumentRows: async () => [["period", "customer"], ["2026-09", "Bad Row"]], parseFailureMessage: () => "Parse failed." },
     "@/lib/documentUploadValidation": { normalize: value => String(value).toLowerCase(), validateRows: () => ({ rows: [], errors: [{ row: 2, field: "revenue", code: "INVALID_NUMBER", message: "Invalid number." }], warnings: [] }) },
@@ -349,7 +349,7 @@ test("upload parse failure creates a Rejected document in c1_document_uploads wi
     "@/lib/prisma": { prisma: prismaMock },
     "@/lib/server/neonStorage": { uploadStorageFile: async () => { throw new Error("must not store bad file"); }, deleteStorageFile: async () => {} },
     "@/lib/server/http": { checkOrigin: () => null, requireSession: async () => ({ client: null, user: { id: user1 }, error: null }) },
-    "@/lib/supabaseOverdueApi": { describeSupabaseError: String, evaluateOverdueAlertsInSupabase: async () => ({}) },
+    "@/lib/overdueApi": { describeDatabaseError: String, evaluateOverdueAlerts: async () => ({}) },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: "STAFF", is_active: true, registration_status: "PROVISIONED" }), canUpload: () => true },
     "@/lib/server/documentUploadParser": { parseDocumentRows: async () => { throw new Error("PDF_TEXT_NOT_EXTRACTABLE"); }, parseFailureMessage: () => "PDF unreadable." },
     "@/lib/documentUploadValidation": { normalize: value => String(value).toLowerCase(), validateRows: () => ({ rows: [], errors: [], warnings: [] }) },
@@ -645,7 +645,7 @@ test("C1 upload rejects CSV before persistence", async () => {
     "next/headers": { cookies: async () => ({}) },
     xlsx: { read: () => ({ Sheets: {}, SheetNames: [] }), utils: {} },
     "@/lib/server/http": { checkOrigin: () => null, requireSession: async () => ({ client: null, user: { id: user1 }, error: null }) },
-    "@/lib/supabaseOverdueApi": { describeSupabaseError: String, evaluateOverdueAlertsInSupabase: async () => ({}) },
+    "@/lib/overdueApi": { describeDatabaseError: String, evaluateOverdueAlerts: async () => ({}) },
     "@/lib/documentUploadValidation": { COMPANY_ALIASES: {}, OUTSTANDING_ALIASES: {}, normalize: value => String(value), numberValue: () => null, dateValue: () => null, periodValue: () => null, validateRows: () => ({ errors: [], warnings: [], rows: [], unmatchedCustomerCount: 0 }) },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: "STAFF", is_active: true, registration_status: "APPROVED" }), canUpload: () => true },
     "@/lib/server/documentUploadParser": { parseDocumentRows: async () => [], parseFailureMessage: () => "Parse failed." },
@@ -845,7 +845,7 @@ test("analytics routes authorize before one RPC and keep no-store responses", as
   const customerRoute = load("app/api/v1/customers/analytics/route.ts", {
     "next/server": responseMock,
     "@/lib/server/http": { requireSession: async () => ({ client: {}, user: { id: user1 }, error: null }) },
-    "@/lib/supabaseApi": { fetchCustomerAnalyticsFromSupabase: async (options) => { customerRpcCalls += 1; customerOptions = options; return { customers: [], kpi: {}, totalItems: 0 }; } },
+    "@/lib/customerApi": { fetchCustomerAnalytics: async (options) => { customerRpcCalls += 1; customerOptions = options; return { customers: [], kpi: {}, totalItems: 0 }; } },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: "MANAGEMENT", is_active: true, registration_status: "APPROVED" }), canUseCcr: () => true },
   }, { performance, URL });
   const customerResponse = await customerRoute.GET({ url: "https://app.test/api/v1/customers/analytics?branch=Jakarta&search=%20Aurora%20&paymentCycle=Overdue%20(%3E%2030%20Hari)&sortBy=cost&sortOrder=asc&page=0&limit=1000" });
@@ -858,7 +858,7 @@ test("analytics routes authorize before one RPC and keep no-store responses", as
   const forbiddenRoute = load("app/api/v1/customers/analytics/route.ts", {
     "next/server": responseMock,
     "@/lib/server/http": { requireSession: async () => ({ client: {}, user: { id: user1 }, error: null }) },
-    "@/lib/supabaseApi": { fetchCustomerAnalyticsFromSupabase: async () => { forbiddenCalls += 1; return { customers: [], kpi: {}, totalItems: 0 }; } },
+    "@/lib/customerApi": { fetchCustomerAnalytics: async () => { forbiddenCalls += 1; return { customers: [], kpi: {}, totalItems: 0 }; } },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: null, is_active: true, registration_status: "APPROVED" }), canUseCcr: () => false },
   }, { performance, URL });
   assert.equal((await forbiddenRoute.GET({ url: "https://app.test/api/v1/customers/analytics" })).status, 403);
@@ -868,7 +868,7 @@ test("analytics routes authorize before one RPC and keep no-store responses", as
   const detailRoute = load("app/api/v1/customers/[customerId]/analytics/route.ts", {
     "next/server": responseMock,
     "@/lib/server/http": { requireSession: async () => ({ client: {}, user: { id: user1 }, error: null }) },
-    "@/lib/supabaseApi": { fetchCustomerAnalyticsItemFromSupabase: async customerId => { detailCalls += 1; return customerId === "cust-1" ? { id: "cust-1", customer_id: "cust-1", customer_name: "Detail Co" } : null; } },
+    "@/lib/customerApi": { fetchCustomerAnalyticsItem: async customerId => { detailCalls += 1; return customerId === "cust-1" ? { id: "cust-1", customer_id: "cust-1", customer_name: "Detail Co" } : null; } },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: "MANAGEMENT", is_active: true, registration_status: "PROVISIONED" }), canUseCcr: () => true },
   }, { performance });
   const detailResponse = await detailRoute.GET({}, { params: Promise.resolve({ customerId: "cust-1" }) });
@@ -885,7 +885,7 @@ test("customer invoice detail is readable by CCR while payment mutation is Staff
   const baseMocks = {
     "next/server": responseMock,
     "@/lib/server/http": { checkOrigin: () => null, requireSession: async () => ({ client: {}, user: { id: user1 }, error: null }) },
-    "@/lib/supabaseApi": { fetchInvoicesFromSupabase: async () => [invoice], recordPaymentInSupabase: async () => ({ success: true, payment: { payment_id: "p-1", amount: 100 } }) },
+    "@/lib/customerApi": { fetchInvoices: async () => [invoice], recordPayment: async () => ({ success: true, payment: { payment_id: "p-1", amount: 100 } }) },
   };
   const management = load("app/api/v1/customers/[customerId]/invoices/route.ts", {
     ...baseMocks,
@@ -931,17 +931,17 @@ test("customer invoices resolve legacy CUST ids and tolerate pre-analytics C1 sc
     },
     c1PaymentTransaction: { findMany: async () => { throw new Error("relation c1_payment_transactions does not exist"); } },
   };
-  const api = load("lib/supabaseApi.ts", {
+  const api = load("lib/customerApi.ts", {
     "@/lib/prisma": { prisma: prismaMock },
     "./customerData": { INITIAL_KPI_SUMMARY: {} },
   });
-  const invoices = await api.fetchInvoicesFromSupabase("CUST-0001");
+  const invoices = await api.fetchInvoices("CUST-0001");
   assert.equal(invoices.length, 1);
   assert.equal(invoices[0].customer_id, canonicalId);
   assert.equal(invoices[0].invoice_number, "INV-LEGACY-1");
   assert.equal(invoices[0].payment_status, "UNPAID");
   assert.equal(invoices[0].payments.length, 0);
-  assert.equal((await api.fetchInvoicesFromSupabase("CUST-9999")).length, 0);
+  assert.equal((await api.fetchInvoices("CUST-9999")).length, 0);
 });
 
 test("customer invoices query handles large alias sets via Prisma in-clause", async () => {
@@ -978,12 +978,12 @@ test("customer invoices query handles large alias sets via Prisma in-clause", as
     c1PaymentTransaction: { findMany: async () => [] },
   };
 
-  const api = load("lib/supabaseApi.ts", {
+  const api = load("lib/customerApi.ts", {
     "@/lib/prisma": { prisma: prismaMock },
     "./customerData": { INITIAL_KPI_SUMMARY: {} },
   });
 
-  const invoices = await api.fetchInvoicesFromSupabase(primaryId);
+  const invoices = await api.fetchInvoices(primaryId);
   assert.equal(invoices.length, 1);
   assert.equal(invoices[0].invoice_number, "INV-CHUNKED-1");
 });
@@ -994,7 +994,7 @@ test("overdue route authorizes before a fresh read and exposes timing headers", 
     "next/server": responseMock,
     "@/lib/server/http": { requireSession: async () => ({ client: null, user: { id: user1 }, error: null }), apiError: (message, status, code) => responseMock.NextResponse.json({ error: { message, code } }, { status }) },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: "MANAGEMENT", is_active: true, registration_status: "APPROVED" }), canUseCcr: () => true, canManage: () => true },
-    "@/lib/supabaseOverdueApi": { fetchOverdueAlertsFromSupabase: async () => { fetchCalls += 1; return { invoices: [], fromDb: true }; }, calculateOverdueKpi: () => ({ affectedInvoicesCount: 0 }), describeSupabaseError: String },
+    "@/lib/overdueApi": { fetchOverdueAlerts: async () => { fetchCalls += 1; return { invoices: [], fromDb: true }; }, calculateOverdueKpi: () => ({ affectedInvoicesCount: 0 }), describeDatabaseError: String },
   }, { performance, URL });
   const response = await overdueRoute.GET({ url: "https://app.test/api/v1/overdue?onlyOverdue30=true" });
   assert.equal(response.status, 200);
@@ -1008,7 +1008,7 @@ test("overdue route authorizes before a fresh read and exposes timing headers", 
     "next/server": responseMock,
     "@/lib/server/http": { requireSession: async () => ({ client: null, user: { id: user1 }, error: null }), apiError: (message, status, code) => responseMock.NextResponse.json({ error: { message, code } }, { status }) },
     "@/lib/server/authorization": { getCcrProfile: async () => ({ resolved_role: null }), canUseCcr: () => false, canManage: () => false },
-    "@/lib/supabaseOverdueApi": { fetchOverdueAlertsFromSupabase: async () => { forbiddenCalls += 1; return { invoices: [], fromDb: true }; }, calculateOverdueKpi: () => ({}) },
+    "@/lib/overdueApi": { fetchOverdueAlerts: async () => { forbiddenCalls += 1; return { invoices: [], fromDb: true }; }, calculateOverdueKpi: () => ({}) },
   }, { performance, URL });
   assert.equal((await forbiddenRoute.GET({ url: "https://app.test/api/v1/overdue" })).status, 403);
   assert.equal(forbiddenCalls, 0);
@@ -1049,8 +1049,8 @@ test("overdue invoices resolve C1 customer names and branches in one batch with 
       },
     },
   };
-  const api = load("lib/supabaseOverdueApi.ts", { "@/lib/prisma": { prisma: prismaMock } });
-  const result = await api.fetchOverdueAlertsFromSupabase({});
+  const api = load("lib/overdueApi.ts", { "@/lib/prisma": { prisma: prismaMock } });
+  const result = await api.fetchOverdueAlerts({});
 
   assert.deepEqual(JSON.parse(JSON.stringify(customerLookups)), [["customer-a", "customer-missing"]]);
   assert.equal(result.invoices.find(row => row.invoice_number === "INV-MASTER").customer_name, "Canonical Customer");

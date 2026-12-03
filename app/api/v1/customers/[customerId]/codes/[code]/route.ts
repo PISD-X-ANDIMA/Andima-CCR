@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
 import { canUseCcr, getCcrProfile } from "@/lib/server/authorization";
-import { fetchCustomerCodeDetailFromSupabase } from "@/lib/supabaseApi";
+import { fetchCustomerCodeDetail } from "@/lib/customerApi";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
   const total = Math.round(performance.now() - startedAt);
@@ -40,7 +40,7 @@ export async function GET(_request: Request, context: { params: Promise<{ custom
       return timed(errorResponse("INVALID_CODE", "Customer code tidak valid.", 400), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
     }
     if (!customerId.trim() || !code) return timed(errorResponse("INVALID_CODE", "Customer ID and customer code are required.", 400), startedAt, { auth: authDuration });
-    const detail = await fetchCustomerCodeDetailFromSupabase(customerId, code);
+    const detail = await fetchCustomerCodeDetail(customerId, code);
     if (!detail) return timed(errorResponse("CUSTOMER_CODE_NOT_FOUND", "Kode customer tidak ditemukan pada company ini.", 404), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
     return timed(NextResponse.json({ data: detail }, { status: 200 }), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
   } catch (error) {

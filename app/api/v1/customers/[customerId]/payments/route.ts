@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
 import { canUseCcr, getCcrProfile } from "@/lib/server/authorization";
-import { fetchRecentCustomerPaymentsFromSupabase } from "@/lib/supabaseApi";
+import { fetchRecentCustomerPayments } from "@/lib/customerApi";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
   const total = Math.round(performance.now() - startedAt);
@@ -42,7 +42,7 @@ export async function GET(
       return timed(errorResponse("INVALID_CUSTOMER", "Customer ID is required.", 400), startedAt, { auth: authDuration });
     }
 
-    const payments = await fetchRecentCustomerPaymentsFromSupabase(customerId.trim(), 50);
+    const payments = await fetchRecentCustomerPayments(customerId.trim(), 50);
     return timed(
       NextResponse.json({ customerId, totalPayments: payments.length, payments }),
       startedAt,

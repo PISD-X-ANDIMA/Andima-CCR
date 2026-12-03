@@ -310,7 +310,7 @@ test("Follow-up progress sync function updates c1_mid_escalations directly witho
   }
   assert.doesNotMatch(syncSource, /c1_assignment/);
 
-  const overdueApiSource = readFileSync(new URL("../lib/supabaseOverdueApi.ts", import.meta.url), "utf8");
+  const overdueApiSource = readFileSync(new URL("../lib/overdueApi.ts", import.meta.url), "utf8");
   assert.match(overdueApiSource, /syncFollowUpToMidEscalation/);
   assert.match(overdueApiSource, /handleFollowUpLogDeletedFromMid/);
 
@@ -334,7 +334,7 @@ test("MID escalation TypeScript types, open GET API, alias, and docs match spec"
   assert.ok(existsSync(routePath), "API route must exist");
   const routeCode = readFileSync(routePath, "utf8");
   assert.match(routeCode, /export async function GET/);
-  assert.match(routeCode, /fetchMidEscalationsFromSupabase/);
+  assert.match(routeCode, /fetchMidEscalations/);
   assert.doesNotMatch(routeCode, /requireSession|getCcrProfile|canUseCcr/, "MID GET route must be open without login session gate");
 
   const integrationRoutePath = new URL("../app/api/v1/integrations/mid/escalations/route.ts", import.meta.url);
@@ -342,7 +342,7 @@ test("MID escalation TypeScript types, open GET API, alias, and docs match spec"
   const integrationCode = readFileSync(integrationRoutePath, "utf8");
   assert.match(integrationCode, /@\/app\/api\/v1\/mid\/escalations\/route/);
 
-  const midApiSource = readFileSync(new URL("../lib/supabaseMidApi.ts", import.meta.url), "utf8");
+  const midApiSource = readFileSync(new URL("../lib/midApi.ts", import.meta.url), "utf8");
   assert.match(midApiSource, /prisma\.c1MidEscalation/);
   assert.match(midApiSource, /staff_name:\s*item\.staffName/);
   assert.match(midApiSource, /a1_customer_id:\s*item\.a1CustomerId/);
@@ -363,8 +363,8 @@ test("MID escalation TypeScript types, open GET API, alias, and docs match spec"
     "@/lib/server/http": {
       apiError: (message, status, code) => ({ status, body: { error: { code, message } } }),
     },
-    "@/lib/supabaseMidApi": {
-      fetchMidEscalationsFromSupabase: async (query) => {
+    "@/lib/midApi": {
+      fetchMidEscalations: async (query) => {
         receivedQuery = query;
         return { data: [], total: 0, page: query.page ?? 1, limit: query.limit ?? 20, totalPages: 1 };
       },
@@ -481,7 +481,7 @@ test("MID overdue invoices with follow-up logs GET endpoint + alias + docs work 
   assert.match(routeCode, /fetchMidOverdueInvoicesWithLogs/);
   assert.match(readFileSync(overdueAliasPath, "utf8"), /@\/app\/api\/v1\/mid\/overdue-invoices\/route/);
 
-  const midApiSource = readFileSync(new URL("../lib/supabaseMidApi.ts", import.meta.url), "utf8");
+  const midApiSource = readFileSync(new URL("../lib/midApi.ts", import.meta.url), "utf8");
   assert.match(midApiSource, /export async function fetchMidOverdueInvoicesWithLogs/);
   assert.match(midApiSource, /c1FollowUpLog/);
   assert.match(midApiSource, /b2Register/);
@@ -499,7 +499,7 @@ test("MID overdue invoices with follow-up logs GET endpoint + alias + docs work 
     "@/lib/server/http": {
       apiError: (message, status, code) => ({ status, body: { error: { code, message } } }),
     },
-    "@/lib/supabaseMidApi": {
+    "@/lib/midApi": {
       fetchMidOverdueInvoicesWithLogs: async (query) => {
         receivedQuery = query;
         return { data: [], kpiSummary: {}, total: 0, page: query.page ?? 1, limit: query.limit ?? 20, totalPages: 1 };

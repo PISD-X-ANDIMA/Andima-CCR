@@ -85,11 +85,6 @@ export function getDashboardData() {
   };
 }
 
-// 4. Fallback Dashboard C2 (Pure Neon / Mock Fallback)
-export async function getDashboardDataFromSupabase() {
-  return getDashboardData();
-}
-
 // Format Rupiah
 export const formatRupiah = (amount: number) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount);

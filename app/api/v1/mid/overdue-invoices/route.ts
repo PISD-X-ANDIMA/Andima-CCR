@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError } from "@/lib/server/http";
-import { fetchMidOverdueInvoicesWithLogs } from "@/lib/supabaseMidApi";
+import { fetchMidOverdueInvoicesWithLogs } from "@/lib/midApi";
 
 export const dynamic = "force-dynamic";
 

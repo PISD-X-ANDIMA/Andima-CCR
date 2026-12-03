@@ -16,7 +16,7 @@ function normalizeFollowUpStatusValue(status?: string | null): "pending" | "in_p
   return "in_progress";
 }
 
-export function describeSupabaseError(error: unknown) {
+export function describeDatabaseError(error: unknown) {
   if (error instanceof Error) return error.message;
   if (error && typeof error === "object") {
     const value = error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
@@ -251,7 +251,7 @@ async function readValidatedOutstanding(): Promise<StagingOutstanding[]> {
   return [...latestByInvoice.values()];
 }
 
-export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), _client?: unknown) {
+export async function evaluateOverdueAlerts(currentDate = new Date(), _client?: unknown) {
   const evaluationDate = dateOnly(currentDate);
 
   const rawResult = await prisma.$queryRawUnsafe<Array<{ result: unknown }>>(
@@ -316,7 +316,7 @@ function toInvoice(
   };
 }
 
-export async function fetchOverdueAlertsFromSupabase(options: OverdueQueryOptions = {}, _client?: unknown) {
+export async function fetchOverdueAlerts(options: OverdueQueryOptions = {}, _client?: unknown) {
   const dueDateFilter: { gte?: Date; lt?: Date } = {};
   if (options.startDate) dueDateFilter.gte = new Date(`${options.startDate}T00:00:00.000Z`);
   if (options.endDateExclusive) dueDateFilter.lt = new Date(`${options.endDateExclusive}T00:00:00.000Z`);
@@ -438,7 +438,7 @@ export async function fetchOverdueAlertsFromSupabase(options: OverdueQueryOption
   return { invoices, kpi: calculateOverdueKpi(invoices), fromDb: true };
 }
 
-export async function assignPicInSupabase(invoiceId: string, assignedTo: string, assignedBy: string, notes?: string) {
+export async function assignPic(invoiceId: string, assignedTo: string, assignedBy: string, notes?: string) {
   const cleanInvoiceId = invoiceId.trim();
   const cleanAssignedTo = assignedTo.trim();
   if (!cleanInvoiceId || !cleanAssignedTo) return { success: false, error: "Invoice and PIC are required." };
@@ -511,7 +511,7 @@ export async function assignPicInSupabase(invoiceId: string, assignedTo: string,
   };
 }
 
-export async function recordSettlementPaymentInSupabase(params: {
+export async function recordSettlementPayment(params: {
   invoiceId: string;
   assignmentId: string;
   amount: number;
@@ -592,7 +592,7 @@ export async function recordSettlementPaymentInSupabase(params: {
   });
 }
 
-export async function reverseSettlementPaymentInSupabase(assignmentId: string, invoiceId?: string) {
+export async function reverseSettlementPayment(assignmentId: string, invoiceId?: string) {
   const refNo = `SETTLE-${assignmentId}`;
 
   await prisma.c1PaymentTransaction.deleteMany({
@@ -612,7 +612,7 @@ export async function reverseSettlementPaymentInSupabase(assignmentId: string, i
 
     if (!remainingCompleted) {
       try {
-        await evaluateOverdueAlertsInSupabase();
+        await evaluateOverdueAlerts();
       } catch (err) {
         console.error("Failed to re-evaluate overdue alerts after reversal", err);
       }
@@ -620,7 +620,7 @@ export async function reverseSettlementPaymentInSupabase(assignmentId: string, i
   }
 }
 
-export async function deleteFollowUpProgressInSupabase(params: {
+export async function deleteFollowUpProgress(params: {
   assignmentId: string;
   invoiceId: string;
   updatedBy: string;
@@ -644,7 +644,7 @@ export async function deleteFollowUpProgressInSupabase(params: {
   }
 
   if (String(existing.followUpStatus ?? "").trim().toLowerCase() === "completed") {
-    await reverseSettlementPaymentInSupabase(cleanAssignmentId, cleanInvoiceId);
+    await reverseSettlementPayment(cleanAssignmentId, cleanInvoiceId);
   }
 
   await prisma.c1FollowUpLog.delete({
@@ -687,7 +687,7 @@ function serializeFollowUpLog(row: {
   };
 }
 
-export async function recordFollowUpProgressInSupabase(params: {
+export async function recordFollowUpProgress(params: {
   invoiceId: string;
   followUpStatus: string;
   followUpAction?: string | null;
@@ -723,7 +723,7 @@ export async function recordFollowUpProgressInSupabase(params: {
 
   if (normalizedStatus === "completed") {
     try {
-      await recordSettlementPaymentInSupabase({
+      await recordSettlementPayment({
         invoiceId: cleanInvoiceId,
         assignmentId: data.log_id,
         amount: Number(data.payment_amount) || 0,
@@ -749,7 +749,7 @@ export async function recordFollowUpProgressInSupabase(params: {
   return { success: true, record: data };
 }
 
-export async function updateFollowUpProgressInSupabase(params: {
+export async function updateFollowUpProgress(params: {
   assignmentId: string;
   invoiceId?: string;
   followUpStatus?: string;
@@ -796,7 +796,7 @@ export async function updateFollowUpProgressInSupabase(params: {
 
   if (normalizedUpdateStatus === "completed") {
     try {
-      await recordSettlementPaymentInSupabase({
+      await recordSettlementPayment({
         invoiceId: data.invoice_id,
         assignmentId: data.log_id,
         amount: Number(data.payment_amount) || 0,
@@ -807,7 +807,7 @@ export async function updateFollowUpProgressInSupabase(params: {
     }
   } else if (normalizedUpdateStatus) {
     try {
-      await reverseSettlementPaymentInSupabase(cleanAssignmentId, data.invoice_id);
+      await reverseSettlementPayment(cleanAssignmentId, data.invoice_id);
     } catch (revErr) {
       console.error("Failed to reverse settlement payment:", revErr);
     }
@@ -828,7 +828,7 @@ export async function updateFollowUpProgressInSupabase(params: {
   return { success: true, record: data };
 }
 
-export async function fetchAssignmentHistoryInSupabase(invoiceId: string) {
+export async function fetchAssignmentHistory(invoiceId: string) {
   try {
     const [assignmentRows, logRows] = await Promise.all([
       prisma.c1Assignment.findMany({

@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
   if (error && !result) {
     const missingManagementRpc = error.code === "PGRST202" || error.code === "42883" || String(error.message ?? "").includes("c1_list_managed_documents");
     if (missingManagementRpc) {
-      return timed(NextResponse.json({ error: { code: "DOCUMENT_MANAGEMENT_NOT_READY", message: "Document management database setup is missing. Apply the latest Supabase migration, then refresh this page." } }, { status: 503 }), startedAt, { auth: authDuration, db: databaseDuration });
+      return timed(NextResponse.json({ error: { code: "DOCUMENT_MANAGEMENT_NOT_READY", message: "Document management database setup is missing. Apply the latest database migration, then refresh this page." } }, { status: 503 }), startedAt, { auth: authDuration, db: databaseDuration });
     }
     console.error("Managed document listing failed", { code: error.code, message: error.message });
     return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load documents. Please retry or contact support." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });

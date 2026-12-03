@@ -74,7 +74,7 @@ function normalizeCustomerAnalyticsKpi(value: unknown): KpiSummary {
 }
 
 /** Fetch company-level customer analytics from the validated C1 routine in Neon. */
-export async function fetchCustomerAnalyticsFromSupabase(options: CustomerAnalyticsQuery = {}) {
+export async function fetchCustomerAnalytics(options: CustomerAnalyticsQuery = {}) {
   try {
     const rawRes = await prisma.$queryRawUnsafe<Array<{ data: unknown }>>(
       "SELECT public.c1_get_customer_analytics($1, $2, $3, $4, $5, $6::integer, $7::integer) as data",
@@ -104,8 +104,8 @@ export async function fetchCustomerAnalyticsFromSupabase(options: CustomerAnalyt
 }
 
 /** Fetch one canonical company from the same validated C1 analytics aggregate. */
-export async function fetchCustomerAnalyticsItemFromSupabase(customerId: string) {
-  const result = await fetchCustomerAnalyticsFromSupabase({
+export async function fetchCustomerAnalyticsItem(customerId: string) {
+  const result = await fetchCustomerAnalytics({
     search: customerId,
     sortBy: "customer_name",
     sortOrder: "asc",
@@ -119,7 +119,7 @@ export async function fetchCustomerAnalyticsItemFromSupabase(customerId: string)
 
   const canonical = await resolveCanonicalCustomer(customerId);
   if (!canonical) return null;
-  const canonicalResult = await fetchCustomerAnalyticsFromSupabase({
+  const canonicalResult = await fetchCustomerAnalytics({
     search: canonical.customerId,
     sortBy: "customer_name",
     sortOrder: "asc",
@@ -245,7 +245,7 @@ async function validatedDocumentIds(documentType: "COMPANY_SALES_REPORT" | "OUTS
 }
 
 /** Fetch all validated Sales/Outstanding rows for one clickable customer code. */
-export async function fetchCustomerCodeDetailFromSupabase(customerId: string, code: string): Promise<CustomerCodeDetail | null> {
+export async function fetchCustomerCodeDetail(customerId: string, code: string): Promise<CustomerCodeDetail | null> {
   const canonical = await resolveCanonicalCustomer(customerId);
   const normalizedCode = code.trim();
   if (!canonical || !normalizedCode) return null;
@@ -395,7 +395,7 @@ async function validatedOutstandingRows(requestedCustomerId: string) {
 }
 
 /** Fetch the latest validated outstanding invoice rows for one canonical company. */
-export async function fetchInvoicesFromSupabase(
+export async function fetchInvoices(
   customerId: string,
   options: { includeClosed?: boolean; overdueOnly?: boolean; asOf?: string } = {}
 ) {
@@ -466,7 +466,7 @@ export async function fetchInvoicesFromSupabase(
   }
 }
 
-export async function fetchCustomerTransactionsFromSupabase(customerId: string): Promise<CustomerTransactionItem[]> {
+export async function fetchCustomerTransactions(customerId: string): Promise<CustomerTransactionItem[]> {
   try {
     const canonical = await resolveCanonicalCustomer(customerId);
     if (!canonical || !canonical.memberIds.length) return [];
@@ -611,7 +611,7 @@ export async function fetchCustomerTransactionsFromSupabase(customerId: string):
   }
 }
 
-export async function recordPaymentInSupabase(input: {
+export async function recordPayment(input: {
   customerId: string;
   invoiceNumber: string;
   amount: number;
@@ -619,7 +619,7 @@ export async function recordPaymentInSupabase(input: {
   referenceNo: string;
   enteredBy: string;
 }) {
-  const invoices = await fetchInvoicesFromSupabase(input.customerId, { includeClosed: true });
+  const invoices = await fetchInvoices(input.customerId, { includeClosed: true });
   const invoice = invoices.find((item) => item.invoice_number.trim().toLowerCase() === input.invoiceNumber.trim().toLowerCase());
   if (!invoice) return { success: false as const, code: "INVOICE_NOT_FOUND", message: "Invoice tidak ditemukan pada data tervalidasi." };
   const remaining = Number(invoice.remaining_amount ?? invoice.amount);
@@ -650,7 +650,7 @@ export async function recordPaymentInSupabase(input: {
 }
 
 /** Perform Bulk Close on C1 outstanding staging rows in Neon. */
-export async function bulkCloseInvoicesInSupabase(customerId: string, invoiceIds?: string[]) {
+export async function bulkCloseInvoices(customerId: string, invoiceIds?: string[]) {
   try {
     if (!invoiceIds || invoiceIds.length === 0 || invoiceIds.includes("ALL_PENDING")) {
       const count = await prisma.$executeRawUnsafe(
@@ -684,7 +684,7 @@ export type CustomerPaymentTransaction = {
   entered_by?: string | null;
 };
 
-export async function fetchRecentCustomerPaymentsFromSupabase(customerId: string, limit = 50): Promise<CustomerPaymentTransaction[]> {
+export async function fetchRecentCustomerPayments(customerId: string, limit = 50): Promise<CustomerPaymentTransaction[]> {
   try {
     const canonical = await resolveCanonicalCustomer(customerId);
     const memberIds = canonical?.memberIds?.length ? canonical.memberIds : [customerId];
