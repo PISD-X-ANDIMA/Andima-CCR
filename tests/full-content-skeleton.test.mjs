@@ -95,3 +95,24 @@ test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards w
     "Chart skeleton must appear above 4 macro cards skeleton"
   );
 });
+
+test("UploadedDocumentsFullSkeleton and CustomerAnalyticsFullSkeleton match real page layout and row counts", () => {
+  const fullContent = fs.readFileSync("components/skeletons/FullContentSkeletons.tsx", "utf8");
+
+  const caStart = fullContent.indexOf("export function CustomerAnalyticsFullSkeleton");
+  const caEnd = fullContent.indexOf("export function CustomerDetailFullSkeleton");
+  const caBlock = fullContent.slice(caStart, caEnd);
+  assert.match(caBlock, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(caBlock, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.doesNotMatch(caBlock, /min-w-\[560px\]/);
+  assert.match(caBlock, /length:\s*10/);
+
+  const upStart = fullContent.indexOf("export function UploadedDocumentsFullSkeleton");
+  const upEnd = fullContent.indexOf("export function LandingPageFullSkeleton");
+  const upBlock = fullContent.slice(upStart, upEnd);
+  assert.match(upBlock, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(upBlock, /w-full sm:w-\[180px\]/);
+  assert.match(upBlock, /w-full sm:w-\[150px\]/);
+  assert.match(upBlock, /border-b border-slate-100 px-4 py-3/);
+  assert.match(upBlock, /rows=\{10\}/);
+});

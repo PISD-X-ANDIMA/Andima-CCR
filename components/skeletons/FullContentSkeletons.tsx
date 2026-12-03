@@ -112,7 +112,7 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
 
 export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="flex-1 space-y-6 p-6 md:p-8" aria-label="Loading Customer Analytics" aria-busy="true">
+    <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8" aria-label="Loading Customer Analytics" aria-busy="true">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center animate-pulse">
         <div className="space-y-2">
           <Skeleton className="h-7 w-52" />
@@ -123,7 +123,7 @@ export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkele
 
       <SkeletonMetricGrid
         count={4}
-        columnsClass="grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        columnsClass="grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         cardClassName="h-32 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
       />
 
@@ -131,8 +131,8 @@ export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkele
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs animate-pulse">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Skeleton className="h-10 w-full lg:w-96 rounded-xl bg-slate-100" />
-          <div className="flex flex-wrap items-center gap-2">
-            <Skeleton className="h-9 w-40 rounded-full" />
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <Skeleton className="h-9 w-full sm:w-[160px] rounded-full" />
             <Skeleton className="h-9 w-28 rounded-full bg-slate-100" />
           </div>
         </div>
@@ -141,24 +141,24 @@ export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkele
       {/* Table Card */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs animate-pulse">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-left">
+          <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="w-14 px-4 py-3.5">
+                <th className="w-12 sm:w-14 px-3 sm:px-4 py-3.5">
                   <Skeleton className="mx-auto h-3 w-6" />
                 </th>
-                <th className="px-6 py-3.5">
+                <th className="px-3 sm:px-6 py-3.5">
                   <Skeleton className="h-3 w-24" />
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {Array.from({ length: 6 }).map((_, index) => (
+              {Array.from({ length: 10 }).map((_, index) => (
                 <tr key={index}>
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-3 sm:px-4 py-4 text-center">
                     <Skeleton className="mx-auto h-4 w-6" />
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-3 sm:px-6 py-4">
                     <div className="flex items-center gap-3">
                       <Skeleton className="size-9 shrink-0 rounded-lg bg-blue-100" />
                       <div className="space-y-1.5 flex-1">
@@ -350,7 +350,7 @@ export function OverdueAlertFullSkeleton({ isInnerOnly = false }: FullSkeletonPr
 
 export function UploadedDocumentsFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="space-y-6 p-5 md:p-8" aria-label="Loading Uploaded Documents" aria-busy="true">
+    <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6 p-3.5 sm:p-6 lg:p-8" aria-label="Loading Upload Documents" aria-busy="true">
       <div className="flex flex-wrap items-center justify-between gap-4 animate-pulse">
         <div className="space-y-2">
           <Skeleton className="h-7 w-52" />
@@ -371,11 +371,14 @@ export function UploadedDocumentsFullSkeleton({ isInnerOnly = false }: FullSkele
 
       {/* Table Section */}
       <section className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm animate-pulse">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center xl:justify-between">
-          <Skeleton className="h-10 w-full xl:max-w-lg rounded-xl bg-slate-100" />
-          <div className="flex flex-wrap items-center gap-2">
-            <Skeleton className="h-9 w-[180px] rounded-full" />
-            <Skeleton className="h-9 w-[150px] rounded-full" />
+        <div className="border-b border-slate-100 px-4 py-3">
+          <Skeleton className="h-5 w-40" />
+        </div>
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <Skeleton className="h-10 w-full lg:max-w-lg rounded-xl bg-slate-100" />
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+            <Skeleton className="h-10 w-full sm:w-[180px] rounded-full" />
+            <Skeleton className="h-10 w-full sm:w-[150px] rounded-full" />
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -391,7 +394,7 @@ export function UploadedDocumentsFullSkeleton({ isInnerOnly = false }: FullSkele
             </thead>
             <tbody className="divide-y divide-slate-100">
               <SkeletonTableRows
-                rows={8}
+                rows={10}
                 columns={8}
                 columnWidths={["w-6 mx-auto", "w-44", "w-20", "w-12", "w-28", "w-20 rounded", "w-12", "w-24"]}
               />

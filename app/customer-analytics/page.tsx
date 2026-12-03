@@ -276,7 +276,7 @@ function CustomerTableSkeleton() {
 
 function CustomerKpiSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Loading company summary" aria-busy="true">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading company summary" aria-busy="true">
       {Array.from({ length: 4 }).map((_, index) => (
         <div key={index} className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between">
