@@ -36,11 +36,11 @@ export function OverdueInvoicePreviewSkeleton({ onClose }: { onClose?: () => voi
       role="dialog"
       aria-modal="true"
       aria-label="Loading invoice preview"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 sm:p-4 backdrop-blur-md animate-in fade-in duration-200"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden animate-pulse">
+      <div className="flex max-h-[92vh] w-full max-w-3xl 2xl:max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden animate-pulse">
         {/* Header Skeleton */}
-        <header className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/80">
+        <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50/80">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <div className="h-5 w-48 rounded-md bg-slate-200" />
@@ -63,7 +63,7 @@ export function OverdueInvoicePreviewSkeleton({ onClose }: { onClose?: () => voi
         </header>
 
         {/* Modal Body Skeleton */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {/* Top 3 KPI Cards Skeleton */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2">
@@ -92,7 +92,7 @@ export function OverdueInvoicePreviewSkeleton({ onClose }: { onClose?: () => voi
                 <div className="h-3.5 w-28 rounded bg-slate-300" />
                 <div className="h-3 w-32 rounded bg-slate-100" />
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <div className="h-8 rounded-lg bg-emerald-100/70" />
                 <div className="h-8 rounded-lg bg-slate-100" />
               </div>

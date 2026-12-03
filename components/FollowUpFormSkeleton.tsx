@@ -7,12 +7,13 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface FollowUpFormSkeletonProps {
   isInnerOnly?: boolean;
+  mode?: "create" | "edit";
 }
 
-export function FollowUpFormSkeleton({ isInnerOnly = false }: FollowUpFormSkeletonProps) {
+export function FollowUpFormSkeleton({ isInnerOnly = false, mode = "create" }: FollowUpFormSkeletonProps) {
   const { t } = useLanguage();
   const innerContent = (
-    <div className="w-full space-y-6" aria-label="Loading follow-up form" aria-busy="true">
+    <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6" aria-label="Loading follow-up form" aria-busy="true">
       {/* 1. Invoice Overview Card Skeleton */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs animate-pulse">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -56,56 +57,54 @@ export function FollowUpFormSkeleton({ isInnerOnly = false }: FollowUpFormSkelet
         </div>
       </section>
 
-      {/* 2. Follow-Up Form Card Skeleton */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs animate-pulse">
-        {/* Form Title */}
-        <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
-          <div className="size-5 rounded bg-blue-200" />
-          <div className="h-5 w-44 rounded bg-slate-200" />
-        </div>
-
-        <div className="mt-5 space-y-5">
-          {/* Status Selection Skeleton */}
-          <div className="space-y-2">
-            <div className="h-3.5 w-28 rounded bg-slate-200" />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-10 rounded-xl border border-slate-200 bg-slate-50" />
-              ))}
-            </div>
+      {/* 2. Follow-Up Form Card Skeleton (Add mode) */}
+      {mode === "create" && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs animate-pulse">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="h-4 w-44 rounded bg-slate-200" />
+            <div className="h-5 w-24 rounded-full bg-blue-100" />
           </div>
 
-          {/* 2-Column Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <div className="h-3.5 w-32 rounded bg-slate-200" />
-              <div className="h-10 rounded-xl border border-slate-200 bg-slate-50" />
+          <div className="mt-5 space-y-5">
+            {/* Status Select Skeleton */}
+            <div className="space-y-1.5">
+              <div className="h-3.5 w-28 rounded bg-slate-200" />
+              <div className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50" />
             </div>
-            <div className="space-y-2">
+
+            {/* 3-Column Contact Method Cards Skeleton */}
+            <div className="space-y-1.5">
+              <div className="h-3.5 w-40 rounded bg-slate-200" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-16 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                    <div className="h-4 w-28 rounded bg-slate-200" />
+                    <div className="h-2.5 w-36 rounded bg-slate-100" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Notes Textarea Skeleton */}
+            <div className="space-y-1.5">
+              <div className="h-3.5 w-28 rounded bg-slate-200" />
+              <div className="h-24 rounded-xl border border-slate-200 bg-slate-50" />
+            </div>
+
+            {/* Evidence Attachment Button Skeleton */}
+            <div className="space-y-1.5">
               <div className="h-3.5 w-36 rounded bg-slate-200" />
-              <div className="h-10 rounded-xl border border-slate-200 bg-slate-50" />
+              <div className="h-9 w-44 rounded-xl border border-slate-200 bg-slate-50" />
+            </div>
+
+            {/* Actions Skeleton */}
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="h-9 w-24 rounded-lg border border-slate-200 bg-slate-100" />
+              <div className="h-9 w-36 rounded-lg bg-blue-300" />
             </div>
           </div>
-
-          {/* Notes Textarea Skeleton */}
-          <div className="space-y-2">
-            <div className="h-3.5 w-24 rounded bg-slate-200" />
-            <div className="h-28 rounded-xl border border-slate-200 bg-slate-50" />
-          </div>
-
-          {/* File Attachment Dropzone Skeleton */}
-          <div className="space-y-2">
-            <div className="h-3.5 w-40 rounded bg-slate-200" />
-            <div className="h-20 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60" />
-          </div>
-
-          {/* Actions Skeleton */}
-          <div className="flex items-center justify-end gap-3 pt-3">
-            <div className="h-9 w-24 rounded-lg border border-slate-200 bg-slate-100" />
-            <div className="h-9 w-32 rounded-lg bg-blue-300" />
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 3. Follow-up Activity History Timeline Skeleton */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs animate-pulse">

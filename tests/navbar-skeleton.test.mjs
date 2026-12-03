@@ -107,7 +107,7 @@ test("FollowUpFormSkeleton is used in create and edit routes and views to elimin
   assert.match(createView, /<FollowUpFormSkeleton isInnerOnly \/>/);
 
   const editView = fs.readFileSync(path.join(rootDir, "components/OverdueInvoiceEditView.tsx"), "utf8");
-  assert.match(editView, /<FollowUpFormSkeleton isInnerOnly \/>/);
+  assert.match(editView, /<FollowUpFormSkeleton\s+isInnerOnly(?:\s+mode="edit")?\s*\/>/);
 });
 
 test("OverdueInvoicePreviewSkeleton and ActivityHistorySkeleton provide loading skeleton for preview follow up", () => {

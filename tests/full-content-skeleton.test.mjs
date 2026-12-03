@@ -129,3 +129,29 @@ test("CustomerDetailFullSkeleton matches 7-col invoices table, 5 KPI cards, 260p
   assert.match(block, /h-\[260px\]/);
   assert.match(block, /Overdue Invoices Skeleton/);
 });
+
+test("OverdueAlertFullSkeleton, OverdueInvoicePreviewSkeleton, and FollowUpFormSkeleton match real views", () => {
+  const fullContent = fs.readFileSync("components/skeletons/FullContentSkeletons.tsx", "utf8");
+  const ovStart = fullContent.indexOf("export function OverdueAlertFullSkeleton");
+  const ovEnd = fullContent.indexOf("export function UploadedDocumentsFullSkeleton");
+  const ovBlock = fullContent.slice(ovStart, ovEnd);
+  assert.match(ovBlock, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(ovBlock, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.match(ovBlock, /lg:flex-row lg:items-center lg:justify-between/);
+  assert.match(ovBlock, /rows=\{10\}/);
+
+  const previewSkeleton = fs.readFileSync("components/OverdueInvoicePreviewSkeleton.tsx", "utf8");
+  assert.match(previewSkeleton, /max-w-3xl 2xl:max-w-4xl/);
+  assert.match(previewSkeleton, /p-4 sm:p-6/);
+  assert.match(previewSkeleton, /grid-cols-1 sm:grid-cols-2/);
+
+  const followUpSkeleton = fs.readFileSync("components/FollowUpFormSkeleton.tsx", "utf8");
+  assert.match(followUpSkeleton, /mode\??:\s*"create"\s*\|\s*"edit"/);
+  assert.match(followUpSkeleton, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(followUpSkeleton, /grid-cols-1 sm:grid-cols-3/);
+
+  const editView = fs.readFileSync("components/OverdueInvoiceEditView.tsx", "utf8");
+  const editLoading = fs.readFileSync("app/overdue-alert/[invoiceId]/edit/loading.tsx", "utf8");
+  assert.match(editView, /FollowUpFormSkeleton\s+isInnerOnly\s+mode="edit"/);
+  assert.match(editLoading, /FollowUpFormSkeleton\s+mode="edit"/);
+});

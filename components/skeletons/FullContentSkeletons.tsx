@@ -311,7 +311,7 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
 
 export function OverdueAlertFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="mx-auto w-full max-w-[1800px] space-y-5 p-4 sm:p-6 lg:p-7" aria-label="Loading Overdue Alerts" aria-busy="true">
+    <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-5 p-3.5 sm:p-6 lg:p-7" aria-label="Loading Overdue Alerts" aria-busy="true">
       {/* Header Strip */}
       <section className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between animate-pulse">
         <div className="space-y-2">
@@ -324,14 +324,14 @@ export function OverdueAlertFullSkeleton({ isInnerOnly = false }: FullSkeletonPr
       {/* 4 KPI Cards */}
       <SkeletonMetricGrid
         count={4}
-        columnsClass="grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        columnsClass="grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
         cardClassName="h-32 rounded-lg border border-slate-200 bg-white p-4"
       />
 
       {/* Search & Filters */}
       <section className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4 shadow-sm animate-pulse">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <Skeleton className="h-10 w-full xl:max-w-md rounded-md bg-slate-100" />
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <Skeleton className="h-10 w-full lg:max-w-md rounded-md bg-slate-100" />
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Skeleton className="h-9 w-full sm:w-44 rounded-full" />
             <Skeleton className="h-9 w-full sm:w-44 rounded-full" />
@@ -358,7 +358,7 @@ export function OverdueAlertFullSkeleton({ isInnerOnly = false }: FullSkeletonPr
             </thead>
             <tbody className="divide-y divide-slate-100">
               <SkeletonTableRows
-                rows={6}
+                rows={10}
                 columns={7}
                 columnWidths={["w-6 mx-auto", "w-28", "w-40", "w-24 ml-auto", "w-16 mx-auto", "w-20 mx-auto rounded-full", "w-8 h-8 mx-auto rounded-full"]}
               />

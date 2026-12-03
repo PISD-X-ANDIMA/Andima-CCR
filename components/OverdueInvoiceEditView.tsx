@@ -411,7 +411,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">
         <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
           {loading ? (
-            <FollowUpFormSkeleton isInnerOnly />
+            <FollowUpFormSkeleton isInnerOnly mode="edit" />
           ) : errorMessage || !invoice ? (
             <div className="rounded-2xl border border-red-200 bg-white p-12 text-center shadow-sm">
               <AlertCircle className="mx-auto size-8 text-red-500 mb-3" />
