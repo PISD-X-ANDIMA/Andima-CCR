@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 *.env
 
 # vercel
@@ -43,8 +44,9 @@ next-env.d.ts
 
 *.md
 *dbml
-!FRTR/backend-documentation.md
-!FRTR/release-notes.md
+
+# FRTR documents and working files
+/FRTR/
 
 *.pdf
 *.xlsx
@@ -96,3 +98,26 @@ service-account*.json
 .history/
 .npm/
 .pnpm-store/
+
+# AI agent tooling, skills, and plugin state (local only, never push)
+.gemini/
+.superpowers/
+.claude/
+.agents/
+.agent/
+.cursor/
+.codex/
+.windsurf/
+.antigravity/
+.devin/
+.aider*
+.continue/
+.copilot/
+skills/
+CLAUDE.local.md
+
+# internal working docs and agent plans
+/docs/
+
+# Neon CLI project context (org/project ids)
+.neon
