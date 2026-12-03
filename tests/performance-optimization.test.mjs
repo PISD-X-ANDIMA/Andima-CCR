@@ -32,3 +32,21 @@ test("Sales Overview code-splits jsPDF, ExcelJS, export modal, preview modal, an
   const salesPage = fs.readFileSync("app/sales-overview/page.tsx", "utf8");
   assert.doesNotMatch(salesPage, /setTimeout\(\(\) => void load\(\), 0\)/);
 });
+
+test("Upload Documents, Customer Analytics Detail, and Overdue Alert lazy-load heavy modals and charts", () => {
+  const uploadsPage = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
+  assert.match(uploadsPage, /import dynamic from "next\/dynamic"/);
+  assert.match(uploadsPage, /dynamic\(\(\)\s*=>\s*import\("@\/components\/UploadForm\/uploadform"\)/);
+  assert.match(uploadsPage, /dynamic\(\(\)\s*=>\s*import\("@\/components\/Sales Overview\/DocumentsPanel"\)\.then/);
+  assert.match(uploadsPage, /isInitialMount/);
+
+  const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
+  assert.match(detail, /import dynamic from "next\/dynamic"/);
+  assert.match(detail, /dynamic\(\(\)\s*=>\s*import\("@\/components\/CustomerCodeDetailModal"\)/);
+  assert.match(detail, /dynamic\(\(\)\s*=>\s*import\("@\/components\/InvoiceDetailModal"\)/);
+  assert.match(detail, /dynamic\(\(\)\s*=>\s*import\("@\/components\/CustomerPaymentTrendChart"\)/);
+
+  const overdue = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
+  assert.match(overdue, /import dynamic from "next\/dynamic"/);
+  assert.match(overdue, /dynamic\(\(\)\s*=>\s*import\("\.\/OverdueInvoicePreviewModal"\)/);
+});

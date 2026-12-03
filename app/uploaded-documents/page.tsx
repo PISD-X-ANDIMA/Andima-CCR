@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Activity, AlertCircle, AlertTriangle, CheckCircle2, Download, Eye, FileText, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import Header from "@/components/Header";
 import { UploadedDocumentsFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import Pagination from "@/components/Pagination";
-import UploadForm from "@/components/UploadForm/uploadform";
-import { DocumentPreviewModal } from "@/components/Sales Overview/DocumentsPanel";
 import { ConfirmDeleteModal } from "@/components/AlertModal";
 import StatusBanner from "@/components/StatusBanner";
 import CustomDropdown from "@/components/CustomDropdown";
@@ -15,6 +14,9 @@ import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { showConfirm, showSuccess, showError, showToast } from "@/lib/swal";
 import { UI_FEEDBACK_CONFIG } from "@/lib/uiFeedbackConfig";
+
+const UploadForm = dynamic(() => import("@/components/UploadForm/uploadform"), { ssr: false });
+const DocumentPreviewModal = dynamic(() => import("@/components/Sales Overview/DocumentsPanel").then((m) => m.DocumentPreviewModal), { ssr: false });
 
 type ManagedResponse = {
   data: RecentDocument[];
@@ -117,7 +119,16 @@ export default function UploadedDocumentsPage() {
       setIsFullRefreshing(false);
     }
   }, [documentType, fileType, page, pageSize, search, t]);
-  useEffect(() => { const timer = window.setTimeout(() => void load(), 250); return () => window.clearTimeout(timer); }, [load]);
+  const isInitialMount = useRef(true);
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      void load();
+      return;
+    }
+    const timer = window.setTimeout(() => void load(), 250);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   function openOriginal(row: RecentDocument) {
     if (row.validation_status === "rejected") {
