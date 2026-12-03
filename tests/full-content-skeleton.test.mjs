@@ -78,3 +78,20 @@ test("Client pages render Full Content Skeletons during initial load and full re
   const overdueAlert = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
   assert.match(overdueAlert, /OverdueAlertFullSkeleton\s+isInnerOnly/);
 });
+
+test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards without Overdue Alerts panel", () => {
+  const fullContent = fs.readFileSync("components/skeletons/FullContentSkeletons.tsx", "utf8");
+  const start = fullContent.indexOf("export function SalesOverviewFullSkeleton");
+  const end = fullContent.indexOf("export function CustomerAnalyticsFullSkeleton");
+  const block = fullContent.slice(start, end);
+
+  assert.match(block, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(block, /h-\[380px\]/);
+  assert.match(block, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.doesNotMatch(block, /Overdue Alerts Panel Skeleton/);
+  assert.doesNotMatch(block, /4 Charts Grid Skeleton/);
+  assert.ok(
+    block.indexOf("h-[380px]") < block.indexOf("SkeletonMetricGrid"),
+    "Chart skeleton must appear above 4 macro cards skeleton"
+  );
+});

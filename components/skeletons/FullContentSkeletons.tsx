@@ -14,91 +14,56 @@ interface FullSkeletonProps {
 export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const content = (
     <main
-      className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50 p-4 sm:p-6 lg:p-8"
+      className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50 p-3.5 sm:p-6 lg:p-8"
       aria-label="Loading Sales Overview"
       aria-busy="true"
     >
-      <div className="mx-auto max-w-7xl space-y-5 sm:space-y-6">
+      <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
         {/* Header & Controls Skeleton */}
-        <header className="flex flex-col items-stretch justify-between gap-4 xl:flex-row xl:items-center animate-pulse">
+        <header className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center animate-pulse">
           <Skeleton className="h-8 w-48 rounded-lg" />
-          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between xl:w-auto xl:justify-end">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
             <div className="flex w-full sm:w-auto items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1">
               <Skeleton className="h-8 flex-1 sm:w-24 rounded-md" />
               <Skeleton className="h-8 flex-1 sm:w-32 rounded-md bg-slate-100" />
               <Skeleton className="h-8 flex-1 sm:w-24 rounded-md bg-slate-100" />
             </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center w-full sm:w-auto">
               <Skeleton className="h-9 sm:w-44 rounded-md bg-white border border-slate-200" />
               <Skeleton className="h-9 sm:w-28 rounded-md bg-blue-200" />
             </div>
           </div>
         </header>
 
-        {/* Macro KPI Cards Skeleton */}
-        <section className="space-y-3">
-          <Skeleton className="h-3.5 w-44 bg-slate-200" />
-          <SkeletonMetricGrid count={4} columnsClass="grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" />
-        </section>
-
-        {/* 4 Charts Grid Skeleton */}
-        <section className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-2">
-          {[1, 2, 3, 4].map((item) => (
-            <div
-              key={item}
-              className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-pulse"
-            >
-              <div className="border-b border-slate-100 px-6 py-5 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-2">
-                    <Skeleton className="h-5 w-48" />
-                    <Skeleton className="h-3.5 w-36 bg-slate-100" />
-                  </div>
-                  <Skeleton className="size-4 rounded-full" />
+        {/* Single Full-Width Sales & Cost Performance Trend Chart Skeleton */}
+        <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-pulse">
+            <div className="border-b border-slate-100 px-6 py-5 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-56" />
+                  <Skeleton className="h-3.5 w-40 bg-slate-100" />
                 </div>
-                <div className="flex items-center gap-4 pt-1">
-                  <Skeleton className="h-3 w-16" />
-                  <Skeleton className="h-3 w-16 bg-slate-100" />
-                </div>
+                <Skeleton className="size-4 rounded-full" />
               </div>
-              <div className="px-4 py-5 sm:px-6">
-                <div className="h-60 sm:h-72 rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
-              </div>
-              <div className="border-t border-slate-100 px-6 py-4 space-y-2">
-                <Skeleton className="h-4 w-36" />
-                <Skeleton className="h-3.5 w-28 bg-slate-100" />
+              <div className="flex items-center gap-4 pt-1">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-3 w-14 bg-slate-100" />
+                <Skeleton className="h-3 w-20 bg-slate-100" />
               </div>
             </div>
-          ))}
+            <div className="px-3 py-5 sm:px-6">
+              <div className="h-[380px] rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+            </div>
+            <div className="border-t border-slate-100 px-6 py-4">
+              <Skeleton className="h-4 w-36" />
+            </div>
+          </div>
         </section>
 
-        {/* Overdue Alerts Panel Skeleton */}
-        <section className="min-w-0 rounded-xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm animate-pulse">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
-            <div className="space-y-1.5">
-              <Skeleton className="h-5 w-44" />
-              <Skeleton className="h-3.5 w-72 max-w-full bg-slate-100" />
-            </div>
-            <Skeleton className="h-4 w-24" />
-          </div>
-          <div className="space-y-3">
-            {[1, 2, 3, 4, 5].map((item) => (
-              <div key={item} className="rounded-lg border border-slate-200/60 bg-slate-50 p-3.5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Skeleton className="h-4 w-7" />
-                    <Skeleton className="h-4 w-28" />
-                  </div>
-                  <Skeleton className="h-4 w-16 bg-red-100" />
-                </div>
-                <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-3 w-40 bg-slate-100" />
-              </div>
-            ))}
-          </div>
-          <div className="mt-5 border-t border-slate-100 pt-4">
-            <SkeletonPaginationBar />
-          </div>
+        {/* 4 Macro KPI Cards Skeleton (Revenue, Cost, Profit, Outstanding) */}
+        <section>
+          <SkeletonMetricGrid count={4} columnsClass="grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" />
         </section>
 
         {/* Recent Documents Table Skeleton */}
