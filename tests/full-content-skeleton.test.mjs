@@ -116,3 +116,16 @@ test("UploadedDocumentsFullSkeleton and CustomerAnalyticsFullSkeleton match real
   assert.match(upBlock, /border-b border-slate-100 px-4 py-3/);
   assert.match(upBlock, /rows=\{10\}/);
 });
+
+test("CustomerDetailFullSkeleton matches 7-col invoices table, 5 KPI cards, 260px chart, and overdue section", () => {
+  const fullContent = fs.readFileSync("components/skeletons/FullContentSkeletons.tsx", "utf8");
+  const start = fullContent.indexOf("export function CustomerDetailFullSkeleton");
+  const end = fullContent.indexOf("export function OverdueAlertFullSkeleton");
+  const block = fullContent.slice(start, end);
+
+  assert.match(block, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(block, /columns=\{7\}/);
+  assert.match(block, /sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5/);
+  assert.match(block, /h-\[260px\]/);
+  assert.match(block, /Overdue Invoices Skeleton/);
+});

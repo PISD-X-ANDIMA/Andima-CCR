@@ -643,7 +643,7 @@ function DetailSkeleton() {
           </div>
           <div className="h-8 w-36 rounded-xl bg-slate-200" />
         </div>
-        <div className="mt-6 h-64 rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+        <div className="mt-6 h-[260px] rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
       </div>
 
       {/* Overdue Invoices Skeleton */}

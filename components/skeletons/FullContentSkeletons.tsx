@@ -193,7 +193,7 @@ export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkele
 
 export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-4 sm:p-6 md:p-8 animate-pulse" aria-label="Loading Customer Detail" aria-busy="true">
+    <main className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8 animate-pulse" aria-label="Loading Customer Detail" aria-busy="true">
       {/* Top Company Title */}
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
         <div className="space-y-2">
@@ -214,24 +214,26 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
           <Skeleton className="h-9 w-full sm:w-80 rounded-xl bg-slate-100" />
         </div>
         <div className="overflow-hidden rounded-xl border border-slate-200">
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                {["w-6 mx-auto", "w-24", "w-28", "w-20", "w-20", "w-16"].map((w, idx) => (
-                  <th key={idx} className="px-4 py-3">
-                    <Skeleton className={`h-3 ${w}`} />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              <SkeletonTableRows
-                rows={5}
-                columns={6}
-                columnWidths={["w-6 mx-auto", "w-28", "w-44", "w-24", "w-20", "w-16 rounded-full"]}
-              />
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px]">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  {["w-6 mx-auto", "w-24", "w-28", "w-20", "w-20", "w-16", "w-20"].map((w, idx) => (
+                    <th key={idx} className="px-4 py-3">
+                      <Skeleton className={`h-3 ${w}`} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <SkeletonTableRows
+                  rows={5}
+                  columns={7}
+                  columnWidths={["w-6 mx-auto", "w-28", "w-44", "w-24", "w-20", "w-16 rounded-full", "w-20"]}
+                />
+              </tbody>
+            </table>
+          </div>
           <div className="border-t border-slate-200 bg-slate-50 px-4 py-3">
             <SkeletonPaginationBar />
           </div>
@@ -239,7 +241,7 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
       </div>
 
       {/* 5 KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {[1, 2, 3, 4, 5].map((item) => (
           <div key={item} className="h-28 rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
             <Skeleton className="h-3 w-24" />
@@ -258,7 +260,39 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
           </div>
           <Skeleton className="h-8 w-36 rounded-xl bg-blue-100" />
         </div>
-        <div className="h-64 rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+        <div className="h-[260px] rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+      </div>
+
+      {/* Overdue Invoices Skeleton */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3">
+          <div className="space-y-1.5">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-3 w-64 max-w-full bg-slate-100" />
+          </div>
+          <Skeleton className="size-5 rounded bg-slate-100" />
+        </div>
+        <div className="space-y-3">
+          {[1, 2].map((item) => (
+            <div key={item} className="rounded-xl border border-slate-200 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-24 bg-slate-100" />
+                </div>
+                <Skeleton className="h-6 w-20 rounded-full" />
+              </div>
+              <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
+                {[1, 2, 3, 4].map((col) => (
+                  <div key={col} className="space-y-1">
+                    <Skeleton className="h-3 w-16 bg-slate-100" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </main>
   );
