@@ -30,7 +30,7 @@ async function resolveValidA1Customer(
   candidateIds: Array<string | null | undefined>,
   fallbackName: string | null
 ): Promise<{ a1CustomerId: string | null; customerName: string | null }> {
-  let customerName = fallbackName;
+  const customerName = fallbackName;
   for (const candidateId of candidateIds) {
     if (!candidateId) continue;
     const cust = await prisma.a1Customer.findUnique({

@@ -81,6 +81,9 @@ export default function UploadedDocumentsPage() {
   const [pending, setPending] = useState<CleanupTask[]>([]);
   const [retrying, setRetrying] = useState<string | null>(null);
 
+  const isInitialMountRef = useRef(true);
+  const prevSearchRef = useRef(search);
+
   const load = useCallback(async (fullRefresh = false) => {
     if (fullRefresh) setIsFullRefreshing(true);
     setLoading(true);
@@ -101,10 +104,15 @@ export default function UploadedDocumentsPage() {
       if (!response.ok || !body) throw new Error(responseMessage(body, t("upload.loadError", "Unable to load documents.")));
       setRows(body.data ?? []); setSummary(body.summary); setPagination(body.pagination); setCanManage(body.permissions?.can_manage_documents ?? false);
       if (body.permissions?.can_manage_documents) {
-        const cleanupResponse = await fetch("/api/v1/documents/cleanup-pending", { cache: "no-store" });
-        const cleanupBody = await readJsonResponse<{ data?: CleanupTask[] }>(cleanupResponse);
-        setPending(cleanupResponse.ok ? cleanupBody?.data ?? [] : []);
-      } else setPending([]);
+        void fetch("/api/v1/documents/cleanup-pending", { cache: "no-store" })
+          .then(async (cleanupResponse) => {
+            const cleanupBody = await readJsonResponse<{ data?: CleanupTask[] }>(cleanupResponse);
+            setPending(cleanupResponse.ok ? cleanupBody?.data ?? [] : []);
+          })
+          .catch(() => setPending([]));
+      } else {
+        setPending([]);
+      }
     } catch (reason) {
       const msg = reason instanceof Error ? reason.message : t("upload.loadError", "Unable to load documents.");
       if (msg.includes("Authentication is required") || msg.includes("UNAUTHENTICATED")) {
@@ -119,16 +127,17 @@ export default function UploadedDocumentsPage() {
       setIsFullRefreshing(false);
     }
   }, [documentType, fileType, page, pageSize, search, t]);
-  const isInitialMount = useRef(true);
   useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
+    const searchChanged = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+    if (isInitialMountRef.current || !searchChanged) {
+      isInitialMountRef.current = false;
       void load();
       return;
     }
-    const timer = window.setTimeout(() => void load(), 250);
+    const timer = window.setTimeout(() => void load(), 200);
     return () => window.clearTimeout(timer);
-  }, [load]);
+  }, [load, search]);
 
   function openOriginal(row: RecentDocument) {
     if (row.validation_status === "rejected") {

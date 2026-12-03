@@ -58,12 +58,13 @@ test("Sidebar implements tribe color scheme, ANDIMA logo image, active state, an
   assert.match(sidebarContent, /alt="Logo ANDIMA"/);
   assert.match(sidebarContent, /href="\/"/);
 
-  // 3. CCR Menu button and submenu styling
+  // 3. CCR Menu button and submenu styling (without Position / Role badge pill)
   assert.match(sidebarContent, /id="ccrToggleBtn"/);
   assert.match(sidebarContent, /bg-\[#0550D7\]/);
   assert.match(sidebarContent, /bg-\[#263B5E\]/);
   assert.match(sidebarContent, /bg-\[#B0C6D4\]/);
   assert.match(sidebarContent, /bg-\[#14B8A6\]/);
+  assert.doesNotMatch(sidebarContent, /A1 CRM Position \/ Role Badge Pill/);
 
   // 4. Red pill logout button with direct signout
   assert.match(sidebarContent, /id="logoutBtn"/);
