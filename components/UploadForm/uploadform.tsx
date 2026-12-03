@@ -3,6 +3,7 @@
 import { DragEvent, useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, CheckCircle2, FileUp, UploadCloud, X } from "lucide-react";
 import Pagination from "@/components/Pagination";
+import { UploadPreviewSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { getFriendlyErrorReason } from "@/lib/documentUploadValidation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -271,7 +272,7 @@ export default function UploadForm({ open, onClose, onCompleted }: Props) {
         {requestError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{requestError}</p>}
       </div> : <div className="min-h-0 space-y-5 overflow-y-auto p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{file?.name}</p><p className="text-xs text-slate-500">{review?.documentType === "COMPANY_SALES_REPORT" ? t("upload.salesReport", "Company Sales Report") : t("upload.outstandingReport", "Outstanding Report Data")} · {review?.rows.length ?? 0} {t("common.rows", "rows")}</p></div><span className="rounded bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">{file ? formatSize(file.size) : ""}</span></div>
-        {busy === "preview" && <div aria-label="Preparing preview" aria-busy="true" className="space-y-3"><div className="h-7 animate-pulse rounded bg-slate-100" /><div className="h-56 animate-pulse rounded-lg bg-slate-100" /></div>}
+        {busy === "preview" && <UploadPreviewSkeleton />}
         {parseErrors.length > 0 && (
           <div className="space-y-3">
             <FriendlyErrorCard issues={parseErrors} documentType={documentType} />

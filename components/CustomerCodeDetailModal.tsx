@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { CustomerCodeDetail } from "@/types/customer";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { CustomerCodeDetailSkeleton } from "@/components/skeletons/FullContentSkeletons";
 
 type Props = {
   customerId: string;
@@ -81,7 +82,7 @@ export default function CustomerCodeDetailModal({ customerId, code, onClose }: P
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-5 md:p-6">
-          {loading && <div className="flex min-h-56 items-center justify-center gap-2 text-sm font-semibold text-slate-500"><Loader2 className="h-5 w-5 animate-spin" />{t("customerAnalytics.loadingCodeDetails", "Loading code details...")}</div>}
+          {loading && <CustomerCodeDetailSkeleton />}
           {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">{error}</div>}
           {!loading && !error && detail && (
             <div className="space-y-6">

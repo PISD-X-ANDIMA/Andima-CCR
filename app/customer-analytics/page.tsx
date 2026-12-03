@@ -8,6 +8,7 @@ import Pagination from "@/components/Pagination";
 import CustomDropdown from "@/components/CustomDropdown";
 import { CustomerAnalyticsItem, KpiSummary } from "@/types/customer";
 import { RefreshCw, Search } from "lucide-react";
+import { CustomerAnalyticsFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
@@ -23,6 +24,8 @@ export default function CustomerAnalyticsPage() {
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isFullRefreshing, setIsFullRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -33,8 +36,9 @@ export default function CustomerAnalyticsPage() {
     { id: "customer_name", label: t("customerAnalytics.name", "Name") },
   ], [t]);
 
-  const loadAnalyticsData = useCallback(async () => {
+  const loadAnalyticsData = useCallback(async (fullRefresh = false) => {
     if (!hydrated) return;
+    if (fullRefresh) setIsFullRefreshing(true);
     setIsLoading(true);
     const params = new URLSearchParams({
       page: String(currentPage),
@@ -54,14 +58,14 @@ export default function CustomerAnalyticsPage() {
         window.location.href = "/login";
         return;
       }
-      if (!response.ok) throw new Error(responseMessage(body, "Failed to load customer analytics data."));
+      if (!response.ok) throw new Error(responseMessage(body, t("customerAnalytics.loadError", "Failed to load customer analytics data.")));
       setCustomers(body.data ?? []);
       setKpiSummary(body.kpiSummary ?? null);
       setTotalItems(body.pagination?.totalItems ?? 0);
       setTotalPages(body.pagination?.totalPages ?? 1);
       setLoadError(null);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : "Failed to load customer analytics data.";
+      const msg = error instanceof Error ? error.message : t("customerAnalytics.loadError", "Failed to load customer analytics data.");
       if (msg.includes("Authentication is required") || msg.includes("UNAUTHENTICATED")) {
         window.location.href = "/login";
         return;
@@ -71,8 +75,10 @@ export default function CustomerAnalyticsPage() {
       setKpiSummary(null);
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
+      setIsFullRefreshing(false);
     }
-  }, [currentPage, hydrated, itemsPerPage, searchQuery, sortBy, sortOrder]);
+  }, [currentPage, hydrated, itemsPerPage, searchQuery, sortBy, sortOrder, t]);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -84,7 +90,19 @@ export default function CustomerAnalyticsPage() {
   }, []);
   useEffect(() => { void loadAnalyticsData(); }, [loadAnalyticsData]);
 
+  const indonesianTitle = language === "id" ? t("customerAnalytics.title", "Analisis Pelanggan") : null;
   const returnTo = `/customer-analytics?${new URLSearchParams({ search: searchQuery, page: String(currentPage), sortBy, sortOrder }).toString()}`;
+  if (isLoading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] font-sans">
+        <div className="flex min-h-screen flex-col">
+          <Header pageName="Customer Analytics" />
+          <CustomerAnalyticsFullSkeleton isInnerOnly />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">

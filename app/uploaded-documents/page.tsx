@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertCircle, AlertTriangle, CheckCircle2, Download, Eye, FileText, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import Header from "@/components/Header";
+import { UploadedDocumentsFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import Pagination from "@/components/Pagination";
 import UploadForm from "@/components/UploadForm/uploadform";
 import { DocumentPreviewModal } from "@/components/Sales Overview/DocumentsPanel";
@@ -52,6 +53,8 @@ export default function UploadedDocumentsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [isFullRefreshing, setIsFullRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -76,7 +79,8 @@ export default function UploadedDocumentsPage() {
   const [pending, setPending] = useState<CleanupTask[]>([]);
   const [retrying, setRetrying] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (fullRefresh = false) => {
+    if (fullRefresh) setIsFullRefreshing(true);
     setLoading(true);
     setError(null);
     const params = new URLSearchParams({ search, document_type: documentType, file_type: fileType, page: String(page), limit: "10" });
@@ -107,7 +111,11 @@ export default function UploadedDocumentsPage() {
       }
       showToast({ title: msg, icon: "error" });
     }
-    finally { setLoading(false); }
+    finally {
+      setLoading(false);
+      setHasLoaded(true);
+      setIsFullRefreshing(false);
+    }
   }, [documentType, fileType, page, pageSize, search, t]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 250); return () => window.clearTimeout(timer); }, [load]);
 
@@ -187,6 +195,15 @@ export default function UploadedDocumentsPage() {
     t("common.actions", "Actions"),
   ];
 
+  if (loading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Header pageName="Upload Documents" />
+        <UploadedDocumentsFullSkeleton isInnerOnly />
+      </div>
+    );
+  }
+
   return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6 p-3.5 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       {loading ? (
@@ -203,7 +220,7 @@ export default function UploadedDocumentsPage() {
       ) : (
         <>
           <div><h1 className="text-2xl font-bold text-slate-900 font-heading">{t("upload.title", "Upload Documents")}</h1><p className="mt-1 text-sm text-slate-600">{t("upload.subtitle", "Document history and validation results")}</p></div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}</button>{canManage && <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"><Plus className="size-4" />{t("upload.addDocument", "Add Document")}</button>}</div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void load(true)} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}</button>{canManage && <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"><Plus className="size-4" />{t("upload.addDocument", "Add Document")}</button>}</div>
         </>
       )}
     </div>

@@ -8,6 +8,7 @@ import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import type { DocumentPreview, RecentDocument } from "@/lib/salesOverviewDocuments";
 import { FriendlyErrorCard } from "@/components/UploadForm/uploadform";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { DocumentPreviewBodySkeleton } from "@/components/skeletons/FullContentSkeletons";
 
 function documentType(value: RecentDocument["document_type"], t: (key: string, fallback?: string) => string) {
   return value === "COMPANY_SALES_REPORT" ? t("upload.salesLabel", "Sales Report") : t("upload.outstandingShort", "Outstanding");
@@ -96,7 +97,7 @@ export function RecentDocumentsPanel({
   const numberFormatter = useMemo(() => new Intl.NumberFormat(language === "id" ? "id-ID" : "en-US"), [language]);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" aria-label="Recent documents">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" aria-label="Recent documents">
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
         {loading ? (
           <>
@@ -147,8 +148,8 @@ export function RecentDocumentsPanel({
       ) : documents.length === 0 ? (
         <p className="px-4 py-10 sm:px-5 text-center text-sm text-slate-500">{t("upload.noDocumentsYet", "No documents uploaded yet.")}</p>
       ) : (
-        <div className="overflow-x-auto overscroll-x-contain">
-          <table className="min-w-full text-left text-sm">
+        <div className="w-full overflow-x-auto overscroll-x-contain">
+          <table className="min-w-[680px] w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600 font-semibold">
               <tr>
                 <th className="w-12 px-3.5 py-3 sm:px-5 text-center">{t("common.colNo", "No")}</th>
@@ -224,30 +225,63 @@ function DocumentActionMenu({
 }) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const close = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpen(false);
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+        setOpen(false);
+        setMenuPos(null);
+      }
+    };
+    const dismiss = () => {
+      setOpen(false);
+      setMenuPos(null);
     };
     document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
   }, [open]);
+
+  const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (open) {
+      setOpen(false);
+      setMenuPos(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const menuWidth = 224;
+    const menuHeight = 84;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow < menuHeight + 16 ? Math.max(8, rect.top - menuHeight - 4) : rect.bottom + 4;
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+    setMenuPos({ top, left });
+    setOpen(true);
+  };
 
   return (
     <div ref={rootRef} className="relative inline-block">
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={handleToggle}
         aria-label={`Action ${row.file_name}`}
         aria-expanded={open}
         className="inline-flex size-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
       >
         <MoreVertical className="size-4" />
       </button>
-      {open && (
-        <div className={`absolute right-0 z-20 w-56 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-xl ${openUpward ? "bottom-full mb-1" : "mt-1"}`}>
+      {open && menuPos && (
+        <div
+          style={{ position: "fixed", top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }}
+          className="w-56 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-xl"
+        >
           <button
             type="button"
             onClick={() => {
@@ -350,10 +384,7 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
           {error ? (
             <p className="py-10 text-center text-sm text-red-700">{error}</p>
           ) : !preview ? (
-            <div className="space-y-3 py-10" aria-label="Loading preview">
-              <div className="mx-auto h-5 w-48 animate-pulse rounded bg-slate-200" />
-              <div className="h-64 animate-pulse rounded-lg bg-slate-100" />
-            </div>
+            <DocumentPreviewBodySkeleton />
           ) : (
             <div className="space-y-5">
               {preview.document.validation_status === "rejected" && (

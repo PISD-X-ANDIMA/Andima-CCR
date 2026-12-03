@@ -12,11 +12,13 @@ import Pagination from "@/components/Pagination";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DatePicker } from "@/components/CalendarModal";
 import { showSuccess, showError } from "@/lib/swal";
+import HeaderAccount from "@/components/headeraccount";
+import { useSidebar } from "@/components/sidebar-context";
 
 type CustomerInvoice = InvoiceDetail & { job_number?: string | null; mawb?: string | null; payments?: Array<{ payment_id: string; amount: number; payment_date: string; reference_no: string }> };
 type Props = { customerId: string; returnTo: string };
 type InvoiceResponse = { invoices?: CustomerInvoice[]; error?: { message?: string }; message?: string };
-const formatRupiah = (value: number | null | undefined) => value == null ? "No data" : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+const formatRupiah = (value: number | null | undefined, emptyText = "No data") => value == null ? emptyText : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 function statusClass(status: string) { if (status === "PAID") return "border-emerald-200 bg-emerald-50 text-emerald-700"; if (status === "PARTIAL") return "border-amber-200 bg-amber-50 text-amber-700"; return "border-slate-200 bg-slate-50 text-slate-600"; }
 
 export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props) {
@@ -53,15 +55,15 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
       const invoicesBody = (await readJsonResponse<InvoiceResponse>(invoicesResponse)) ?? {};
       const allInvoicesBody = (await readJsonResponse<{ invoices?: CustomerTransactionItem[] }>(allInvoicesResponse)) ?? {};
       const accountBody = (await readJsonResponse<{ data?: { app_role?: string | null } }>(accountResponse)) ?? {};
-      if (!analyticsResponse.ok) throw new Error(responseMessage(analyticsBody, "Failed to load company details."));
-      if (!invoicesResponse.ok) throw new Error(responseMessage(invoicesBody, "Failed to load overdue invoices."));
+      if (!analyticsResponse.ok) throw new Error(responseMessage(analyticsBody, t("customerAnalytics.loadDetailError", "Failed to load company details.")));
+      if (!invoicesResponse.ok) throw new Error(responseMessage(invoicesBody, t("customerAnalytics.loadOverdueError", "Failed to load overdue invoices.")));
       setCustomer(analyticsBody.data ?? null);
       setInvoices(invoicesBody.invoices ?? []);
       setAllTransactions(allInvoicesBody.invoices ?? []);
       setCanRecordPayment(accountBody.data?.app_role === "STAFF");
-    } catch (loadError) { setCustomer(null); setInvoices([]); setAllTransactions([]); setError(loadError instanceof Error ? loadError.message : "Failed to load company details."); }
+    } catch (loadError) { setCustomer(null); setInvoices([]); setAllTransactions([]); setError(loadError instanceof Error ? loadError.message : t("customerAnalytics.loadDetailError", "Failed to load company details.")); }
     finally { setLoading(false); }
-  }, [customerId]);
+  }, [customerId, t]);
   useEffect(() => { void loadData(); }, [loadData]);
 
   const codeRows = useMemo(() => {
@@ -257,11 +259,11 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                         <span>{row.code}</span>
                         {row.source === "COMPANY_SALES_REPORT" ? (
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
-                            Sales
+                            {t("upload.salesShort", "Sales")}
                           </span>
                         ) : row.source === "OUTSTANDING_REPORT" ? (
                           <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200">
-                            Outstanding
+                            {t("upload.outstandingShort", "Outstanding")}
                           </span>
                         ) : null}
                       </div>
@@ -287,7 +289,17 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                             row.status === "SALES" ? "border-teal-200 bg-teal-50 text-teal-700" :
                               "border-rose-200 bg-rose-50 text-rose-700"
                         }`}>
-                        {row.status}
+                        {row.status === "PAID"
+                          ? t("customerAnalytics.statusPaid", "PAID")
+                          : row.status === "PARTIAL"
+                            ? t("customerAnalytics.statusPartial", "PARTIAL")
+                            : row.status === "UNPAID"
+                              ? t("customerAnalytics.statusUnpaid", "UNPAID")
+                              : row.status === "CLOSED"
+                                ? t("common.statusClosed", "Closed")
+                                : row.status === "SALES"
+                                  ? t("common.statusSales", "Sales")
+                                  : row.status}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{row.customer_id ?? "-"}</td>
@@ -323,7 +335,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
         {metrics.map(([label, value]) => (
           <section key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p className="text-xs font-semibold text-slate-500 font-heading">{label}</p>
-            <p className="mt-3 break-words text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">{formatRupiah(value)}</p>
+            <p className="mt-3 break-words text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">{formatRupiah(value, t("common.noData", "No data"))}</p>
           </section>
         ))}
         <section className="min-w-0 rounded-2xl border border-rose-200 bg-rose-50 p-5 shadow-xs">
@@ -505,20 +517,61 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   </>;
 }
 
-function DetailShell({ returnTo, loading = false, children }: { returnTo: string; loading?: boolean; children: React.ReactNode }) {
-  const { t } = useLanguage();
+function DetailShell({ returnTo, children }: { returnTo: string; children: React.ReactNode }) {
+  const { t, language, setLanguage } = useLanguage();
+  const { toggleSidebar } = useSidebar();
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
-        <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] items-center justify-between px-3.5 py-4 sm:px-6 lg:px-8">
-            {loading ? (
-              <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />
-            ) : (
-              <Link href={returnTo} className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700">
-                <ArrowLeft className="h-4 w-4" />{t("customerAnalytics.backToAnalytics", "Back to Customer Analytics")}
-              </Link>
-            )}
+        <header className="sticky top-0 z-20 h-[58px] border-b border-[#E2E8F0] bg-white flex items-center justify-between">
+          <div className="flex items-center h-full min-w-0">
+            <div className="h-full px-3.5 flex items-center justify-center border-r border-[#F1F5F9] shrink-0">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Toggle Sidebar"
+                className="w-[28px] h-[28px] rounded-[6px] bg-[#3B6FF5] hover:bg-[#2E61E6] active:bg-[#2554D1] flex flex-col items-center justify-center gap-[3.5px] transition-colors cursor-pointer shadow-2xs"
+              >
+                <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
+                <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
+                <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
+              </button>
+            </div>
+            <Link href={returnTo} className="inline-flex items-center gap-2 px-3 sm:px-4 text-xs font-bold text-slate-600 hover:text-blue-700 truncate">
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+              <span className="truncate">{t("customerAnalytics.backToAnalytics", "Back to Customer Analytics")}</span>
+            </Link>
+          </div>
+          <div className="flex items-center h-full shrink-0">
+            <div className="h-full px-2.5 sm:px-3 flex items-center justify-center border-l border-[#E2E8F0]">
+              <div
+                role="group"
+                aria-label={t("nav.selectLanguage", "Select language")}
+                className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[11px] font-medium"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLanguage("en")}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+                    language === "en" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
+                  }`}
+                  aria-pressed={language === "en"}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage("id")}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+                    language === "id" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
+                  }`}
+                  aria-pressed={language === "id"}
+                >
+                  ID
+                </button>
+              </div>
+            </div>
+            <HeaderAccount />
           </div>
         </header>
         <main className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8">{children}</main>
@@ -550,6 +603,11 @@ function DetailSkeleton() {
           <div className="h-9 w-64 sm:w-80 animate-pulse rounded-xl bg-slate-100" />
         </div>
         <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
+          <div className="grid grid-cols-3 gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 animate-pulse">
+            <div className="h-3 w-24 rounded bg-slate-200" />
+            <div className="h-3 w-36 rounded bg-slate-200" />
+            <div className="ml-auto h-3 w-16 rounded bg-slate-200" />
+          </div>
           <div className="p-4 space-y-3">
             {[1, 2, 3].map((row) => (
               <div key={row} className="flex items-center justify-between gap-4 animate-pulse">

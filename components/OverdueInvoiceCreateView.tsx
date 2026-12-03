@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import HeaderAccount from "@/components/headeraccount";
+import { useSidebar } from "@/components/sidebar-context";
 import FollowUpFormSkeleton from "@/components/FollowUpFormSkeleton";
 import { DatePicker } from "@/components/CalendarModal";
 import type { AssignmentRecord, OverdueInvoiceItem, StaffOption } from "@/types/overdue";
@@ -86,6 +87,7 @@ function followUpStatusBadge(status: string) {
 
 export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCreateViewProps) {
   const { t, language, setLanguage } = useLanguage();
+  const { toggleSidebar } = useSidebar();
   const router = useRouter();
   const cleanInvoiceId = useMemo(() => {
     try {
@@ -119,12 +121,16 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const showToast = useCallback((message: string) => {
+    const lower = message.toLowerCase();
     const isError =
-      message.toLowerCase().includes("fail") ||
-      message.toLowerCase().includes("gagal") ||
-      message.toLowerCase().includes("required") ||
-      message.toLowerCase().includes("cannot") ||
-      message.toLowerCase().includes("exceeds");
+      lower.includes("fail") ||
+      lower.includes("gagal") ||
+      lower.includes("required") ||
+      lower.includes("wajib") ||
+      lower.includes("cannot") ||
+      lower.includes("tidak dapat") ||
+      lower.includes("exceeds") ||
+      lower.includes("melebihi");
     swalToast({
       title: message,
       icon: isError ? "error" : "success",
@@ -140,7 +146,9 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
     if (file.size > 5 * 1024 * 1024) {
       setFieldErrors((prev) => ({
         ...prev,
-        evidenceFile: `File size exceeds the 5MB maximum limit (${(file.size / (1024 * 1024)).toFixed(1)}MB).`,
+        evidenceFile: t("overdue.fileSizeExceeds", "File size exceeds the 5MB maximum limit ({size}MB).", {
+          size: (file.size / (1024 * 1024)).toFixed(1),
+        }),
       }));
       if (fileInputRef.current) fileInputRef.current.value = "";
       setEvidenceFile(null);
@@ -290,18 +298,18 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
       });
 
       const body = await readJsonResponse<{ success?: boolean; error?: { message?: string } }>(response);
-      if (!response.ok) throw new Error(responseMessage(body, "Failed to save follow-up progress."));
+      if (!response.ok) throw new Error(responseMessage(body, t("overdue.progressSaveFailed", "Failed to save follow-up progress.")));
 
       if (followUpStatus === "completed") {
-        showToast("Invoice marked as paid and settled successfully. Returning to Overdue Alerts...");
+        showToast(t("overdue.invoiceSettledRedirect", "Invoice marked as paid and settled successfully. Returning to Overdue Alerts..."));
       } else {
-        showToast("Follow-up progress saved successfully!");
+        showToast(t("overdue.progressSaved", "Follow-up progress saved successfully!"));
       }
       router.push("/overdue-alert");
     } catch (err: unknown) {
       setFieldErrors((prev) => ({
         ...prev,
-        notes: err instanceof Error ? err.message : "Failed to save follow-up progress.",
+        notes: err instanceof Error ? err.message : t("overdue.progressSaveFailed", "Failed to save follow-up progress."),
       }));
     } finally {
       setSubmitting(false);
@@ -328,52 +336,72 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      {/* Header bar matching Customer Analytics Detail style */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-wrap items-center justify-between gap-2 px-3.5 py-3.5 sm:px-6 lg:px-8 sm:py-4">
-          <Link
-            href="/overdue-alert"
-            className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700 transition group"
-          >
-            <ArrowLeft className="size-4 group-hover:-translate-x-0.5 transition-transform" />
-            <span>{t("overdue.backToOverdue", "Back to Overdue Alerts")}</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            {/* Language Switcher */}
-            <div
-              role="group"
-              aria-label={t("nav.selectLanguage", "Select language")}
-              className="flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-semibold"
-            >
-              <button
-                type="button"
-                onClick={() => setLanguage("en")}
-                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${language === "en"
-                  ? "bg-white text-blue-700 shadow-xs font-bold"
-                  : "text-slate-500 hover:text-slate-800"
-                  }`}
-                aria-label={t("nav.switchToEnglish", "Switch language to English")}
-                aria-pressed={language === "en"}
+      {/* Header bar matching A1 CRM Navbar */}
+      <div className="sticky top-0 z-20">
+        <header className="border-b border-slate-200 bg-white">
+          <div className="mx-auto flex h-[58px] w-full max-w-[1800px] 2xl:max-w-[2160px] items-center justify-between">
+            <div className="flex items-center h-full min-w-0">
+              <div className="h-full px-3.5 flex items-center justify-center border-r border-[#F1F5F9] shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  aria-label="Toggle Sidebar"
+                  className="w-[28px] h-[28px] rounded-[6px] bg-[#3B6FF5] hover:bg-[#2E61E6] active:bg-[#2554D1] flex flex-col items-center justify-center gap-[3.5px] transition-colors cursor-pointer shadow-2xs"
+                >
+                  <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
+                  <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
+                  <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
+                </button>
+              </div>
+              <Link
+                href="/overdue-alert"
+                className="inline-flex items-center gap-2 px-3 sm:px-4 text-xs font-bold text-slate-600 hover:text-blue-700 transition group truncate"
               >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage("id")}
-                className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${language === "id"
-                  ? "bg-white text-blue-700 shadow-xs font-bold"
-                  : "text-slate-500 hover:text-slate-800"
-                  }`}
-                aria-label={t("nav.switchToIndonesian", "Switch language to Indonesian")}
-                aria-pressed={language === "id"}
-              >
-                ID
-              </button>
+                <ArrowLeft className="size-4 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+                <span className="truncate">{t("overdue.backToOverdue", "Back to Overdue Alerts")}</span>
+              </Link>
             </div>
-            <HeaderAccount />
+            <div className="flex items-center h-full shrink-0">
+              {/* Language Switcher */}
+              <div className="h-full px-2.5 sm:px-3 flex items-center justify-center border-l border-[#E2E8F0]">
+                <div
+                  role="group"
+                  aria-label={t("nav.selectLanguage", "Select language")}
+                  className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[11px] font-medium"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLanguage("en")}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+                      language === "en"
+                        ? "bg-white text-[#121B2E] shadow-2xs font-bold"
+                        : "text-[#424753] hover:text-[#121B2E]"
+                    }`}
+                    aria-label={t("nav.switchToEnglish", "Switch language to English")}
+                    aria-pressed={language === "en"}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage("id")}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+                      language === "id"
+                        ? "bg-white text-[#121B2E] shadow-2xs font-bold"
+                        : "text-[#424753] hover:text-[#121B2E]"
+                    }`}
+                    aria-label={t("nav.switchToIndonesian", "Switch language to Indonesian")}
+                    aria-pressed={language === "id"}
+                  >
+                    ID
+                  </button>
+                </div>
+              </div>
+              <HeaderAccount />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Main Container centered and bounded for ultrawide/TV */}
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">

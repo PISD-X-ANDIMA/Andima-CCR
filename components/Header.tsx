@@ -84,15 +84,15 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
           <div
             role="group"
             aria-label={t("nav.selectLanguage", "Select language")}
-            className="flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-semibold"
+            className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[11px] font-medium"
           >
             <button
               type="button"
               onClick={() => setLanguage("en")}
-              className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
+              className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
                 language === "en"
-                  ? "bg-white text-blue-700 shadow-xs font-bold"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-[#121B2E] shadow-2xs font-bold"
+                  : "text-[#424753] hover:text-[#121B2E]"
               }`}
               aria-label={t("nav.switchToEnglish", "Switch language to English")}
               aria-pressed={language === "en"}
@@ -102,10 +102,10 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
             <button
               type="button"
               onClick={() => setLanguage("id")}
-              className={`rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
+              className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
                 language === "id"
-                  ? "bg-white text-blue-700 shadow-xs font-bold"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-[#121B2E] shadow-2xs font-bold"
+                  : "text-[#424753] hover:text-[#121B2E]"
               }`}
               aria-label={t("nav.switchToIndonesian", "Switch language to Indonesian")}
               aria-pressed={language === "id"}

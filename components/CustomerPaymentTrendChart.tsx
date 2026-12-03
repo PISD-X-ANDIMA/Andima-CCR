@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
-import { Check, History, Loader2, Receipt, RefreshCw, TrendingDown, TrendingUp, Wallet, X } from "lucide-react";
+import { Check, History, Receipt, RefreshCw, TrendingDown, TrendingUp, Wallet, X } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { PaymentTrendPoint } from "@/types/customer";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { RecentPaymentsTableSkeleton } from "@/components/skeletons/FullContentSkeletons";
 
 interface CustomerPaymentTrendChartProps {
   data: PaymentTrendPoint[];
@@ -246,10 +247,7 @@ export default function CustomerPaymentTrendChart({
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-6">
               {loadingRecent ? (
-                <div className="flex h-48 flex-col items-center justify-center gap-2 text-xs text-slate-400">
-                  <Loader2 className="size-6 animate-spin text-blue-600" />
-                  <span>{t("customerAnalytics.loadingRecentPayments", "Loading recent payments...")}</span>
-                </div>
+                <RecentPaymentsTableSkeleton />
               ) : recentError ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700">
                   {recentError}

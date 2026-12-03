@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+test("Reusable Skeleton primitives exist and support pulse animations", () => {
+  const primitiveContent = fs.readFileSync("components/ui/Skeleton.tsx", "utf8");
+  assert.match(primitiveContent, /export function Skeleton\(/);
+  assert.match(primitiveContent, /export function SkeletonNavbar\(/);
+  assert.match(primitiveContent, /export function SkeletonMetricGrid\(/);
+  assert.match(primitiveContent, /export function SkeletonPaginationBar\(/);
+  assert.match(primitiveContent, /export function SkeletonTableRows\(/);
+  assert.match(primitiveContent, /animate-pulse/);
+});
+
+test("FullContentSkeletons exports full-page and modal skeletons", () => {
+  const fullContent = fs.readFileSync("components/skeletons/FullContentSkeletons.tsx", "utf8");
+  const expectedExports = [
+    "SalesOverviewFullSkeleton",
+    "CustomerAnalyticsFullSkeleton",
+    "CustomerDetailFullSkeleton",
+    "OverdueAlertFullSkeleton",
+    "UploadedDocumentsFullSkeleton",
+    "LandingPageFullSkeleton",
+    "CustomerCodeDetailSkeleton",
+    "RecentPaymentsTableSkeleton",
+    "DocumentPreviewBodySkeleton",
+    "UploadPreviewSkeleton",
+  ];
+  for (const name of expectedExports) {
+    assert.match(fullContent, new RegExp(`export function ${name}\\(`), `Missing export ${name}`);
+  }
+  assert.match(fullContent, /isInnerOnly\??\s*:\s*boolean/);
+});
+
+test("All main App Router pages define loading.tsx using Full Content Skeletons", () => {
+  const routes = [
+    ["app/loading.tsx", "LandingPageFullSkeleton"],
+    ["app/sales-overview/loading.tsx", "SalesOverviewFullSkeleton"],
+    ["app/customer-analytics/loading.tsx", "CustomerAnalyticsFullSkeleton"],
+    ["app/customer-analytics/[customerId]/loading.tsx", "CustomerDetailFullSkeleton"],
+    ["app/overdue-alert/loading.tsx", "OverdueAlertFullSkeleton"],
+    ["app/uploaded-documents/loading.tsx", "UploadedDocumentsFullSkeleton"],
+  ];
+  for (const [filePath, symbol] of routes) {
+    assert.ok(fs.existsSync(filePath), `${filePath} must exist`);
+    const content = fs.readFileSync(filePath, "utf8");
+    assert.match(content, new RegExp(symbol), `${filePath} must render ${symbol}`);
+  }
+});
+
+test("Modals and panels use structured full-content skeletons instead of plain loading spinners", () => {
+  const codeModal = fs.readFileSync("components/CustomerCodeDetailModal.tsx", "utf8");
+  assert.match(codeModal, /CustomerCodeDetailSkeleton/);
+  assert.doesNotMatch(codeModal, /Loader2/);
+
+  const trendChart = fs.readFileSync("components/CustomerPaymentTrendChart.tsx", "utf8");
+  assert.match(trendChart, /RecentPaymentsTableSkeleton/);
+  assert.doesNotMatch(trendChart, /Loader2/);
+
+  const docsPanel = fs.readFileSync("components/Sales Overview/DocumentsPanel.tsx", "utf8");
+  assert.match(docsPanel, /DocumentPreviewBodySkeleton/);
+
+  const salesOverview = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  assert.match(salesOverview, /SkeletonPaginationBar/);
+  assert.match(salesOverview, /SalesOverviewFullSkeleton/);
+
+  const uploadForm = fs.readFileSync("components/UploadForm/uploadform.tsx", "utf8");
+  assert.match(uploadForm, /UploadPreviewSkeleton/);
+});
+
+test("Client pages render Full Content Skeletons during initial load and full refresh", () => {
+  const uploadedDocs = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
+  assert.match(uploadedDocs, /UploadedDocumentsFullSkeleton\s+isInnerOnly/);
+
+  const customerAnalytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
+  assert.match(customerAnalytics, /CustomerAnalyticsFullSkeleton\s+isInnerOnly/);
+
+  const overdueAlert = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
+  assert.match(overdueAlert, /OverdueAlertFullSkeleton\s+isInnerOnly/);
+});
