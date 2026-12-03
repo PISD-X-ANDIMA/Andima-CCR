@@ -1,5 +1,11 @@
+import Header from "@/components/Header";
 import { SalesOverviewFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 
 export default function Loading() {
-  return <SalesOverviewFullSkeleton />;
+  return (
+    <>
+      <Header pageName="Sales Overview" />
+      <SalesOverviewFullSkeleton isInnerOnly />
+    </>
+  );
 }

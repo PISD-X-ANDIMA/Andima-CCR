@@ -198,43 +198,27 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
     setDownloadError(message);
     window.setTimeout(() => setDownloadError((current) => current === message ? null : current), 5000);
   }
-  if (isLoading) {
-    return <SalesOverviewFullSkeleton isInnerOnly />;
-  }
 
   return (
     <main className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50 p-3.5 font-sans text-slate-800 sm:p-6 lg:p-8">
       {downloadError && <div role="alert" className="fixed right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100 cursor-pointer"><X className="size-4" /></button></div>}
       <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
         <header className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
-          {isLoading ? (
-            <>
-              <div className="h-8 w-48 animate-pulse rounded-lg bg-slate-200" />
-              <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-                <div className="h-10 w-72 max-w-full animate-pulse rounded-lg bg-slate-200" />
-                <div className="h-10 w-44 animate-pulse rounded-md bg-slate-200" />
-                <div className="h-10 w-24 animate-pulse rounded-md bg-slate-200" />
-              </div>
-            </>
-          ) : (
-            <>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">{t("salesOverview.title", "Sales Overview")}</h1>
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
-                <QuickPeriodFilters startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={onStartPeriodChange} onEndPeriodChange={onEndPeriodChange} disabled={isLoading} />
-                <button
-                  type="button"
-                  onClick={() => setIsExportModalOpen(true)}
-                  disabled={isLoading}
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-xs"
-                  aria-label={t("salesOverview.exportButton", "Sales Overview Export")}
-                >
-                  <FileText className="size-4 text-blue-600" />
-                  {t("salesOverview.exportButton", "Sales Overview Export")}
-                </button>
-                <button type="button" onClick={onRefresh} disabled={isLoading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={isLoading ? "size-4 animate-spin" : "size-4"} />{t("common.refresh", "Refresh")}</button>
-              </div>
-            </>
-          )}
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">{t("salesOverview.title", "Sales Overview")}</h1>
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
+            <QuickPeriodFilters startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={onStartPeriodChange} onEndPeriodChange={onEndPeriodChange} disabled={isLoading} />
+            <button
+              type="button"
+              onClick={() => setIsExportModalOpen(true)}
+              disabled={isLoading}
+              className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-xs"
+              aria-label={t("salesOverview.exportButton", "Sales Overview Export")}
+            >
+              <FileText className="size-4 text-blue-600" />
+              {t("salesOverview.exportButton", "Sales Overview Export")}
+            </button>
+            <button type="button" onClick={onRefresh} disabled={isLoading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={isLoading ? "size-4 animate-spin" : "size-4"} />{t("common.refresh", "Refresh")}</button>
+          </div>
         </header>
         <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6">
           <ChartAreaStacked title={t("salesOverview.chartsTitle", "Sales & Cost Performance Trend")} series={series} metrics={["revenue", "cost", "total_outstanding"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />

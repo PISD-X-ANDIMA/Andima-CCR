@@ -75,7 +75,6 @@ export default function Sidebar({
   const account = {
     name: userName ?? loaded?.full_name ?? "Andima User",
     role: userRole ?? accountRole(loaded?.app_role, "CCR User"),
-    position: loaded?.position?.trim() || null,
     initials: userInitials ?? loaded?.initials ?? "AU",
   };
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -194,14 +193,6 @@ export default function Sidebar({
               }`}
             />
           </button>
-
-          {/* A1 CRM Position / Role Badge Pill */}
-          <div
-            title={account.position || account.role}
-            className="w-full rounded-[8px] bg-[#B0C6D4] px-3.5 py-2 text-[13px] font-medium text-[#45556C] truncate"
-          >
-            {account.position || account.role}
-          </div>
 
           {/* Collapsible Submenu Container */}
           {isCcrOpen && (

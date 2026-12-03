@@ -90,6 +90,7 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [isFullRefreshing, setIsFullRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [agingBucket, setAgingBucket] = useState("All Buckets");
   const [selectedStatus, setSelectedStatus] = useState("All");
@@ -143,6 +144,14 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
         setIsFullRefreshing(false);
       });
   }, [agingBucket, onlyOverdue30, searchQuery, selectedStatus, showToast]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const normalized = searchInput.trim();
+      setSearchQuery((prev) => (prev === normalized ? prev : normalized));
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => { loadOverdueData(); }, [loadOverdueData]);
 
@@ -221,48 +230,27 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const totalPages = Math.max(1, Math.ceil(invoices.length / pageSize));
   const paginatedInvoices = invoices.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  if (loading && (!hasLoaded || isFullRefreshing)) {
-    return (
-      <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-        <Header pageName="Overdue Alert" />
-        <OverdueAlertFullSkeleton isInnerOnly />
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Header pageName="Overdue Alert" />
       <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-5 p-3.5 sm:p-6 lg:p-7">
         <section className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
-          {loading ? (
-            <>
-              <div className="space-y-2">
-                <div className="h-7 w-72 max-w-full animate-pulse rounded-lg bg-slate-200" />
-                <div className="h-3.5 w-80 max-w-full animate-pulse rounded bg-slate-100" />
-              </div>
-              <div className="h-9 w-24 animate-pulse rounded-md bg-slate-200" />
-            </>
-          ) : (
-            <>
-              <div>
-                {language === "id" ? (
-                  <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">{t("overdue.title", "Peringatan Jatuh Tempo & Pemantauan Piutang")}</h1>
-                ) : (
-                  <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">Overdue Alerts &amp; Receivables Monitoring</h1>
-                )}
-                <p className="mt-1 max-w-2xl text-xs text-slate-500">{t("overdue.subtitle", "Monitor overdue receivables and track customer collection status.")}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => void handleRefresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60 cursor-pointer">
-                  <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />{t("common.refresh", "Refresh")}
-                </button>
-              </div>
-            </>
-          )}
+          <div>
+            {language === "id" ? (
+              <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">{t("overdue.title", "Peringatan Jatuh Tempo & Pemantauan Piutang")}</h1>
+            ) : (
+              <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl font-heading">Overdue Alerts &amp; Receivables Monitoring</h1>
+            )}
+            <p className="mt-1 max-w-2xl text-xs text-slate-500">{t("overdue.subtitle", "Monitor overdue receivables and track customer collection status.")}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => void handleRefresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:cursor-wait disabled:opacity-60 cursor-pointer">
+              <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />{t("common.refresh", "Refresh")}
+            </button>
+          </div>
         </section>
 
-        {loading ? <KpiSkeleton /> : (
+        {loading && (!hasLoaded || isFullRefreshing) ? <KpiSkeleton /> : (
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
               label={t("overdue.cardTotalInvoices", "Total Overdue Invoices")}
@@ -291,20 +279,22 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
 
         <section className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            {loading ? (
-              <>
-                <div className="h-10 w-full lg:max-w-md animate-pulse rounded-md bg-slate-100" />
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-                  <div className="h-10 w-full sm:w-44 animate-pulse rounded-md bg-slate-100" />
-                  <div className="h-10 w-full sm:w-44 animate-pulse rounded-md bg-slate-100" />
-                </div>
-              </>
-            ) : (
-              <>
-                <label className="relative block min-w-0 flex-1 lg:max-w-md">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={t("overdue.searchPlaceholder", "Search invoice number, customer, or tax ID...")} className="w-full rounded-md border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100" />
-                </label>
+            <label className="relative block min-w-0 flex-1 lg:max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    setSearchQuery(searchInput.trim());
+                  }
+                }}
+                placeholder={t("overdue.searchPlaceholder", "Search invoice number, customer, or tax ID...")}
+                className="w-full rounded-md border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                   <div className="w-full sm:w-44">
                     <CustomDropdown
@@ -354,8 +344,6 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
                     />
                   </div>
                 </div>
-              </>
-            )}
           </div>
         </section>
 

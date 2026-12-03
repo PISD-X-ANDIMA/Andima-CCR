@@ -45,7 +45,16 @@ test("All main App Router pages define loading.tsx using Full Content Skeletons"
     assert.ok(fs.existsSync(filePath), `${filePath} must exist`);
     const content = fs.readFileSync(filePath, "utf8");
     assert.match(content, new RegExp(symbol), `${filePath} must render ${symbol}`);
+    if (filePath !== "app/loading.tsx") {
+      assert.match(content, /<Header\s+pageName=/, `${filePath} must preserve real Header top bar during loading`);
+      assert.match(content, new RegExp(`<${symbol}\\s+isInnerOnly\\s*/>`), `${filePath} must pass isInnerOnly to avoid rendering duplicate navbar`);
+      assert.doesNotMatch(content, /LandingPageFullSkeleton/, `${filePath} must not render LandingPageFullSkeleton`);
+    }
   }
+
+  const rootLoading = fs.readFileSync("app/loading.tsx", "utf8");
+  assert.match(rootLoading, /usePathname/);
+  assert.match(rootLoading, /pathname\s*&&\s*pathname\s*!==\s*"\/"/);
 });
 
 test("Modals and panels use structured full-content skeletons instead of plain loading spinners", () => {
@@ -68,15 +77,19 @@ test("Modals and panels use structured full-content skeletons instead of plain l
   assert.match(uploadForm, /UploadPreviewSkeleton/);
 });
 
-test("Client pages render Full Content Skeletons during initial load and full refresh", () => {
+test("Client pages render immediate LCP headings and targeted table/KPI skeletons instead of blocking full-page skeletons", () => {
   const uploadedDocs = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
-  assert.match(uploadedDocs, /UploadedDocumentsFullSkeleton\s+isInnerOnly/);
+  assert.match(uploadedDocs, /<h1[\s\S]*upload\.title/);
+  assert.match(uploadedDocs, /DocumentTableSkeleton/);
 
   const customerAnalytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
-  assert.match(customerAnalytics, /CustomerAnalyticsFullSkeleton\s+isInnerOnly/);
+  assert.match(customerAnalytics, /<h1[\s\S]*Customer Analytics/);
+  assert.match(customerAnalytics, /CustomerKpiSkeleton/);
+  assert.match(customerAnalytics, /CustomerTableSkeleton/);
 
   const overdueAlert = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
-  assert.match(overdueAlert, /OverdueAlertFullSkeleton\s+isInnerOnly/);
+  assert.match(overdueAlert, /<h1[\s\S]*Overdue Alerts/);
+  assert.match(overdueAlert, /KpiSkeleton/);
 });
 
 test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards without Overdue Alerts panel", () => {

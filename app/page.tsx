@@ -19,7 +19,7 @@ export default async function RootPage() {
   let userFullName: string | null = null;
   let userRole: string | null = null;
 
-  // 1. Verify internal session token from Neon auth
+  // 1. Fast local verification of internal JWT session token
   if (authToken) {
     const session = await verifySessionToken(authToken);
     if (session) {
@@ -35,20 +35,28 @@ export default async function RootPage() {
     redirect("/login");
   }
 
-  // Lookup profile name & role in Neon Postgres if available
-  try {
-    const profile = await prisma.b2Register.findFirst({
-      where: {
-        OR: [{ authUserId: userId }, { id: userId }, ...(userEmail ? [{ email: userEmail }] : [])],
-      },
-    });
+  // 2. Only hit DB if name or role was not already resolved from session,
+  // with a short timeout cap so "/" renders fast.
+  if (!userFullName || !userRole) {
+    try {
+      const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200));
+      const profile = await Promise.race([
+        prisma.b2Register.findFirst({
+          where: {
+            OR: [{ authUserId: userId }, { id: userId }, ...(userEmail ? [{ email: userEmail }] : [])],
+          },
+          select: { fullName: true, resolvedRole: true },
+        }),
+        timeout,
+      ]);
 
-    if (profile) {
-      userFullName = profile.fullName || userFullName;
-      userRole = profile.resolvedRole || userRole;
+      if (profile) {
+        if (!userFullName && profile.fullName) userFullName = profile.fullName;
+        if (!userRole && profile.resolvedRole) userRole = profile.resolvedRole;
+      }
+    } catch {
+      // Fall back to session / default display labels
     }
-  } catch {
-    // Database query fallback
   }
 
   const displayName = userFullName?.trim() || userEmail?.split("@")[0] || "Andima User";

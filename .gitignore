@@ -190,3 +190,6 @@ CLAUDE.local.md
 
 # Neon CLI project context (org/project ids)
 .neon
+
+# local release notes
+RELEASE_NOTES.md

@@ -58,12 +58,13 @@ test("Sidebar implements tribe color scheme, ANDIMA logo image, active state, an
   assert.match(sidebarContent, /alt="Logo ANDIMA"/);
   assert.match(sidebarContent, /href="\/"/);
 
-  // 3. CCR Menu button and submenu styling
+  // 3. CCR Menu button and submenu styling (without Position / Role badge pill)
   assert.match(sidebarContent, /id="ccrToggleBtn"/);
   assert.match(sidebarContent, /bg-\[#0550D7\]/);
   assert.match(sidebarContent, /bg-\[#263B5E\]/);
   assert.match(sidebarContent, /bg-\[#B0C6D4\]/);
   assert.match(sidebarContent, /bg-\[#14B8A6\]/);
+  assert.doesNotMatch(sidebarContent, /A1 CRM Position \/ Role Badge Pill/);
 
   // 4. Red pill logout button with direct signout
   assert.match(sidebarContent, /id="logoutBtn"/);
@@ -132,9 +133,9 @@ test("OverdueInvoicePreviewSkeleton and ActivityHistorySkeleton provide loading 
   assert.match(overdueView, /historyLoading=\{historyLoading\}/);
 });
 
-test("SalesOverview and DocumentsPanel render full header and section title skeletons while loading", () => {
+test("SalesOverview and DocumentsPanel keep heading mounted and place chart skeleton above MetricSkeleton", () => {
   const sales = fs.readFileSync(path.join(rootDir, "components/Sales Overview/SalesOverview.tsx"), "utf8");
-  assert.match(sales, /isLoading \?[\s\S]*animate-pulse[\s\S]*QuickPeriodFilters/);
+  assert.match(sales, /<h1[\s\S]*Sales Overview/);
   assert.doesNotMatch(sales, /function AlertPanel/);
   assert.ok(
     sales.indexOf('aria-label="Sales Overview Charts"') < sales.indexOf("<MetricSkeleton />"),
@@ -145,19 +146,21 @@ test("SalesOverview and DocumentsPanel render full header and section title skel
   assert.match(panel, /loading \?[\s\S]*animate-pulse[\s\S]*salesOverview\.recentDocuments/);
 });
 
-test("UploadedDocuments, CustomerAnalytics, OverdueAlertView, and CustomerAnalyticsDetail render full header and filter skeletons while loading", () => {
+test("UploadedDocuments, CustomerAnalytics, OverdueAlertView, and CustomerAnalyticsDetail keep search/filters mounted and show table skeletons while loading", () => {
   const uploads = fs.readFileSync(path.join(rootDir, "app/uploaded-documents/page.tsx"), "utf8");
-  assert.match(uploads, /loading \?[\s\S]*animate-pulse[\s\S]*upload\.title/);
-  assert.match(uploads, /loading \?[\s\S]*animate-pulse[\s\S]*CustomDropdown/);
+  assert.match(uploads, /<h1[\s\S]*upload\.title/);
+  assert.match(uploads, /CustomDropdown/);
+  assert.match(uploads, /DocumentTableSkeleton/);
 
   const analytics = fs.readFileSync(path.join(rootDir, "app/customer-analytics/page.tsx"), "utf8");
-  assert.match(analytics, /isLoading \?[\s\S]*animate-pulse[\s\S]*customerAnalytics\.subtitle/);
-  assert.match(analytics, /isLoading \?[\s\S]*animate-pulse[\s\S]*sortByOptions/);
+  assert.match(analytics, /<h1[\s\S]*Customer Analytics/);
+  assert.match(analytics, /sortByOptions/);
+  assert.match(analytics, /CustomerTableSkeleton/);
 
   const overdue = fs.readFileSync(path.join(rootDir, "components/OverdueAlertView.tsx"), "utf8");
-  assert.match(overdue, /loading \?[\s\S]*animate-pulse[\s\S]*overdue\.subtitle/);
-  assert.match(overdue, /loading \?[\s\S]*animate-pulse[\s\S]*agingBucket/);
-  assert.match(overdue, /loading \?[\s\S]*animate-pulse[\s\S]*overdue\.tableTitle/);
+  assert.match(overdue, /<h1[\s\S]*overdue\.title/);
+  assert.match(overdue, /agingBucket/);
+  assert.match(overdue, /overdue\.tableTitle/);
 
   const detail = fs.readFileSync(path.join(rootDir, "components/CustomerAnalyticsDetail.tsx"), "utf8");
   assert.match(detail, /DetailShell returnTo=\{returnTo\} loading=\{loading\}/);
