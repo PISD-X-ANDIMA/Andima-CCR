@@ -517,7 +517,8 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   </>;
 }
 
-function DetailShell({ returnTo, children }: { returnTo: string; children: React.ReactNode }) {
+function DetailShell({ returnTo, loading = false, children }: { returnTo: string; loading?: boolean; children: React.ReactNode }) {
+  void loading;
   const { t, language, setLanguage } = useLanguage();
   const { toggleSidebar } = useSidebar();
   return (
@@ -552,9 +553,8 @@ function DetailShell({ returnTo, children }: { returnTo: string; children: React
                 <button
                   type="button"
                   onClick={() => setLanguage("en")}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
-                    language === "en" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
-                  }`}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${language === "en" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
+                    }`}
                   aria-pressed={language === "en"}
                 >
                   EN
@@ -562,9 +562,8 @@ function DetailShell({ returnTo, children }: { returnTo: string; children: React
                 <button
                   type="button"
                   onClick={() => setLanguage("id")}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
-                    language === "id" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
-                  }`}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${language === "id" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
+                    }`}
                   aria-pressed={language === "id"}
                 >
                   ID
