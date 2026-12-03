@@ -97,38 +97,38 @@ export function RecentDocumentsPanel({
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm" aria-label="Recent documents">
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
         {loading ? (
           <>
-            <div className="space-y-1.5">
-              <div className="h-5 w-40 animate-pulse rounded bg-slate-200" />
-              <div className="h-3.5 w-52 animate-pulse rounded bg-slate-100" />
+            <div className="space-y-1.5 min-w-0">
+              <div className="h-5 w-40 max-w-full animate-pulse rounded bg-slate-200" />
+              <div className="h-3.5 w-52 max-w-full animate-pulse rounded bg-slate-100" />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               <div className="h-4 w-16 animate-pulse rounded bg-slate-200" />
               <div className="size-5 animate-pulse rounded bg-slate-200" />
             </div>
           </>
         ) : (
           <>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 font-heading">{t("salesOverview.recentDocuments", "Recent Documents")}</h2>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 font-heading">{t("salesOverview.recentDocuments", "Recent Documents")}</h2>
               <p className="text-xs text-slate-500">{t("salesOverview.fiveLatest", "Five latest uploaded files.")}</p>
             </div>
-            <div className="flex items-center gap-3">
-              <Link href="/uploaded-documents" className="text-xs font-semibold text-blue-700 hover:underline">
+            <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+              <Link href="/uploaded-documents" className="text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap">
                 {t("salesOverview.viewAll", "View all")}
               </Link>
-              <FileText className="size-5 text-blue-600" />
+              <FileText className="size-5 shrink-0 text-blue-600" />
             </div>
           </>
         )}
       </div>
       {error ? (
-        <p className="px-5 py-8 text-sm text-red-700">{error}</p>
+        <p className="px-4 py-8 sm:px-5 text-sm text-red-700 break-words">{error}</p>
       ) : loading ? (
-        <div className="overflow-x-auto p-4" aria-label="Loading documents" aria-busy="true">
-          <div className="space-y-3">
+        <div className="overflow-x-auto overscroll-x-contain p-4" aria-label="Loading documents" aria-busy="true">
+          <div className="min-w-[480px] space-y-3">
             {[1, 2, 3, 4, 5].map((item) => (
               <div key={item} className="flex items-center justify-between gap-4 rounded-lg bg-slate-50 p-3 animate-pulse">
                 <div className="space-y-1.5 flex-1">
@@ -145,36 +145,36 @@ export function RecentDocumentsPanel({
           </div>
         </div>
       ) : documents.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm text-slate-500">{t("upload.noDocumentsYet", "No documents uploaded yet.")}</p>
+        <p className="px-4 py-10 sm:px-5 text-center text-sm text-slate-500">{t("upload.noDocumentsYet", "No documents uploaded yet.")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overscroll-x-contain">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600 font-semibold">
               <tr>
-                <th className="w-12 px-5 py-3 text-center">{t("common.colNo", "No")}</th>
-                <th className="px-5 py-3">{t("upload.colFile", "File")}</th>
-                <th className="px-5 py-3">{t("upload.colType", "Type")}</th>
-                <th className="px-5 py-3">{t("upload.colUploadDate", "Upload Date")}</th>
-                <th className="px-5 py-3">{t("common.status", "Status")}</th>
-                <th className="px-5 py-3">{t("upload.colRows", "Rows")}</th>
-                <th className="px-5 py-3 text-right">{t("common.action", "Action")}</th>
+                <th className="w-12 px-3.5 py-3 sm:px-5 text-center">{t("common.colNo", "No")}</th>
+                <th className="px-3.5 py-3 sm:px-5">{t("upload.colFile", "File")}</th>
+                <th className="px-3.5 py-3 sm:px-5">{t("upload.colType", "Type")}</th>
+                <th className="px-3.5 py-3 sm:px-5">{t("upload.colUploadDate", "Upload Date")}</th>
+                <th className="px-3.5 py-3 sm:px-5">{t("common.status", "Status")}</th>
+                <th className="px-3.5 py-3 sm:px-5">{t("upload.colRows", "Rows")}</th>
+                <th className="px-3.5 py-3 sm:px-5 text-right">{t("common.action", "Action")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {documents.map((document, index) => (
                 <tr key={document.id} className="text-slate-700">
-                  <td className="whitespace-nowrap px-5 py-3 text-center text-xs font-medium text-slate-500">
+                  <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-center text-xs font-medium text-slate-500">
                     {index + 1}
                   </td>
-                  <td className="max-w-[16rem] px-5 py-3">
+                  <td className="max-w-[11rem] sm:max-w-[16rem] px-3.5 py-3 sm:px-5">
                     <span className="block truncate font-semibold text-slate-900" title={document.file_name}>
                       {document.file_name}
                     </span>
                     <span className="text-[11px] text-slate-400">{numberFormatter.format(document.file_size_bytes)} bytes</span>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-xs">{documentType(document.document_type, t)}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-xs text-slate-500">{dateFormatter.format(new Date(document.uploaded_at))}</td>
-                  <td className="whitespace-nowrap px-5 py-3">
+                  <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs">{documentType(document.document_type, t)}</td>
+                  <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs text-slate-500">{dateFormatter.format(new Date(document.uploaded_at))}</td>
+                  <td className="whitespace-nowrap px-3.5 py-3 sm:px-5">
                     <span
                       className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                         document.validation_status === "validated"
@@ -187,15 +187,16 @@ export function RecentDocumentsPanel({
                       {statusLabel(document.validation_status, t)}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-xs">
+                  <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs">
                     {document.valid_row_count}/{document.row_count}
                   </td>
-                  <td className="px-5 py-3 text-right">
+                  <td className="px-3.5 py-3 sm:px-5 text-right">
                     <DocumentActionMenu
                       document={document}
                       onPreview={onPreview}
                       onOpenOriginal={onOpenOriginal}
                       onRejectedDownload={onRejectedDownload}
+                      openUpward={documents.length >= 3 && index >= documents.length - 2}
                     />
                   </td>
                 </tr>
@@ -213,11 +214,13 @@ function DocumentActionMenu({
   onPreview,
   onOpenOriginal,
   onRejectedDownload,
+  openUpward = false,
 }: {
   document: RecentDocument;
   onPreview: (id: string) => void;
   onOpenOriginal: (id: string) => void;
   onRejectedDownload: (message: string) => void;
+  openUpward?: boolean;
 }) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -244,7 +247,7 @@ function DocumentActionMenu({
         <MoreVertical className="size-4" />
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-xl">
+        <div className={`absolute right-0 z-20 w-56 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-xl ${openUpward ? "bottom-full mb-1" : "mt-1"}`}>
           <button
             type="button"
             onClick={() => {
@@ -328,22 +331,22 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Document Preview">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 sm:p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Document Preview">
       <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 className="font-bold text-slate-900 font-heading">{preview?.document.file_name ?? t("upload.documentPreview", "Document Preview")}</h2>
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate font-bold text-slate-900 font-heading">{preview?.document.file_name ?? t("upload.documentPreview", "Document Preview")}</h2>
             {preview && (
-              <p className="text-xs text-slate-500">
+              <p className="truncate text-xs text-slate-500">
                 {documentType(preview.document.document_type, t)} · {statusLabel(preview.document.validation_status, t)}
               </p>
             )}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close preview" className="rounded-md p-2 text-slate-500 hover:bg-slate-100 cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Close preview" className="shrink-0 rounded-md p-2 text-slate-500 hover:bg-slate-100 cursor-pointer">
             <X className="size-5" />
           </button>
         </div>
-        <div className="min-h-0 overflow-y-auto p-5">
+        <div className="min-h-0 overflow-y-auto p-4 sm:p-5">
           {error ? (
             <p className="py-10 text-center text-sm text-red-700">{error}</p>
           ) : !preview ? (
@@ -390,7 +393,7 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
                 )}
               </div>
               {preview.document.mime_type === "application/pdf" && preview.signedUrl && (
-                <iframe title={`Preview ${preview.document.file_name}`} src={preview.signedUrl} className="h-[32rem] w-full rounded-lg border border-slate-200" />
+                <iframe title={`Preview ${preview.document.file_name}`} src={preview.signedUrl} className="h-[55vh] sm:h-[32rem] w-full rounded-lg border border-slate-200" />
               )}
               <section aria-label="Extracted document data">
                 <h3 className="mb-2 text-sm font-bold text-slate-900 font-heading">{t("upload.extractedData", "Extracted Data")}</h3>

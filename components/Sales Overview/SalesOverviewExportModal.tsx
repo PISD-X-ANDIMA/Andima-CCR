@@ -2,21 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  AlertCircle,
-  BarChart3,
-  Calendar,
-  Check,
-  CheckSquare,
-  Clock,
   Download,
   FileSpreadsheet,
   FileText,
-  PieChart,
-  Receipt,
   Square,
   Table,
-  TrendingUp,
-  Wallet,
   X,
 } from "lucide-react";
 import { jsPDF } from "jspdf";
@@ -884,8 +874,8 @@ export default function SalesOverviewExportModal({
   // ==========================================
   const renderFullHeader = () => (
     <div className="border-b-2 border-slate-900 pb-3">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
           <h1 className="text-sm font-extrabold text-slate-950 tracking-wide font-heading">
             PT ANDIMA TRANSPORTINDO
           </h1>
@@ -893,22 +883,22 @@ export default function SalesOverviewExportModal({
             Sales Overview Report
           </p>
         </div>
-        <div className="text-right text-[10px] text-slate-500">
+        <div className="text-left sm:text-right text-[10px] text-slate-500 shrink-0">
           <p>Format: {exportFormat} Document</p>
           <p>{new Date().toLocaleDateString(language === "id" ? "id-ID" : "en-US", { day: "2-digit", month: "short", year: "numeric" })}</p>
         </div>
       </div>
-      <div className="mt-2 flex items-center justify-between text-[10px] text-slate-700 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-slate-700 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
         <span>{t("salesOverview.evaluationPeriod", "Evaluation Period")}: <strong>{periodLabel(startPeriod)} - {periodLabel(endPeriod)}</strong></span>
         <span>PT Andima Transportindo Internal Report</span>
       </div>
     </div>
   );
 
-  const renderContinuationHeader = (pageNum: number) => (
+  const renderContinuationHeader = () => (
     <div className="border-b border-slate-900 pb-2.5">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
           <h2 className="text-xs font-extrabold text-slate-950 tracking-wide font-heading">
             PT ANDIMA TRANSPORTINDO
           </h2>
@@ -916,7 +906,7 @@ export default function SalesOverviewExportModal({
             Sales Overview Report ({t("salesOverview.continued", "Continued")})
           </p>
         </div>
-        <div className="text-right text-[9.5px] text-slate-600">
+        <div className="text-left sm:text-right text-[9.5px] text-slate-600 shrink-0">
           <span>Period: <strong>{periodLabel(startPeriod)} - {periodLabel(endPeriod)}</strong></span>
         </div>
       </div>
@@ -924,9 +914,9 @@ export default function SalesOverviewExportModal({
   );
 
   const renderPageFooter = (pageNum: number, totalPages: number) => (
-    <div className="border-t border-slate-300 pt-3 text-[9px] text-slate-500 flex justify-between items-center mt-6">
+    <div className="border-t border-slate-300 pt-3 text-[9px] text-slate-500 flex flex-wrap justify-between items-center gap-2 mt-6">
       <span>Confidential · PT Andima Transportindo Sales Overview Report</span>
-      <span className="font-semibold text-slate-700">
+      <span className="font-semibold text-slate-700 shrink-0">
         Page {pageNum} of {totalPages}
       </span>
     </div>
@@ -939,30 +929,30 @@ export default function SalesOverviewExportModal({
         <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
           1. Financial Metrics Summary
         </h2>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {selectedCards.salesProfit && (
-            <div className="rounded border border-slate-300 bg-white p-2.5">
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
               <p className="text-[9px] font-bold uppercase text-slate-600">Profit</p>
-              <p className="text-xs font-extrabold text-slate-950 mt-0.5">{money.format(summary.sales_profit ?? 0)}</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary.sales_profit ?? 0)}</p>
               <p className="text-[9px] text-slate-500">Total Revenue - Cost</p>
             </div>
           )}
           {selectedCards.cost && (
-            <div className="rounded border border-slate-300 bg-white p-2.5">
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
               <p className="text-[9px] font-bold uppercase text-slate-600">Cost</p>
-              <p className="text-xs font-extrabold text-slate-950 mt-0.5">{money.format(summary.cost ?? 0)}</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary.cost ?? 0)}</p>
               <p className="text-[9px] text-slate-500">Total Operational Cost</p>
             </div>
           )}
           {selectedCards.outstanding && (
-            <div className="rounded border border-slate-300 bg-white p-2.5">
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
               <p className="text-[9px] font-bold uppercase text-slate-600">Outstanding</p>
-              <p className="text-xs font-extrabold text-slate-950 mt-0.5">{money.format(summary.total_outstanding ?? 0)}</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary.total_outstanding ?? 0)}</p>
               <p className="text-[9px] text-slate-500">Total Outstanding Receivables</p>
             </div>
           )}
           {selectedCards.netMargin && (
-            <div className="rounded border border-slate-300 bg-white p-2.5">
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
               <p className="text-[9px] font-bold uppercase text-slate-600">Net Margin Ratio</p>
               <p className="text-xs font-extrabold text-slate-950 mt-0.5">
                 {summary.revenue ? `${((summary.sales_profit / summary.revenue) * 100).toFixed(1)}%` : "-"}
@@ -1098,14 +1088,14 @@ export default function SalesOverviewExportModal({
       aria-labelledby="export-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 sm:p-4 md:p-6 backdrop-blur-md animate-in fade-in duration-200"
     >
-      <div className="flex max-h-[92vh] h-[92vh] w-full max-w-6xl 2xl:max-w-7xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+      <div className="flex max-h-[94vh] sm:max-h-[92vh] h-[94vh] sm:h-[92vh] w-full max-w-6xl 2xl:max-w-7xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50/80">
-          <div>
-            <h2 id="export-modal-title" className="text-base font-bold text-slate-900 font-heading">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50/80">
+          <div className="min-w-0">
+            <h2 id="export-modal-title" className="truncate text-sm sm:text-base font-bold text-slate-900 font-heading">
               {t("salesOverview.exportButton", "Sales Overview Export")}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 truncate">
               {t("common.period", "Period")}: <strong className="text-slate-700">{periodLabel(startPeriod)} - {periodLabel(endPeriod)}</strong>
             </p>
           </div>
@@ -1113,14 +1103,14 @@ export default function SalesOverviewExportModal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition cursor-pointer"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition cursor-pointer"
           >
             <X className="size-5" />
           </button>
         </header>
 
         {/* Modal Body: 2 Columns */}
-        <div className="grid flex-1 grid-cols-1 md:grid-cols-[360px_1fr] overflow-y-auto md:overflow-hidden">
+        <div className="grid flex-1 grid-cols-1 md:grid-cols-[300px_1fr] lg:grid-cols-[360px_1fr] overflow-y-auto md:overflow-hidden">
           {/* Left Column: Checklist & Configuration */}
           <aside className="border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50 p-4 sm:p-5 md:overflow-y-auto space-y-5">
             {/* Format File Output Selector */}
@@ -1166,8 +1156,8 @@ export default function SalesOverviewExportModal({
             </div>
 
             {/* Master Select All / Deselect All */}
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              <div className="min-w-0">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 font-heading">
                   {t("salesOverview.selectExportContent", "Select Report Content")}
                 </h3>
@@ -1179,7 +1169,7 @@ export default function SalesOverviewExportModal({
                 </p>
               </div>
               <label
-                className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer shadow-xs select-none ${isAllSelected
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer shadow-xs select-none whitespace-nowrap ${isAllSelected
                   ? "bg-blue-600 text-white hover:bg-blue-700"
                   : isPartiallySelected
                     ? "bg-blue-600/90 text-white hover:bg-blue-700"
@@ -1257,22 +1247,22 @@ export default function SalesOverviewExportModal({
 
             {/* 2. Monthly Financial Performance Trend (Single Unified Item) */}
             <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <label className="flex items-center justify-between text-xs font-bold text-slate-900 cursor-pointer">
-                <div className="flex items-start gap-2.5">
+              <label className="flex items-start justify-between gap-2 text-xs font-bold text-slate-900 cursor-pointer">
+                <div className="flex min-w-0 items-start gap-2.5">
                   <input
                     type="checkbox"
                     checked={includePerformanceTrend}
                     onChange={(e) => setIncludePerformanceTrend(e.target.checked)}
-                    className="mt-0.5 size-4 rounded accent-blue-600 cursor-pointer"
+                    className="mt-0.5 size-4 shrink-0 rounded accent-blue-600 cursor-pointer"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-bold text-slate-900">{t("salesOverview.exportMonthlyPerformance", "2. Monthly Financial Performance")}</span>
                     <p className="text-[10px] font-normal text-slate-500 mt-0.5">
                       {t("salesOverview.exportMonthlyPerformanceDesc", "Monthly trend table of Revenue, Cost, Profit & Outstanding")}
                     </p>
                   </div>
                 </div>
-                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                <span className="shrink-0 whitespace-nowrap rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
                   {filteredSeries.length} {t("common.months", "Months")}
                 </span>
               </label>
@@ -1280,17 +1270,17 @@ export default function SalesOverviewExportModal({
 
             {/* 3. Overdue Alerts List */}
             <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <label className="flex items-center justify-between text-xs font-bold text-slate-900 cursor-pointer">
-                <div className="flex items-center gap-2">
+              <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900 cursor-pointer">
+                <div className="flex min-w-0 items-center gap-2">
                   <input
                     type="checkbox"
                     checked={includeAlerts}
                     onChange={(e) => setIncludeAlerts(e.target.checked)}
-                    className="size-4 rounded accent-blue-600 cursor-pointer"
+                    className="size-4 shrink-0 rounded accent-blue-600 cursor-pointer"
                   />
-                  <span>{t("salesOverview.exportOverdueAlerts", "3. Overdue Alerts List")}</span>
+                  <span className="min-w-0">{t("salesOverview.exportOverdueAlerts", "3. Overdue Alerts List")}</span>
                 </div>
-                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                <span className="shrink-0 whitespace-nowrap rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
                   {alerts.length} {t("common.invoicesTitle", "Invoices")}
                 </span>
               </label>
@@ -1298,17 +1288,17 @@ export default function SalesOverviewExportModal({
 
             {/* 4. Recent Documents */}
             <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <label className="flex items-center justify-between text-xs font-bold text-slate-900 cursor-pointer">
-                <div className="flex items-center gap-2">
+              <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900 cursor-pointer">
+                <div className="flex min-w-0 items-center gap-2">
                   <input
                     type="checkbox"
                     checked={includeDocuments}
                     onChange={(e) => setIncludeDocuments(e.target.checked)}
-                    className="size-4 rounded accent-blue-600 cursor-pointer"
+                    className="size-4 shrink-0 rounded accent-blue-600 cursor-pointer"
                   />
-                  <span>{t("salesOverview.exportRecentDocuments", "4. Recent Documents")}</span>
+                  <span className="min-w-0">{t("salesOverview.exportRecentDocuments", "4. Recent Documents")}</span>
                 </div>
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                <span className="shrink-0 whitespace-nowrap rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
                   {documents.length} {t("common.files", "Files")}
                 </span>
               </label>
@@ -1316,8 +1306,8 @@ export default function SalesOverviewExportModal({
           </aside>
 
           {/* Right Column: Live Document Preview */}
-          <section className="flex flex-col items-center bg-slate-200/70 p-4 md:p-8 overflow-y-auto">
-            <div className="mb-3 flex items-center justify-between w-full max-w-[620px] text-xs text-slate-500 font-medium">
+          <section className="flex flex-col items-center bg-slate-200/70 p-3 sm:p-5 lg:p-8 overflow-y-auto">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 w-full max-w-[620px] text-xs text-slate-500 font-medium">
               <span>
                 {t("salesOverview.reportPreview", "Report Document Preview")} ({exportFormat}){" "}
                 <strong className="text-slate-700">
@@ -1330,10 +1320,10 @@ export default function SalesOverviewExportModal({
             </div>
 
             {selectedCount === 0 || previewPages.length === 0 ? (
-              <article className="w-full max-w-[620px] min-h-[840px] rounded-sm border border-slate-300 bg-white p-7 text-slate-900 shadow-xl flex flex-col justify-between text-xs font-sans">
+              <article className="w-full max-w-[620px] min-h-[480px] sm:min-h-[720px] lg:min-h-[840px] rounded-sm border border-slate-300 bg-white p-4 sm:p-7 text-slate-900 shadow-xl flex flex-col justify-between text-xs font-sans">
                 <div>
                   {renderFullHeader()}
-                  <div className="py-28 text-center text-slate-400">
+                  <div className="py-16 sm:py-28 text-center text-slate-400">
                     <Square className="size-8 mx-auto mb-2 opacity-50" />
                     <p className="text-xs font-semibold">{t("salesOverview.noContentSelected", "No content selected yet.")}</p>
                     <p className="text-[11px]">{t("salesOverview.noContentSelectedHint", "Check the components on the left menu to display them in the report.")}</p>
@@ -1345,10 +1335,10 @@ export default function SalesOverviewExportModal({
               previewPages.map((pageSections, pageIdx) => (
                 <article
                   key={pageIdx}
-                  className="w-full max-w-[620px] min-h-[840px] rounded-sm border border-slate-300 bg-white p-7 text-slate-900 shadow-xl flex flex-col justify-between text-xs font-sans mb-6 last:mb-0 transition-all"
+                  className="w-full max-w-[620px] min-h-[480px] sm:min-h-[720px] lg:min-h-[840px] rounded-sm border border-slate-300 bg-white p-4 sm:p-7 text-slate-900 shadow-xl flex flex-col justify-between text-xs font-sans mb-6 last:mb-0 transition-all"
                 >
                   <div className="space-y-5">
-                    {pageIdx === 0 ? renderFullHeader() : renderContinuationHeader(pageIdx + 1)}
+                    {pageIdx === 0 ? renderFullHeader() : renderContinuationHeader()}
                     {pageSections.map((sec) => (
                       <React.Fragment key={sec}>
                         {sec === "cards" && renderCardsSection()}
@@ -1366,7 +1356,7 @@ export default function SalesOverviewExportModal({
         </div>
 
         {/* Modal Footer Actions */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+        <footer className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 sm:py-3.5">
           <p className="text-xs text-slate-600">
             {selectedCount === 0 ? (
               <span className="text-amber-700 font-semibold">{t("salesOverview.selectAtLeastOne", "Select at least 1 component to export.")}</span>
@@ -1384,12 +1374,12 @@ export default function SalesOverviewExportModal({
               </span>
             )}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex w-full sm:w-auto items-center justify-end gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isExporting}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              className="flex-1 sm:flex-none rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             >
               {t("common.cancel", "Cancel")}
             </button>
@@ -1397,7 +1387,7 @@ export default function SalesOverviewExportModal({
               type="button"
               onClick={handleExport}
               disabled={isExporting || selectedCount === 0}
-              className={`inline-flex items-center gap-2 rounded-lg px-5 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-50 transition cursor-pointer ${exportFormat === "PDF"
+              className={`inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-lg px-4 sm:px-5 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-50 transition cursor-pointer whitespace-nowrap ${exportFormat === "PDF"
                 ? "bg-rose-600 hover:bg-rose-700"
                 : exportFormat === "XLSX"
                   ? "bg-emerald-600 hover:bg-emerald-700"
