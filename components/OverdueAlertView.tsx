@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   Check,
@@ -17,11 +18,12 @@ import Header from "@/components/Header";
 import { OverdueAlertFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import CustomDropdown from "@/components/CustomDropdown";
 import Pagination from "@/components/Pagination";
-import OverdueInvoicePreviewModal from "./OverdueInvoicePreviewModal";
 import type { AssignmentRecord, OverdueInvoiceItem, OverdueKpiSummary, StaffOption } from "@/types/overdue";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { showToast as swalToast } from "@/lib/swal";
+
+const OverdueInvoicePreviewModal = dynamic(() => import("./OverdueInvoicePreviewModal"), { ssr: false });
 
 type OverdueAlertViewProps = Record<string, never>;
 

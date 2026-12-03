@@ -53,6 +53,7 @@ async function parsePdf(buffer: Buffer, type: DocumentType) {
       standardFontDataUrl,
       useSystemFonts: false,
       disableFontFace: true,
+      verbosity: 0,
     }).promise;
     const rows: string[][] = [];
     let reportPeriod = "";

@@ -12,11 +12,11 @@ const migrateToA1Migration = readFileSync(
   "utf8"
 );
 const overdueApiSource = readFileSync(
-  new URL("../lib/supabaseOverdueApi.ts", import.meta.url),
+  new URL("../lib/overdueApi.ts", import.meta.url),
   "utf8"
 );
-const supabaseApiSource = readFileSync(
-  new URL("../lib/supabaseApi.ts", import.meta.url),
+const customerApiSource = readFileSync(
+  new URL("../lib/customerApi.ts", import.meta.url),
   "utf8"
 );
 
@@ -153,10 +153,10 @@ test("c1 dead tables cleanup migration drops dead tables and decouples functions
   assert.ok(resetRes.rows[0].result);
 });
 
-test("supabaseOverdueApi source code is fully decoupled from dropped dead tables", () => {
-  // Ensure none of the dropped tables are queried in lib/supabaseOverdueApi.ts
+test("overdueApi source code is fully decoupled from dropped dead tables", () => {
+  // Ensure none of the dropped tables are queried in lib/overdueApi.ts
   assert.doesNotMatch(overdueApiSource, /\.from\(\s*["']c1_customer["']\s*\)/);
-  assert.doesNotMatch(supabaseApiSource, /\.from\(\s*["']c1_customer["']\s*\)/);
+  assert.doesNotMatch(customerApiSource, /\.from\(\s*["']c1_customer["']\s*\)/);
   assert.doesNotMatch(overdueApiSource, /\.from\(\s*["']c1_mid_feed["']\s*\)/);
   assert.doesNotMatch(overdueApiSource, /\.from\(\s*["']c1_customer_monthly_metrics["']\s*\)/);
   assert.doesNotMatch(overdueApiSource, /\.from\(\s*["']c1_invoice_detail["']\s*\)/);
@@ -164,8 +164,8 @@ test("supabaseOverdueApi source code is fully decoupled from dropped dead tables
   assert.doesNotMatch(overdueApiSource, /\.from\(\s*["']c1_export_file["']\s*\)/);
 
   // Ensure deprecated MID feed and server export helpers are fully purged
-  assert.doesNotMatch(overdueApiSource, /triggerBatchMidFeedEscalationInSupabase/);
-  assert.doesNotMatch(overdueApiSource, /requestExportFileInSupabase/);
+  assert.doesNotMatch(overdueApiSource, /triggerBatchMidFeedEscalation/);
+  assert.doesNotMatch(overdueApiSource, /requestExportFile/);
 });
 
 test("migrate_c1_customer_to_a1_customers migration drops only c1_customer and links to a1_customers", async () => {

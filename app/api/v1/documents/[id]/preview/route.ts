@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
-import { createAdminClient } from "@/lib/server/admin";
 import { canUseCcr, getCcrProfile } from "@/lib/server/authorization";
 import { getSignedStorageUrl } from "@/lib/server/neonStorage";
 import { prisma } from "@/lib/prisma";
@@ -8,17 +7,11 @@ import { prisma } from "@/lib/prisma";
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
   const total = Math.round(performance.now() - startedAt);
   response.headers.set("Cache-Control", "no-store, max-age=0");
-  response.headers.set("Server-Timing", [...Object.entries(phases).map(([name, value]) => `${name};dur=${Math.round(value)}`), `total;dur=${total}`].join(", "));
+  response.headers.set(
+    "Server-Timing",
+    [...Object.entries(phases).map(([name, value]) => `${name};dur=${Math.round(value)}`), `total;dur=${total}`].join(", ")
+  );
   return response;
-}
-
-function chunkArray<T>(items: T[], size = 50): T[][] {
-  if (!items || !items.length) return [];
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
 }
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -26,63 +19,155 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const authStarted = performance.now();
   const session = await requireSession();
   if (session.error) return timed(session.error, startedAt, { auth: performance.now() - authStarted });
-  const profile = await getCcrProfile(session.client, session.user!.id, { includeOrgDetails: false });
+  const profile = await getCcrProfile(null, session.user!.id, { includeOrgDetails: false });
   const authDuration = performance.now() - authStarted;
-  if (!canUseCcr(profile)) return timed(NextResponse.json({ error: { code: "FORBIDDEN", message: "CCR access is required." } }, { status: 403 }), startedAt, { auth: authDuration });
+  if (!canUseCcr(profile)) {
+    return timed(NextResponse.json({ error: { code: "FORBIDDEN", message: "CCR access is required." } }, { status: 403 }), startedAt, {
+      auth: authDuration,
+    });
+  }
 
   const { id } = await context.params;
   const databaseStarted = performance.now();
-  const admin = createAdminClient();
-  const { data: document, error: documentError } = await admin.from("c1_document_uploads").select("id, file_name, document_type, mime_type, file_size_bytes, storage_bucket, storage_path, uploaded_at, processed_at, validation_status, row_count, valid_row_count, invalid_row_count, error_summary").eq("id", id).maybeSingle();
-  if (documentError) return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load document preview." } }, { status: 500 }), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
-  if (!document) return timed(NextResponse.json({ error: { code: "NOT_FOUND", message: "Document not found." } }, { status: 404 }), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
 
-  const isSales = document.document_type === "COMPANY_SALES_REPORT";
-  const [errorsResult, rowsResult] = await Promise.all([
-    admin.from("c1_document_validation_errors").select("row_number, field_name, error_code, error_message, raw_value, severity").eq("document_id", id).order("row_number", { ascending: true }),
-    admin.from(isSales ? "c1_company_sales_staging_rows" : "c1_outstanding_staging_rows").select("*").eq("document_id", id).order("row_number", { ascending: true }).limit(1000),
-  ]);
-  const customerIds = [...new Set((rowsResult.data ?? []).map((row: { c1_customer_id?: string | null }) => row.c1_customer_id).filter((value): value is string => Boolean(value)))];
-  const customerChunks = chunkArray(customerIds, 50);
-  const customerResults = customerChunks.length
-    ? await Promise.all(
-        customerChunks.map((chunk) =>
-          admin
-            .from("a1_customers")
-            .select("id, company_code, company_name")
-            .in("id", chunk)
-        )
-      )
-    : [];
-  const customerError = customerResults.find((r) => r.error)?.error;
-  const customersData = customerResults
-    .flatMap((r) => r.data ?? [])
-    .map((row: { id: string; company_code?: string | null; company_name: string }) => ({
-      customer_id: row.id,
-      customer_code: row.company_code ?? "",
-      customer_name: row.company_name,
+  let doc;
+  try {
+    doc = await prisma.c1DocumentUpload.findUnique({ where: { id } });
+  } catch {
+    return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load document preview." } }, { status: 500 }), startedAt, {
+      auth: authDuration,
+      db: performance.now() - databaseStarted,
+    });
+  }
+
+  if (!doc) {
+    return timed(NextResponse.json({ error: { code: "NOT_FOUND", message: "Document not found." } }, { status: 404 }), startedAt, {
+      auth: authDuration,
+      db: performance.now() - databaseStarted,
+    });
+  }
+
+  const document = {
+    id: doc.id,
+    file_name: doc.fileName,
+    document_type: doc.documentType,
+    mime_type: doc.mimeType,
+    file_size_bytes: Number(doc.fileSizeBytes),
+    storage_bucket: doc.storageBucket,
+    storage_path: doc.storagePath,
+    uploaded_at: doc.uploadedAt.toISOString(),
+    processed_at: doc.processedAt ? doc.processedAt.toISOString() : null,
+    validation_status: doc.validationStatus,
+    row_count: doc.rowCount,
+    valid_row_count: doc.validRowCount,
+    invalid_row_count: doc.invalidRowCount,
+    error_summary: doc.errorSummary,
+  };
+
+  const isSales = doc.documentType === "COMPANY_SALES_REPORT";
+
+  try {
+    const [errorsRaw, salesRowsRaw, outRowsRaw] = await Promise.all([
+      prisma.c1DocumentValidationError.findMany({
+        where: { documentId: id },
+        select: { rowNumber: true, fieldName: true, errorCode: true, errorMessage: true, rawValue: true, severity: true },
+        orderBy: { rowNumber: "asc" },
+      }),
+      isSales
+        ? prisma.c1CompanySalesStagingRow.findMany({
+            where: { documentId: id },
+            orderBy: { rowNumber: "asc" },
+            take: 1000,
+          })
+        : Promise.resolve([]),
+      !isSales
+        ? prisma.c1OutstandingStagingRow.findMany({
+            where: { documentId: id },
+            orderBy: { rowNumber: "asc" },
+            take: 1000,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const errors = errorsRaw.map((e) => ({
+      row_number: e.rowNumber,
+      field_name: e.fieldName,
+      error_code: e.errorCode,
+      error_message: e.errorMessage,
+      raw_value: e.rawValue,
+      severity: e.severity,
     }));
 
-  const databaseDuration = performance.now() - databaseStarted;
+    const rows = isSales
+      ? salesRowsRaw.map((r) => ({
+          id: r.id,
+          document_id: r.documentId,
+          row_number: r.rowNumber,
+          period_month: r.periodMonth.toISOString().slice(0, 10),
+          customer_name: r.customerName,
+          customer_id: r.customerId,
+          c1_customer_id: r.c1CustomerId,
+          revenue: Number(r.revenue),
+          trucking_cost: Number(r.truckingCost),
+          handling_cost: Number(r.handlingCost),
+          storage_cost: Number(r.storageCost),
+          other_operational_cost: Number(r.otherOperationalCost),
+          total_cost: Number(r.totalCost),
+          created_at: r.createdAt.toISOString(),
+        }))
+      : outRowsRaw.map((r) => ({
+          id: r.id,
+          document_id: r.documentId,
+          row_number: r.rowNumber,
+          invoice_number: r.invoiceNumber,
+          customer_name: r.customerName,
+          customer_id: r.customerId,
+          c1_customer_id: r.c1CustomerId,
+          outstanding_amount: Number(r.outstandingAmount),
+          due_date: r.dueDate.toISOString().slice(0, 10),
+          create_date: r.createDate ? r.createDate.toISOString().slice(0, 10) : null,
+          job_number: r.jobNumber,
+          mawb: r.mawb,
+          bulk_close_status: "PENDING",
+          created_at: r.createdAt.toISOString(),
+        }));
 
-  let signedUrl: string | null = null;
-  if (document.validation_status !== "rejected") {
-    if (admin?.storage?.from) {
-      const signed = await admin.storage.from(document.storage_bucket).createSignedUrl(document.storage_path, 300);
-      if (signed.error) {
-        return timed(NextResponse.json({ error: { code: "STORAGE_ERROR", message: "Unable to create document preview URL." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
-      }
-      signedUrl = signed.data?.signedUrl ?? null;
-    } else {
+    const customerIds = [...new Set(rows.map((row) => row.c1_customer_id).filter((value): value is string => Boolean(value)))];
+    const customersRows = customerIds.length
+      ? await prisma.a1Customer.findMany({
+          where: { id: { in: customerIds } },
+          select: { id: true, companyCode: true, companyName: true },
+        })
+      : [];
+
+    const customersData = customersRows.map((row) => ({
+      customer_id: row.id,
+      customer_code: row.companyCode ?? "",
+      customer_name: row.companyName,
+    }));
+
+    const databaseDuration = performance.now() - databaseStarted;
+
+    let signedUrl: string | null = null;
+    if (document.validation_status !== "rejected") {
       try {
         signedUrl = await getSignedStorageUrl(document.storage_path, 300, document.storage_bucket || "c1-document-uploads");
       } catch {
-        return timed(NextResponse.json({ error: { code: "STORAGE_ERROR", message: "Unable to create document preview URL." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
+        return timed(NextResponse.json({ error: { code: "STORAGE_ERROR", message: "Unable to create document preview URL." } }, { status: 500 }), startedAt, {
+          auth: authDuration,
+          db: databaseDuration,
+        });
       }
     }
+
+    return timed(NextResponse.json({ data: { document, errors, rows, customers: customersData, signedUrl } }), startedAt, {
+      auth: authDuration,
+      db: databaseDuration,
+    });
+  } catch {
+    return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load document preview data." } }, { status: 500 }), startedAt, {
+      auth: authDuration,
+      db: performance.now() - databaseStarted,
+    });
   }
-
-  if (errorsResult.error || rowsResult.error || customerError) return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load document preview data." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
-
-  return timed(NextResponse.json({ data: { document, errors: errorsResult.data ?? [], rows: rowsResult.data ?? [], customers: customersData, signedUrl } }), startedAt, { auth: authDuration, db: databaseDuration });
 }

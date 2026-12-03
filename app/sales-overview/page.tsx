@@ -66,8 +66,7 @@ export default function SalesOverviewPage() {
   }, [endPeriod, startPeriod, t]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
+    void load();
   }, [load]);
 
   return (

@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, Calendar, FileText, RefreshCw, Wallet, Receipt, PieChart, Activity, HelpCircle, X } from "lucide-react";
 import { ChartAreaStacked } from "./chart";
 import { QUICK_PERIODS, matchingQuickPeriod, quickPeriodRange } from "@/lib/salesOverviewPeriod";
-import { DocumentPreviewModal, RecentDocumentsPanel } from "./DocumentsPanel";
-import SalesOverviewExportModal from "./SalesOverviewExportModal";
+import { RecentDocumentsPanel } from "./DocumentsPanel";
 import type { RecentDocument } from "@/lib/salesOverviewDocuments";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { SkeletonPaginationBar } from "@/components/ui/Skeleton";
 import { SalesOverviewFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
+
+const DocumentPreviewModal = dynamic(() => import("./DocumentsPanel").then((m) => m.DocumentPreviewModal), { ssr: false });
+const SalesOverviewExportModal = dynamic(() => import("./SalesOverviewExportModal"), { ssr: false });
 
 export type { RecentDocument } from "@/lib/salesOverviewDocuments";
 

@@ -1,6 +1,6 @@
 import { requireSession } from "@/lib/server/http";
 import { NextResponse } from "next/server";
-import { fetchCustomerAnalyticsItemFromSupabase } from "@/lib/supabaseApi";
+import { fetchCustomerAnalyticsItem } from "@/lib/customerApi";
 import { canUseCcr, getCcrProfile } from "@/lib/server/authorization";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: { params: Promise<{ custom
   try {
     const { customerId } = await context.params;
     if (!customerId.trim()) return timed(errorResponse("INVALID_CUSTOMER", "Customer ID is required.", 400), startedAt, { auth: authDuration });
-    const customer = await fetchCustomerAnalyticsItemFromSupabase(customerId);
+    const customer = await fetchCustomerAnalyticsItem(customerId);
     if (!customer) return timed(errorResponse("CUSTOMER_NOT_FOUND", "Company tidak ditemukan.", 404), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
     return timed(NextResponse.json({ data: customer }, { status: 200 }), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
   } catch (error) {

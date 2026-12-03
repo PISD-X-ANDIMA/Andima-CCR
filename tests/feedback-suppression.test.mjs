@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-test("UI feedback configuration enables popup alerts and notifications for CRUD", () => {
+test("UI feedback configuration enables popup alerts and suppresses toast notifications", () => {
   const config = readFileSync("lib/uiFeedbackConfig.ts", "utf8");
   assert.match(config, /ENABLE_POPUP_ALERTS:\s*true/);
-  assert.match(config, /ENABLE_NOTIFICATIONS:\s*true/);
+  assert.match(config, /ENABLE_NOTIFICATIONS:\s*false/);
 });
 
 test("swal functions respect UI feedback configuration", () => {

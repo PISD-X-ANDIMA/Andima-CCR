@@ -148,7 +148,13 @@ async function main() {
             handlingCost: row.handling_cost || 0,
             storageCost: row.storage_cost || 0,
             otherOperationalCost: row.other_operational_cost || 0,
-            totalCost: row.total_cost || 0,
+            totalCost: Number(
+              row.total_cost ??
+                (Number(row.trucking_cost ?? 0) +
+                  Number(row.handling_cost ?? 0) +
+                  Number(row.storage_cost ?? 0) +
+                  Number(row.other_operational_cost ?? 0))
+            ),
           },
           create: {
             id: row.id,
@@ -162,7 +168,13 @@ async function main() {
             handlingCost: row.handling_cost || 0,
             storageCost: row.storage_cost || 0,
             otherOperationalCost: row.other_operational_cost || 0,
-            totalCost: row.total_cost || 0,
+            totalCost: Number(
+              row.total_cost ??
+                (Number(row.trucking_cost ?? 0) +
+                  Number(row.handling_cost ?? 0) +
+                  Number(row.storage_cost ?? 0) +
+                  Number(row.other_operational_cost ?? 0))
+            ),
             createdAt: new Date(row.created_at),
           },
         });

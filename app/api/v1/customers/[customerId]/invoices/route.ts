@@ -1,7 +1,7 @@
 import { checkOrigin, requireSession } from "@/lib/server/http";
 import { NextRequest, NextResponse } from "next/server";
 import { canUpload, canUseCcr, getCcrProfile } from "@/lib/server/authorization";
-import { fetchCustomerTransactionsFromSupabase, fetchInvoicesFromSupabase, recordPaymentInSupabase } from "@/lib/supabaseApi";
+import { fetchCustomerTransactions, fetchInvoices, recordPayment } from "@/lib/customerApi";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
   const total = Math.round(performance.now() - startedAt);
@@ -40,10 +40,10 @@ export async function GET(
     const { customerId } = await params;
     const mode = new URL(req.url).searchParams.get("mode");
     if (mode === "all" || mode === "transactions") {
-      const transactions = await fetchCustomerTransactionsFromSupabase(customerId);
+      const transactions = await fetchCustomerTransactions(customerId);
       return timed(NextResponse.json({ customerId, totalInvoices: transactions.length, invoices: transactions }), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
     }
-    const invoices = await fetchInvoicesFromSupabase(customerId, { includeClosed: false, overdueOnly: mode === "overdue" });
+    const invoices = await fetchInvoices(customerId, { includeClosed: false, overdueOnly: mode === "overdue" });
     return timed(NextResponse.json({ customerId, totalInvoices: invoices.length, invoices }), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });
   } catch (error) {
     console.error("Customer invoice query failed:", error);
@@ -80,7 +80,7 @@ export async function PATCH(
     }
 
     const databaseStarted = performance.now();
-    const result = await recordPaymentInSupabase({ customerId, invoiceNumber, amount, paymentDate, referenceNo, enteredBy: session.user!.id });
+    const result = await recordPayment({ customerId, invoiceNumber, amount, paymentDate, referenceNo, enteredBy: session.user!.id });
     if (!result.success) {
       const status = result.code === "INVOICE_NOT_FOUND" ? 404 : 422;
       return timed(errorResponse(result.code, result.message, status), startedAt, { auth: authDuration, db: performance.now() - databaseStarted });

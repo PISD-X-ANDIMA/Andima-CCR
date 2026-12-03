@@ -1,6 +1,7 @@
 "use client";
 
 import Swal, { SweetAlertOptions, SweetAlertResult, SweetAlertIcon } from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useMemo } from "react";
 import { UI_FEEDBACK_CONFIG } from "@/lib/uiFeedbackConfig";
@@ -205,7 +206,6 @@ export function showToast(options: SwalToastOptions) {
     timer: options.timer ?? 3000,
     timerProgressBar: true,
     scrollbarPadding: false,
-    heightAuto: false,
     customClass: {
       popup: "ccr-swal-toast",
       title: "ccr-swal-toast-title",

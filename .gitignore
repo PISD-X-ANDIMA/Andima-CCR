@@ -167,7 +167,26 @@ logs/
 .history/
 .npm/
 .pnpm-store/
+
+# AI agent tooling, skills, and plugin state (local only, never push)
 .gemini/
+.superpowers/
+.claude/
+.agents/
+.agent/
+.cursor/
+.codex/
+.windsurf/
+.antigravity/
+.devin/
+.aider*
+.continue/
+.copilot/
+skills/
+CLAUDE.local.md
+
+# internal working docs and agent plans
+/docs/
+
+# Neon CLI project context (org/project ids)
 .neon
-.neon/
-**/.neon/**

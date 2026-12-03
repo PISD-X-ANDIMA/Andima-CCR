@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiError } from '@/lib/server/http';
-import { fetchMidEscalationsFromSupabase } from '@/lib/supabaseMidApi';
+import { fetchMidEscalations } from '@/lib/midApi';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
     const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(100, parsedLimit) : 20;
 
-    const result = await fetchMidEscalationsFromSupabase({
+    const result = await fetchMidEscalations({
       status,
       priority,
       search,

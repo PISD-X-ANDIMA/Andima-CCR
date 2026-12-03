@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
-import { createAdminClient } from "@/lib/server/admin";
 import { prisma } from "@/lib/prisma";
 import { canUpload, canUseCcr, getCcrProfile } from "@/lib/server/authorization";
 
@@ -45,25 +44,13 @@ export async function GET(request: NextRequest) {
     );
     result = raw?.[0]?.data;
   } catch (neonErr: any) {
-    try {
-      const res = await createAdminClient().rpc("c1_list_managed_documents", {
-        p_search: search || null,
-        p_document_type: documentType,
-        p_file_type: fileType,
-        p_page: page,
-        p_page_size: pageSize,
-      });
-      result = res.data;
-      error = res.error;
-    } catch {
-      error = neonErr;
-    }
+    error = neonErr;
   }
   const databaseDuration = performance.now() - databaseStarted;
   if (error && !result) {
     const missingManagementRpc = error.code === "PGRST202" || error.code === "42883" || String(error.message ?? "").includes("c1_list_managed_documents");
     if (missingManagementRpc) {
-      return timed(NextResponse.json({ error: { code: "DOCUMENT_MANAGEMENT_NOT_READY", message: "Document management database setup is missing. Apply the latest Supabase migration, then refresh this page." } }, { status: 503 }), startedAt, { auth: authDuration, db: databaseDuration });
+      return timed(NextResponse.json({ error: { code: "DOCUMENT_MANAGEMENT_NOT_READY", message: "Document management database setup is missing. Apply the latest database migration, then refresh this page." } }, { status: 503 }), startedAt, { auth: authDuration, db: databaseDuration });
     }
     console.error("Managed document listing failed", { code: error.code, message: error.message });
     return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load documents. Please retry or contact support." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
