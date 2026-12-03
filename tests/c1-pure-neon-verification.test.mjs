@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { Files } from "files-sdk";
 import { neon } from "files-sdk/neon";
@@ -111,6 +113,36 @@ test("C1 Pure Neon Architecture Verification", async (t) => {
 
     // Delete
     await files.delete(testKey);
+  });
+
+  await t.test("Application codebase and dependencies contain zero Supabase runtime references", async () => {
+    const root = process.cwd();
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+    assert.equal(pkg.dependencies["@supabase/supabase-js"], undefined);
+    assert.equal(pkg.dependencies["@supabase/ssr"], undefined);
+
+    const walk = (dir) => {
+      if (!fs.existsSync(dir)) return [];
+      return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        return entry.isDirectory() ? walk(full) : /\.(ts|tsx|js|mjs)$/.test(entry.name) ? [full] : [];
+      });
+    };
+
+    const filesToCheck = [
+      path.join(root, "proxy.ts"),
+      ...walk(path.join(root, "app")),
+      ...walk(path.join(root, "lib")),
+    ];
+
+    for (const file of filesToCheck) {
+      const content = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(content, /@supabase\/|createAdminClient|utils\/supabase/, `Unexpected Supabase reference in ${file}`);
+    }
+
+    const routinesScript = fs.readFileSync(path.join(root, "scripts", "deploy-neon-c1-routines.mjs"), "utf8");
+    assert.match(routinesScript, /deleted_by_role/);
+    assert.match(routinesScript, /reset_c1_sales_overview_data/);
   });
 
   await prisma.$disconnect();

@@ -1,12 +1,12 @@
 import "server-only";
 
-import { type SupabaseClient } from "@supabase/supabase-js";
-import { createAdminClient } from "@/lib/server/admin";
 import { prisma } from "@/lib/prisma";
 import type { OverdueInvoiceItem, OverdueKpiSummary, RiskStatus } from "@/types/overdue";
-import { syncFollowUpToMidEscalation, handleFollowUpLogDeletedFromMid, syncPendingOverdueToMidEscalations } from "./midEscalationSync";
-
-export const getSupabaseClient = createAdminClient;
+import {
+  syncFollowUpToMidEscalation,
+  handleFollowUpLogDeletedFromMid,
+  syncPendingOverdueToMidEscalations,
+} from "./midEscalationSync";
 
 function normalizeFollowUpStatusValue(status?: string | null): "pending" | "in_progress" | "promise_to_pay" | "completed" {
   const s = String(status ?? "").trim().toLowerCase();
@@ -27,15 +27,6 @@ export function describeSupabaseError(error: unknown) {
     return `${message}${code}${details}${hint}`;
   }
   return String(error ?? "Database operation failed.");
-}
-
-function chunkArray<T>(items: T[], size = 50): T[][] {
-  if (!items || !items.length) return [];
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
 }
 
 export type OverdueQueryOptions = {
@@ -125,9 +116,7 @@ export function calculateOverdueKpi(invoices: OverdueInvoiceItem[]): OverdueKpiS
   const total = invoices.reduce((sum, invoice) => sum + invoice.amount_overdue, 0);
   const critical = invoices.filter((invoice) => invoice.days_overdue > 60);
   const unassigned = invoices.filter((invoice) => !invoice.pic_assigned);
-  const averageDays = invoices.length
-    ? invoices.reduce((sum, invoice) => sum + invoice.days_overdue, 0) / invoices.length
-    : 0;
+  const averageDays = invoices.length ? invoices.reduce((sum, invoice) => sum + invoice.days_overdue, 0) / invoices.length : 0;
   const customerTotals = new Map<string, { name: string; outstanding: number; invoiceCount: number }>();
   let oldestInvoice: OverdueInvoiceItem | null = null;
 
@@ -146,8 +135,10 @@ export function calculateOverdueKpi(invoices: OverdueInvoiceItem[]): OverdueKpiS
       customerTotals.set(key, { name: customerName, outstanding: invoice.amount_overdue, invoiceCount: 1 });
     }
   }
-  const topContributingCustomer = [...customerTotals.values()]
-    .sort((left, right) => right.outstanding - left.outstanding || right.invoiceCount - left.invoiceCount || left.name.localeCompare(right.name))[0] ?? null;
+  const topContributingCustomer =
+    [...customerTotals.values()].sort(
+      (left, right) => right.outstanding - left.outstanding || right.invoiceCount - left.invoiceCount || left.name.localeCompare(right.name)
+    )[0] ?? null;
   const highRiskOutstanding = invoices
     .filter((invoice) => invoice.risk_status === "High Risk" || invoice.risk_status === "HIGH RISK")
     .reduce((sum, invoice) => sum + invoice.amount_overdue, 0);
@@ -176,17 +167,38 @@ export function calculateOverdueKpi(invoices: OverdueInvoiceItem[]): OverdueKpiS
   };
 }
 
-async function readValidatedOutstanding(client: SupabaseClient) {
-  const { data: stagingRows, error: stagingError } = await client
-    .from("c1_outstanding_staging_rows")
-    .select("invoice_number, customer_id, c1_customer_id, customer_name, outstanding_amount, due_date, created_at, job_number, mawb, c1_document_uploads!inner(validation_status)")
-    .eq("c1_document_uploads.validation_status", "validated")
-    .gt("outstanding_amount", 0)
-    .order("due_date", { ascending: true });
-  if (stagingError) throw stagingError;
+async function readValidatedOutstanding(): Promise<StagingOutstanding[]> {
+  const stagingRows = await prisma.c1OutstandingStagingRow.findMany({
+    where: {
+      document: { validationStatus: "validated" },
+      outstandingAmount: { gt: 0 },
+    },
+    select: {
+      invoiceNumber: true,
+      customerId: true,
+      c1CustomerId: true,
+      customerName: true,
+      outstandingAmount: true,
+      dueDate: true,
+      createdAt: true,
+      jobNumber: true,
+      mawb: true,
+    },
+    orderBy: { dueDate: "asc" },
+  });
 
-  const rows = (stagingRows ?? []) as StagingOutstanding[];
-  // Build lookup index of valid customer names prioritizing job_number -> mawb -> invoice_number
+  const rows: StagingOutstanding[] = stagingRows.map((r) => ({
+    invoice_number: r.invoiceNumber,
+    customer_id: r.customerId,
+    c1_customer_id: r.c1CustomerId,
+    customer_name: r.customerName,
+    outstanding_amount: Number(r.outstandingAmount),
+    due_date: r.dueDate.toISOString().slice(0, 10),
+    created_at: r.createdAt.toISOString(),
+    job_number: r.jobNumber,
+    mawb: r.mawb,
+  }));
+
   const validByJob = new Map<string, { customer_name: string; customer_id: string | null; c1_customer_id: string | null }>();
   const validByMawb = new Map<string, { customer_name: string; customer_id: string | null; c1_customer_id: string | null }>();
   for (const row of rows) {
@@ -200,7 +212,6 @@ async function readValidatedOutstanding(client: SupabaseClient) {
 
   const latestByInvoice = new Map<string, StagingOutstanding>();
   for (const rawRow of rows) {
-    // Fill customer identity using hierarchy: Job Number -> MAWB Number -> existing
     let row = rawRow;
     const hasValidCustomer = Boolean(row.customer_name && row.customer_name.trim().toLowerCase() !== "tidak ditemukan");
     if (!hasValidCustomer) {
@@ -240,32 +251,14 @@ async function readValidatedOutstanding(client: SupabaseClient) {
   return [...latestByInvoice.values()];
 }
 
-export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), client?: SupabaseClient) {
+export async function evaluateOverdueAlertsInSupabase(currentDate = new Date(), _client?: unknown) {
   const evaluationDate = dateOnly(currentDate);
 
-  try {
-    const rawResult = await prisma.$queryRawUnsafe<any[]>(
-      "SELECT public.c1_refresh_overdue_alerts($1::date) as result",
-      evaluationDate
-    );
-    const result = rawResult?.[0]?.result as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
-    if (result) {
-      await syncPendingOverdueToMidEscalations();
-      return {
-        evaluated: Number(result?.evaluated ?? 0),
-        overdue: Number(result?.overdue ?? 0),
-        deleted: Number(result?.deleted ?? 0),
-        evaluationDate: result?.evaluationDate ?? evaluationDate,
-      };
-    }
-  } catch (prismaErr) {
-    // fallback to supabase client
-  }
-
-  const supabase = client ?? getSupabaseClient();
-  const { data, error } = await supabase.rpc("c1_refresh_overdue_alerts", { p_evaluation_date: evaluationDate });
-  if (error) throw error;
-  const result = data as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
+  const rawResult = await prisma.$queryRawUnsafe<Array<{ result: unknown }>>(
+    "SELECT public.c1_refresh_overdue_alerts($1::date) as result",
+    evaluationDate
+  );
+  const result = rawResult?.[0]?.result as { evaluated?: number; overdue?: number; deleted?: number; evaluationDate?: string } | null;
   await syncPendingOverdueToMidEscalations();
   return {
     evaluated: Number(result?.evaluated ?? 0),
@@ -280,7 +273,7 @@ function toInvoice(
   staging: StagingOutstanding | undefined,
   assignment: AssignmentRow | undefined,
   customers: Map<string, CustomerIdentity>,
-  customersByName: Map<string, CustomerIdentity[]>,
+  customersByName: Map<string, CustomerIdentity[]>
 ): OverdueInvoiceItem {
   const days = row.days_overdue;
   const assignedTo = assignment?.assigned_to;
@@ -289,9 +282,10 @@ function toInvoice(
   const linkedCustomer = c1CustomerId ? customers.get(c1CustomerId) : undefined;
   const companyNameMatches = customersByName.get(normalizeCompanyName(staging?.customer_name)) ?? [];
   const customer = linkedCustomer ?? (companyNameMatches.length === 1 ? companyNameMatches[0] : undefined);
-  const customerName = customer?.customer_name?.trim()
-    || (staging?.customer_name && staging.customer_name.trim().toLowerCase() !== "tidak ditemukan" ? staging.customer_name.trim() : null)
-    || "Customer unavailable";
+  const customerName =
+    customer?.customer_name?.trim() ||
+    (staging?.customer_name && staging.customer_name.trim().toLowerCase() !== "tidak ditemukan" ? staging.customer_name.trim() : null) ||
+    "Customer unavailable";
 
   const contactName = customer?.pic_name?.trim() || "Contact not available";
   const contactPhone = customer?.pic_phone?.trim() || "Contact not available";
@@ -322,97 +316,87 @@ function toInvoice(
   };
 }
 
-export async function fetchOverdueAlertsFromSupabase(options: OverdueQueryOptions = {}, client?: SupabaseClient) {
-  const supabase = client ?? getSupabaseClient();
-  let alertsQuery = supabase
-    .from("c1_overdue_alert")
-    .select("invoice_id, customer_id, c1_customer_id, due_date, evaluation_date, days_overdue, overdue_alert, alert_status")
-    .gt("days_overdue", 0)
-    .order("due_date", { ascending: true });
-  if (options.onlyOverdue30 !== false) alertsQuery = alertsQuery.gt("days_overdue", 30);
-  if (options.startDate) alertsQuery = alertsQuery.gte("due_date", options.startDate);
-  if (options.endDateExclusive) alertsQuery = alertsQuery.lt("due_date", options.endDateExclusive);
+export async function fetchOverdueAlertsFromSupabase(options: OverdueQueryOptions = {}, _client?: unknown) {
+  const dueDateFilter: { gte?: Date; lt?: Date } = {};
+  if (options.startDate) dueDateFilter.gte = new Date(`${options.startDate}T00:00:00.000Z`);
+  if (options.endDateExclusive) dueDateFilter.lt = new Date(`${options.endDateExclusive}T00:00:00.000Z`);
 
-  const assignmentsPromise = (async (): Promise<{ data: AssignmentRow[]; error: null }> => {
-    try {
-      const res = await supabase
-        .from("c1_assignment")
-        .select("invoice_id, assigned_to, assigned_at, follow_up_status")
-        .order("assigned_at", { ascending: false });
-      return { data: (res.data ?? []) as AssignmentRow[], error: null };
-    } catch {
-      return { data: [] as AssignmentRow[], error: null };
-    }
-  })();
-  const completedLogsPromise = (async () => {
-    try {
-      const res = await supabase
-        .from("c1_follow_up_logs")
-        .select("invoice_id")
-        .in("follow_up_status", ["completed", "COMPLETED"]);
-      return res.data ?? [];
-    } catch {
-      return [];
-    }
-  })();
-
-  const [
-    { data: alerts, error: alertsError },
-    assignmentsResult,
-    completedLogs,
-    stagingRows,
-  ] = await Promise.all([
-    alertsQuery,
-    assignmentsPromise,
-    completedLogsPromise,
-    readValidatedOutstanding(supabase),
+  const [alertsRaw, assignmentsRaw, completedLogsRaw, stagingRows] = await Promise.all([
+    prisma.c1OverdueAlert.findMany({
+      where: {
+        daysOverdue: options.onlyOverdue30 !== false ? { gt: 30 } : { gt: 0 },
+        ...(Object.keys(dueDateFilter).length ? { dueDate: dueDateFilter } : {}),
+      },
+      orderBy: { dueDate: "asc" },
+    }),
+    prisma.c1Assignment
+      .findMany({
+        select: { invoiceId: true, assignedTo: true, assignedAt: true, followUpStatus: true },
+        orderBy: { assignedAt: "desc" },
+      })
+      .catch(() => []),
+    prisma.c1FollowUpLog
+      .findMany({
+        where: { followUpStatus: { in: ["completed", "COMPLETED"] } },
+        select: { invoiceId: true },
+      })
+      .catch(() => []),
+    readValidatedOutstanding(),
   ]);
-  if (alertsError) throw alertsError;
-  const assignments = assignmentsResult?.data ?? [];
-  const completedInvoiceIds = new Set(completedLogs.map((log: { invoice_id: string }) => log.invoice_id.trim().toLowerCase()));
 
+  const completedInvoiceIds = new Set(completedLogsRaw.map((log) => log.invoiceId.trim().toLowerCase()));
   const stagingByInvoice = new Map(stagingRows.map((row) => [row.invoice_number.trim().toLowerCase(), row]));
+
   const latestAssignments = new Map<string, AssignmentRow>();
-  for (const assignment of (assignments ?? []) as AssignmentRow[]) {
-    if (!latestAssignments.has(assignment.invoice_id)) latestAssignments.set(assignment.invoice_id, assignment);
+  for (const assignment of assignmentsRaw) {
+    if (!latestAssignments.has(assignment.invoiceId)) {
+      latestAssignments.set(assignment.invoiceId, {
+        invoice_id: assignment.invoiceId,
+        assigned_to: assignment.assignedTo,
+        assigned_at: assignment.assignedAt.toISOString(),
+        follow_up_status: assignment.followUpStatus,
+      });
+    }
   }
 
-  const alertsList = (alerts ?? []) as AlertRow[];
-  const customerIds = [...new Set(alertsList.flatMap((alert) => {
-    const staging = stagingByInvoice.get(alert.invoice_id.trim().toLowerCase());
-    return [alert.c1_customer_id, staging?.c1_customer_id].filter((id): id is string => Boolean(id));
-  }))];
+  const alertsList: AlertRow[] = alertsRaw.map((a) => ({
+    invoice_id: a.invoiceId,
+    customer_id: a.customerId,
+    c1_customer_id: a.c1CustomerId,
+    due_date: a.dueDate.toISOString().slice(0, 10),
+    evaluation_date: a.evaluationDate.toISOString().slice(0, 10),
+    days_overdue: a.daysOverdue,
+    overdue_alert: a.overdueAlert,
+    alert_status: a.alertStatus,
+  }));
+
+  const customerIds = [
+    ...new Set(
+      alertsList.flatMap((alert) => {
+        const staging = stagingByInvoice.get(alert.invoice_id.trim().toLowerCase());
+        return [alert.c1_customer_id, staging?.c1_customer_id].filter((id): id is string => Boolean(id));
+      })
+    ),
+  ];
+
   const customers = new Map<string, CustomerIdentity>();
-  const readCustomerRows = async (query: any) => {
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data ?? []) as Array<{
-      id: string;
-      company_name: string | null;
-      pic_name: string | null;
-      pic_phone: string | null;
-    }>;
-  };
-  const storeCustomer = (row: { id: string; company_name: string | null; pic_name: string | null; pic_phone: string | null }) => {
+  const storeCustomer = (row: { id: string; companyName: string | null; picName: string | null; picPhone: string | null }) => {
     customers.set(row.id, {
       customer_id: row.id,
-      customer_name: row.company_name,
-      pic_name: row.pic_name,
-      pic_phone: row.pic_phone,
+      customer_name: row.companyName,
+      pic_name: row.picName,
+      pic_phone: row.picPhone,
       branch: null,
       npwp: null,
     });
   };
+
   if (customerIds.length) {
-    const customerChunks = chunkArray(customerIds, 50);
-    const results = await Promise.all(customerChunks.map((chunk) => readCustomerRows(
-      supabase
-        .from("a1_customers")
-        .select("id, company_name, pic_name, pic_phone")
-        .is("deleted_at", null)
-        .in("id", chunk)
-    )));
-    results.flat().forEach(storeCustomer);
+    const rows = await prisma.a1Customer.findMany({
+      where: { deletedAt: null, id: { in: customerIds } },
+      select: { id: true, companyName: true, picName: true, picPhone: true },
+    });
+    rows.forEach(storeCustomer);
   }
 
   const needsNameFallback = alertsList.some((alert) => {
@@ -421,20 +405,14 @@ export async function fetchOverdueAlertsFromSupabase(options: OverdueQueryOption
     return !customerId || !customers.has(customerId);
   });
   if (needsNameFallback) {
-    const pageSize = 1000;
-    for (let from = 0; ; from += pageSize) {
-      const rows = await readCustomerRows(
-        supabase
-          .from("a1_customers")
-          .select("id, company_name, pic_name, pic_phone")
-          .is("deleted_at", null)
-          .order("id", { ascending: true })
-          .range(from, from + pageSize - 1)
-      );
-      rows.forEach(storeCustomer);
-      if (rows.length < pageSize) break;
-    }
+    const allCustomers = await prisma.a1Customer.findMany({
+      where: { deletedAt: null },
+      select: { id: true, companyName: true, picName: true, picPhone: true },
+      orderBy: { id: "asc" },
+    });
+    allCustomers.forEach(storeCustomer);
   }
+
   const customersByName = new Map<string, CustomerIdentity[]>();
   for (const customer of customers.values()) {
     const key = normalizeCompanyName(customer.customer_name);
@@ -445,17 +423,15 @@ export async function fetchOverdueAlertsFromSupabase(options: OverdueQueryOption
   }
 
   const invoices = alertsList
-    .filter((alert) => {
-      return !completedInvoiceIds.has(alert.invoice_id.trim().toLowerCase());
-    })
+    .filter((alert) => !completedInvoiceIds.has(alert.invoice_id.trim().toLowerCase()))
     .map((alert) =>
       toInvoice(
         alert,
         stagingByInvoice.get(alert.invoice_id.trim().toLowerCase()),
         latestAssignments.get(alert.invoice_id),
         customers,
-        customersByName,
-      ),
+        customersByName
+      )
     )
     .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.invoice_number.localeCompare(b.invoice_number));
 
@@ -467,43 +443,72 @@ export async function assignPicInSupabase(invoiceId: string, assignedTo: string,
   const cleanAssignedTo = assignedTo.trim();
   if (!cleanInvoiceId || !cleanAssignedTo) return { success: false, error: "Invoice and PIC are required." };
 
-  const supabase = getSupabaseClient();
-  const { data: alert, error: alertError } = await supabase
-    .from("c1_overdue_alert")
-    .select("invoice_id, overdue_alert")
-    .eq("invoice_id", cleanInvoiceId)
-    .maybeSingle();
-  if (alertError) throw alertError;
+  const alert = await prisma.c1OverdueAlert.findUnique({
+    where: { invoiceId: cleanInvoiceId },
+    select: { invoiceId: true, overdueAlert: true },
+  });
   if (!alert) return { success: false, error: "Overdue invoice not found." };
-  if (!alert.overdue_alert) return { success: false, error: "Invoice has not exceeded 30-day overdue threshold." };
+  if (!alert.overdueAlert) return { success: false, error: "Invoice has not exceeded 30-day overdue threshold." };
 
-  // Check if already assigned to this staff recently (within 60s) with ASSIGNED status to prevent double-click duplicates
-  const { data: existingAssignment } = await supabase
-    .from("c1_assignment")
-    .select("assignment_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, updated_by, created_at, payment_amount")
-    .eq("invoice_id", cleanInvoiceId)
-    .order("assigned_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const existingAssignment = await prisma.c1Assignment.findFirst({
+    where: { invoiceId: cleanInvoiceId },
+    orderBy: { assignedAt: "desc" },
+  });
 
   if (
     existingAssignment &&
-    existingAssignment.assigned_to === cleanAssignedTo &&
-    existingAssignment.follow_up_status === "ASSIGNED" &&
-    Date.now() - new Date(existingAssignment.assigned_at).getTime() < 60_000
+    existingAssignment.assignedTo === cleanAssignedTo &&
+    existingAssignment.followUpStatus === "ASSIGNED" &&
+    Date.now() - existingAssignment.assignedAt.getTime() < 60_000
   ) {
-    return { success: true, record: existingAssignment };
+    return {
+      success: true,
+      record: {
+        assignment_id: existingAssignment.assignmentId,
+        invoice_id: existingAssignment.invoiceId,
+        assigned_to: existingAssignment.assignedTo,
+        assigned_by: existingAssignment.assignedBy,
+        assigned_at: existingAssignment.assignedAt.toISOString(),
+        follow_up_status: existingAssignment.followUpStatus,
+        notes: existingAssignment.notes,
+        follow_up_action: existingAssignment.followUpAction,
+        promise_date: existingAssignment.promiseDate ? existingAssignment.promiseDate.toISOString().slice(0, 10) : null,
+        attachment_url: existingAssignment.attachmentUrl,
+        updated_by: existingAssignment.updatedBy,
+        created_at: existingAssignment.createdAt.toISOString(),
+        payment_amount: existingAssignment.paymentAmount ? Number(existingAssignment.paymentAmount) : 0,
+      },
+    };
   }
 
-  const { data, error } = await supabase.from("c1_assignment").insert({
-    invoice_id: cleanInvoiceId,
-    assigned_to: cleanAssignedTo,
-    assigned_by: assignedBy,
-    follow_up_status: "ASSIGNED",
-    notes: notes?.trim() || null,
-  }).select("assignment_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, updated_by, created_at, payment_amount").single();
-  if (error) throw error;
-  return { success: true, record: data };
+  const created = await prisma.c1Assignment.create({
+    data: {
+      invoiceId: cleanInvoiceId,
+      assignedTo: cleanAssignedTo,
+      assignedBy,
+      followUpStatus: "ASSIGNED",
+      notes: notes?.trim() || null,
+    },
+  });
+
+  return {
+    success: true,
+    record: {
+      assignment_id: created.assignmentId,
+      invoice_id: created.invoiceId,
+      assigned_to: created.assignedTo,
+      assigned_by: created.assignedBy,
+      assigned_at: created.assignedAt.toISOString(),
+      follow_up_status: created.followUpStatus,
+      notes: created.notes,
+      follow_up_action: created.followUpAction,
+      promise_date: created.promiseDate ? created.promiseDate.toISOString().slice(0, 10) : null,
+      attachment_url: created.attachmentUrl,
+      updated_by: created.updatedBy,
+      created_at: created.createdAt.toISOString(),
+      payment_amount: created.paymentAmount ? Number(created.paymentAmount) : 0,
+    },
+  };
 }
 
 export async function recordSettlementPaymentInSupabase(params: {
@@ -514,108 +519,98 @@ export async function recordSettlementPaymentInSupabase(params: {
   paymentDate?: string;
 }) {
   const cleanInvoiceId = params.invoiceId.trim();
-  const supabase = getSupabaseClient();
   const paymentDate = params.paymentDate || dateOnly(new Date());
   const refNo = `SETTLE-${params.assignmentId}`;
 
-  // 1. Find staging row to get customer info & outstanding amount
-  const { data: stagingData } = await supabase
-    .from("c1_outstanding_staging_rows")
-    .select("invoice_number, customer_id, c1_customer_id, customer_name, outstanding_amount, c1_document_uploads!inner(validation_status)")
-    .eq("c1_document_uploads.validation_status", "validated")
-    .ilike("invoice_number", cleanInvoiceId)
-    .order("created_at", { ascending: false })
-    .limit(1);
+  const staging = await prisma.c1OutstandingStagingRow.findFirst({
+    where: {
+      document: { validationStatus: "validated" },
+      invoiceNumber: { equals: cleanInvoiceId, mode: "insensitive" },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      invoiceNumber: true,
+      customerId: true,
+      c1CustomerId: true,
+      customerName: true,
+      outstandingAmount: true,
+    },
+  });
 
-  const staging = stagingData?.[0];
-  let targetCustomerId = staging?.c1_customer_id || staging?.customer_id;
-
+  let targetCustomerId = staging?.c1CustomerId || staging?.customerId || null;
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   let resolvedCustId: string | null = null;
   if (targetCustomerId && UUID_RE.test(String(targetCustomerId))) {
-    const { data: custRow } = await supabase
-      .from("a1_customers")
-      .select("id")
-      .eq("id", targetCustomerId)
-      .maybeSingle();
+    const custRow = await prisma.a1Customer.findUnique({ where: { id: targetCustomerId }, select: { id: true } });
     resolvedCustId = custRow?.id ?? null;
   }
 
-  // If customer ID is not set or not in a1_customers, lookup a1_customers by name
-  if (!resolvedCustId && staging?.customer_name) {
-    const { data: custByName } = await supabase
-      .from("a1_customers")
-      .select("id")
-      .ilike("company_name", staging.customer_name.trim())
-      .limit(1);
-    resolvedCustId = custByName?.[0]?.id ?? null;
+  if (!resolvedCustId && staging?.customerName) {
+    const custByName = await prisma.a1Customer.findFirst({
+      where: { companyName: { equals: staging.customerName.trim(), mode: "insensitive" } },
+      select: { id: true },
+    });
+    resolvedCustId = custByName?.id ?? null;
   }
 
-  // Fallback to any valid customer if still null
   if (!resolvedCustId) {
-    const { data: anyCust } = await supabase.from("a1_customers").select("id").limit(1);
-    resolvedCustId = anyCust?.[0]?.id ?? null;
+    const anyCust = await prisma.a1Customer.findFirst({ select: { id: true } });
+    resolvedCustId = anyCust?.id ?? null;
   }
 
   targetCustomerId = resolvedCustId;
+  const finalAmount = Math.max(1, params.amount > 0 ? params.amount : Number(staging?.outstandingAmount || 1));
 
-  const finalAmount = Math.max(1, params.amount > 0 ? params.amount : Number(staging?.outstanding_amount || 1));
-
-  // Check if payment with this reference already exists
-  const { data: existingPayment } = await supabase
-    .from("c1_payment_transactions")
-    .select("payment_id")
-    .eq("reference_no", refNo)
-    .maybeSingle();
+  const existingPayment = await prisma.c1PaymentTransaction.findFirst({
+    where: { referenceNote: refNo },
+    select: { paymentId: true },
+  });
 
   if (existingPayment) {
-    await supabase
-      .from("c1_payment_transactions")
-      .update({
+    await prisma.c1PaymentTransaction.update({
+      where: { paymentId: existingPayment.paymentId },
+      data: {
         amount: finalAmount,
-        payment_date: paymentDate,
-      })
-      .eq("payment_id", existingPayment.payment_id);
+        paymentDate: new Date(`${paymentDate}T00:00:00.000Z`),
+      },
+    });
   } else if (targetCustomerId) {
-    await supabase
-      .from("c1_payment_transactions")
-      .insert({
-        invoice_number: cleanInvoiceId,
-        customer_id: targetCustomerId,
+    await prisma.c1PaymentTransaction.create({
+      data: {
+        invoiceNumber: cleanInvoiceId,
+        customerId: targetCustomerId,
         amount: finalAmount,
-        payment_date: paymentDate,
-        reference_no: refNo,
-        entered_by: params.enteredBy,
-      });
+        paymentDate: new Date(`${paymentDate}T00:00:00.000Z`),
+        referenceNote: refNo,
+        recordedBy: params.enteredBy,
+      },
+    });
   }
 
-  // Delete from c1_overdue_alert so it immediately disappears
-  await supabase
-    .from("c1_overdue_alert")
-    .delete()
-    .ilike("invoice_id", cleanInvoiceId);
+  await prisma.c1OverdueAlert.deleteMany({
+    where: { invoiceId: { equals: cleanInvoiceId, mode: "insensitive" } },
+  });
 }
 
 export async function reverseSettlementPaymentInSupabase(assignmentId: string, invoiceId?: string) {
-  const supabase = getSupabaseClient();
   const refNo = `SETTLE-${assignmentId}`;
 
-  await supabase
-    .from("c1_payment_transactions")
-    .delete()
-    .eq("reference_no", refNo);
+  await prisma.c1PaymentTransaction.deleteMany({
+    where: { referenceNote: refNo },
+  });
 
   if (invoiceId) {
     const cleanInvoiceId = invoiceId.trim();
-    const { data: remainingCompleted } = await supabase
-      .from("c1_follow_up_logs")
-      .select("log_id")
-      .ilike("invoice_id", cleanInvoiceId)
-      .in("follow_up_status", ["completed", "COMPLETED"])
-      .neq("log_id", assignmentId)
-      .limit(1);
+    const remainingCompleted = await prisma.c1FollowUpLog.findFirst({
+      where: {
+        invoiceId: { equals: cleanInvoiceId, mode: "insensitive" },
+        followUpStatus: { in: ["completed", "COMPLETED"] },
+        logId: { not: assignmentId },
+      },
+      select: { logId: true },
+    });
 
-    if (!remainingCompleted || remainingCompleted.length === 0) {
+    if (!remainingCompleted) {
       try {
         await evaluateOverdueAlertsInSupabase();
       } catch (err) {
@@ -636,34 +631,60 @@ export async function deleteFollowUpProgressInSupabase(params: {
     return { success: false, error: "Assignment ID and Invoice ID are required." };
   }
 
-  const supabase = getSupabaseClient();
+  const existing = await prisma.c1FollowUpLog.findFirst({
+    where: {
+      logId: cleanAssignmentId,
+      invoiceId: { equals: cleanInvoiceId, mode: "insensitive" },
+    },
+    select: { logId: true, invoiceId: true, followUpStatus: true, paymentAmount: true },
+  });
 
-  const { data: existing, error: fetchError } = await supabase
-    .from("c1_follow_up_logs")
-    .select("log_id, invoice_id, follow_up_status, payment_amount")
-    .eq("log_id", cleanAssignmentId)
-    .ilike("invoice_id", cleanInvoiceId)
-    .single();
-
-  if (fetchError || !existing) {
+  if (!existing) {
     return { success: false, error: "Follow-up log not found." };
   }
 
-  if (String(existing.follow_up_status ?? "").trim().toLowerCase() === "completed") {
+  if (String(existing.followUpStatus ?? "").trim().toLowerCase() === "completed") {
     await reverseSettlementPaymentInSupabase(cleanAssignmentId, cleanInvoiceId);
   }
 
-  const { error: deleteError } = await supabase
-    .from("c1_follow_up_logs")
-    .delete()
-    .eq("log_id", cleanAssignmentId);
+  await prisma.c1FollowUpLog.delete({
+    where: { logId: cleanAssignmentId },
+  });
 
-  if (deleteError) throw deleteError;
-
-  // Sync deletion update to MID escalations safely
   await handleFollowUpLogDeletedFromMid(cleanInvoiceId);
-
   return { success: true };
+}
+
+function serializeFollowUpLog(row: {
+  logId: string;
+  invoiceId: string;
+  assignedTo: string;
+  assignedBy: string;
+  assignedAt: Date;
+  followUpStatus: string;
+  notes: string | null;
+  followUpAction: string | null;
+  promiseDate: Date | null;
+  attachmentUrl: string | null;
+  updatedBy: string | null;
+  createdAt: Date;
+  paymentAmount: unknown;
+}) {
+  return {
+    log_id: row.logId,
+    invoice_id: row.invoiceId,
+    assigned_to: row.assignedTo,
+    assigned_by: row.assignedBy,
+    assigned_at: row.assignedAt.toISOString(),
+    follow_up_status: row.followUpStatus,
+    notes: row.notes,
+    follow_up_action: row.followUpAction,
+    promise_date: row.promiseDate ? row.promiseDate.toISOString().slice(0, 10) : null,
+    attachment_url: row.attachmentUrl,
+    updated_by: row.updatedBy,
+    created_at: row.createdAt.toISOString(),
+    payment_amount: row.paymentAmount !== null && row.paymentAmount !== undefined ? Number(row.paymentAmount) : 0,
+  };
 }
 
 export async function recordFollowUpProgressInSupabase(params: {
@@ -680,32 +701,27 @@ export async function recordFollowUpProgressInSupabase(params: {
   const cleanInvoiceId = params.invoiceId.trim();
   if (!cleanInvoiceId) return { success: false, error: "Invoice ID is required." };
 
-  const supabase = getSupabaseClient();
   const assignedTo = params.assignedTo?.trim() || "STAFF";
-
   const normalizedStatus = normalizeFollowUpStatusValue(params.followUpStatus);
-  const insertData: Record<string, unknown> = {
-    invoice_id: cleanInvoiceId,
-    assigned_to: assignedTo,
-    assigned_by: params.updatedBy,
-    follow_up_status: normalizedStatus,
-    follow_up_action: params.followUpAction || null,
-    promise_date: params.promiseDate || null,
-    notes: params.notes?.trim() || null,
-    attachment_url: params.attachmentUrl || null,
-    updated_by: params.updatedBy,
-    payment_amount: params.paymentAmount ? Number(params.paymentAmount) : 0,
-  };
 
-  const { data, error } = await supabase
-    .from("c1_follow_up_logs")
-    .insert(insertData)
-    .select("log_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, updated_by, created_at, payment_amount")
-    .single();
+  const created = await prisma.c1FollowUpLog.create({
+    data: {
+      invoiceId: cleanInvoiceId,
+      assignedTo,
+      assignedBy: params.updatedBy,
+      followUpStatus: normalizedStatus,
+      followUpAction: params.followUpAction || null,
+      promiseDate: params.promiseDate ? new Date(`${params.promiseDate}T00:00:00.000Z`) : null,
+      notes: params.notes?.trim() || null,
+      attachmentUrl: params.attachmentUrl || null,
+      updatedBy: params.updatedBy,
+      paymentAmount: params.paymentAmount ? Number(params.paymentAmount) : 0,
+    },
+  });
 
-  if (error) throw error;
+  const data = serializeFollowUpLog(created);
 
-  if (data && normalizedStatus === "completed") {
+  if (normalizedStatus === "completed") {
     try {
       await recordSettlementPaymentInSupabase({
         invoiceId: cleanInvoiceId,
@@ -718,19 +734,17 @@ export async function recordFollowUpProgressInSupabase(params: {
     }
   }
 
-  if (data) {
-    await syncFollowUpToMidEscalation({
-      logId: data.log_id,
-      invoiceId: cleanInvoiceId,
-      followUpStatus: data.follow_up_status,
-      followUpAction: data.follow_up_action,
-      promiseDate: data.promise_date ? String(data.promise_date) : null,
-      notes: data.notes,
-      assignedTo: data.assigned_to,
-      updatedBy: data.updated_by,
-      paymentAmount: data.payment_amount ? Number(data.payment_amount) : 0,
-    });
-  }
+  await syncFollowUpToMidEscalation({
+    logId: data.log_id,
+    invoiceId: cleanInvoiceId,
+    followUpStatus: data.follow_up_status,
+    followUpAction: data.follow_up_action,
+    promiseDate: data.promise_date,
+    notes: data.notes,
+    assignedTo: data.assigned_to,
+    updatedBy: data.updated_by,
+    paymentAmount: Number(data.payment_amount) || 0,
+  });
 
   return { success: true, record: data };
 }
@@ -750,90 +764,92 @@ export async function updateFollowUpProgressInSupabase(params: {
   const cleanAssignmentId = params.assignmentId.trim();
   if (!cleanAssignmentId) return { success: false, error: "Assignment ID is required." };
 
-  const supabase = getSupabaseClient();
   const updateData: Record<string, unknown> = {
-    updated_by: params.updatedBy,
+    updatedBy: params.updatedBy,
   };
 
-  const normalizedUpdateStatus = params.followUpStatus !== undefined
-    ? normalizeFollowUpStatusValue(params.followUpStatus)
-    : undefined;
-  if (normalizedUpdateStatus !== undefined) updateData.follow_up_status = normalizedUpdateStatus;
-  if (params.followUpAction !== undefined) updateData.follow_up_action = params.followUpAction;
-  if (params.promiseDate !== undefined) updateData.promise_date = params.promiseDate;
+  const normalizedUpdateStatus = params.followUpStatus !== undefined ? normalizeFollowUpStatusValue(params.followUpStatus) : undefined;
+  if (normalizedUpdateStatus !== undefined) updateData.followUpStatus = normalizedUpdateStatus;
+  if (params.followUpAction !== undefined) updateData.followUpAction = params.followUpAction;
+  if (params.promiseDate !== undefined) {
+    updateData.promiseDate = params.promiseDate ? new Date(`${params.promiseDate}T00:00:00.000Z`) : null;
+  }
   if (params.notes !== undefined) updateData.notes = params.notes?.trim() || null;
-  if (params.attachmentUrl !== undefined) updateData.attachment_url = params.attachmentUrl;
-  if (params.paymentAmount !== undefined) updateData.payment_amount = params.paymentAmount ? Number(params.paymentAmount) : 0;
-  if (params.assignedTo !== undefined && params.assignedTo?.trim()) updateData.assigned_to = params.assignedTo.trim();
+  if (params.attachmentUrl !== undefined) updateData.attachmentUrl = params.attachmentUrl;
+  if (params.paymentAmount !== undefined) updateData.paymentAmount = params.paymentAmount ? Number(params.paymentAmount) : 0;
+  if (params.assignedTo !== undefined && params.assignedTo?.trim()) updateData.assignedTo = params.assignedTo.trim();
 
-  let query = supabase.from("c1_follow_up_logs").update(updateData).eq("log_id", cleanAssignmentId);
   if (params.invoiceId?.trim()) {
-    query = query.eq("invoice_id", params.invoiceId.trim());
+    const existing = await prisma.c1FollowUpLog.findFirst({
+      where: { logId: cleanAssignmentId, invoiceId: params.invoiceId.trim() },
+      select: { logId: true },
+    });
+    if (!existing) throw new Error("Follow-up log not found.");
   }
 
-  const { data, error } = await query
-    .select("log_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, updated_by, created_at, payment_amount")
-    .single();
+  const updated = await prisma.c1FollowUpLog.update({
+    where: { logId: cleanAssignmentId },
+    data: updateData,
+  });
 
-  if (error) throw error;
+  const data = serializeFollowUpLog(updated);
 
-  if (data) {
-    if (normalizedUpdateStatus === "completed") {
-      try {
-        await recordSettlementPaymentInSupabase({
-          invoiceId: data.invoice_id,
-          assignmentId: data.log_id,
-          amount: Number(data.payment_amount) || 0,
-          enteredBy: params.updatedBy,
-        });
-      } catch (settleErr) {
-        console.error("Failed to update settlement payment:", settleErr);
-      }
-    } else if (normalizedUpdateStatus) {
-      try {
-        await reverseSettlementPaymentInSupabase(cleanAssignmentId, data.invoice_id);
-      } catch (revErr) {
-        console.error("Failed to reverse settlement payment:", revErr);
-      }
+  if (normalizedUpdateStatus === "completed") {
+    try {
+      await recordSettlementPaymentInSupabase({
+        invoiceId: data.invoice_id,
+        assignmentId: data.log_id,
+        amount: Number(data.payment_amount) || 0,
+        enteredBy: params.updatedBy,
+      });
+    } catch (settleErr) {
+      console.error("Failed to update settlement payment:", settleErr);
+    }
+  } else if (normalizedUpdateStatus) {
+    try {
+      await reverseSettlementPaymentInSupabase(cleanAssignmentId, data.invoice_id);
+    } catch (revErr) {
+      console.error("Failed to reverse settlement payment:", revErr);
     }
   }
 
-  if (data) {
-    await syncFollowUpToMidEscalation({
-      logId: data.log_id,
-      invoiceId: data.invoice_id,
-      followUpStatus: data.follow_up_status,
-      followUpAction: data.follow_up_action,
-      promiseDate: data.promise_date ? String(data.promise_date) : null,
-      notes: data.notes,
-      assignedTo: data.assigned_to,
-      updatedBy: data.updated_by,
-      paymentAmount: data.payment_amount ? Number(data.payment_amount) : 0,
-    });
-  }
+  await syncFollowUpToMidEscalation({
+    logId: data.log_id,
+    invoiceId: data.invoice_id,
+    followUpStatus: data.follow_up_status,
+    followUpAction: data.follow_up_action,
+    promiseDate: data.promise_date,
+    notes: data.notes,
+    assignedTo: data.assigned_to,
+    updatedBy: data.updated_by,
+    paymentAmount: Number(data.payment_amount) || 0,
+  });
 
   return { success: true, record: data };
 }
 
 export async function fetchAssignmentHistoryInSupabase(invoiceId: string) {
   try {
-    const supabase = getSupabaseClient();
-    const [{ data: assignmentRows, error: assignmentError }, { data: logRows, error: logError }] = await Promise.all([
-      supabase
-        .from("c1_assignment")
-        .select("assignment_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, created_at")
-        .eq("invoice_id", invoiceId)
-        .order("assigned_at", { ascending: false }),
-      supabase
-        .from("c1_follow_up_logs")
-        .select("log_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, updated_by, created_at, payment_amount")
-        .eq("invoice_id", invoiceId)
-        .order("assigned_at", { ascending: false }),
+    const [assignmentRows, logRows] = await Promise.all([
+      prisma.c1Assignment.findMany({
+        where: { invoiceId },
+        orderBy: { assignedAt: "desc" },
+      }),
+      prisma.c1FollowUpLog.findMany({
+        where: { invoiceId },
+        orderBy: { assignedAt: "desc" },
+      }),
     ]);
-    if (assignmentError || logError) return [];
 
-    const assignmentEvents = (assignmentRows ?? []).map((row) => ({
-      ...row,
+    const assignmentEvents = assignmentRows.map((row) => ({
+      assignment_id: row.assignmentId,
+      invoice_id: row.invoiceId,
+      assigned_to: row.assignedTo,
+      assigned_by: row.assignedBy,
+      assigned_at: row.assignedAt.toISOString(),
+      follow_up_status: row.followUpStatus,
+      notes: row.notes,
+      created_at: row.createdAt.toISOString(),
       event_type: "ASSIGNMENT",
       log_id: null,
       follow_up_action: null,
@@ -842,15 +858,18 @@ export async function fetchAssignmentHistoryInSupabase(invoiceId: string) {
       updated_by: null,
       payment_amount: null,
     }));
-    const followUpEvents = (logRows ?? []).map((row) => ({
-      ...row,
+
+    const followUpEvents = logRows.map((row) => ({
+      ...serializeFollowUpLog(row),
       event_type: "FOLLOW_UP",
-      assignment_id: row.log_id,
+      assignment_id: row.logId,
     }));
+
     const rows = [...assignmentEvents, ...followUpEvents].sort(
-      (a, b) => new Date(b.assigned_at).getTime() - new Date(a.assigned_at).getTime(),
-    ) as any[];
-    const deduplicated: any[] = [];
+      (a, b) => new Date(b.assigned_at).getTime() - new Date(a.assigned_at).getTime()
+    );
+
+    const deduplicated: Array<(typeof rows)[number]> = [];
     for (const row of rows) {
       const prev = deduplicated[deduplicated.length - 1];
       if (
@@ -871,4 +890,3 @@ export async function fetchAssignmentHistoryInSupabase(invoiceId: string) {
     return [];
   }
 }
-

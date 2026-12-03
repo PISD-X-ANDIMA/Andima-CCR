@@ -9,7 +9,7 @@ test("README.md follows reference structure, documents CCR completely, and conta
   assert.match(readme, /## Daftar Isi/);
   assert.match(readme, /## Tech Stack & Versi Software/);
   assert.match(readme, /## Struktur Direktori/);
-  assert.match(readme, /## Skema Database & Arsitektur Hybrid/);
+  assert.match(readme, /## Skema Database & Arsitektur Pure Neon/);
   assert.match(readme, /## Panduan Instalasi, Migrasi & Pengembangan Lokal/);
   assert.match(readme, /## Menjalankan Aplikasi & Verifikasi/);
   assert.match(readme, /## Integrasi API MID/);

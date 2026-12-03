@@ -1,7 +1,5 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { getSupabaseClient } from "./supabaseApi";
-import { createAdminClient } from "@/lib/server/admin";
 import { calculateOverdueKpi, fetchOverdueAlertsFromSupabase } from "@/lib/supabaseOverdueApi";
 import { MidEscalationRecord } from "@/types/overdue";
 
@@ -74,41 +72,12 @@ export async function fetchMidEscalationsFromSupabase(query: MidEscalationsQuery
       limit,
       totalPages: Math.ceil(total / limit) || 1,
     };
-  } catch {
-    // fallback to supabase client
-    const supabase = getSupabaseClient();
-    const offset = (page - 1) * limit;
-
-    let builder = supabase
-      .from("c1_mid_escalations")
-      .select("*", { count: "exact" });
-
-    if (query.status && query.status !== "all") {
-      builder = builder.eq("status", query.status);
-    }
-    if (query.priority && query.priority !== "all") {
-      builder = builder.eq("priority", query.priority);
-    }
-    if (query.search && query.search.trim()) {
-      const q = query.search.trim();
-      builder = builder.or(`invoice_id.ilike.%${q}%,judul_issue.ilike.%${q}%,customer_name.ilike.%${q}%,staff_name.ilike.%${q}%`);
-    }
-
-    const { data, count, error } = await builder
-      .order("date", { ascending: false })
-      .range(offset, offset + limit - 1);
-
-    if (error) {
-      console.error("Error fetching MID escalations:", error);
-      return { data: [] as MidEscalationRecord[], total: 0, error: error.message };
-    }
-
+  } catch (err) {
+    console.error("Error fetching MID escalations:", err);
     return {
-      data: (data ?? []) as MidEscalationRecord[],
-      total: count ?? 0,
-      page,
-      limit,
-      totalPages: Math.ceil((count ?? 0) / limit) || 1,
+      data: [] as MidEscalationRecord[],
+      total: 0,
+      error: err instanceof Error ? err.message : "Database error",
     };
   }
 }
@@ -147,11 +116,9 @@ function matchesFilter(value: string | undefined, expected: string) {
 export async function fetchMidOverdueInvoicesWithLogs(query: MidOverdueQuery = {}) {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(100, Math.max(1, query.limit ?? 20));
-  const admin = createAdminClient();
-  const { invoices } = await fetchOverdueAlertsFromSupabase(
-    { onlyOverdue30: query.onlyOverdue30 ?? false },
-    admin
-  );
+  const { invoices } = await fetchOverdueAlertsFromSupabase({
+    onlyOverdue30: query.onlyOverdue30 ?? false,
+  });
 
   const search = query.search?.trim().toLowerCase() ?? "";
   const status = query.status?.trim().toLowerCase() ?? "";
@@ -200,83 +167,80 @@ export async function fetchMidOverdueInvoicesWithLogs(query: MidOverdueQuery = {
 
   const logsByInvoice = new Map<string, MidOverdueLogItem[]>();
   if (invoiceKeys.length > 0) {
-    const { data: logRows } = await admin
-      .from("c1_follow_up_logs")
-      .select(
-        "log_id, invoice_id, assigned_to, assigned_by, assigned_at, follow_up_status, notes, follow_up_action, promise_date, attachment_url, payment_amount"
-      )
-      .in("invoice_id", invoiceKeys)
-      .order("assigned_at", { ascending: false });
+    const logRows = await prisma.c1FollowUpLog.findMany({
+      where: { invoiceId: { in: invoiceKeys } },
+      orderBy: { assignedAt: "desc" },
+      select: {
+        logId: true,
+        invoiceId: true,
+        assignedTo: true,
+        assignedBy: true,
+        assignedAt: true,
+        followUpStatus: true,
+        notes: true,
+        followUpAction: true,
+        promiseDate: true,
+        attachmentUrl: true,
+        paymentAmount: true,
+      },
+    });
 
-    const rows = (logRows ?? []) as Array<{
-      log_id: string;
-      invoice_id: string;
-      assigned_to: string;
-      assigned_by: string;
-      assigned_at: string;
-      follow_up_status: string;
-      notes: string | null;
-      follow_up_action: string | null;
-      promise_date: string | null;
-      attachment_url: string | null;
-      payment_amount: number | null;
-    }>;
-
-    const assignedByIds = [...new Set(rows.map((r) => r.assigned_by).filter(Boolean))];
-    const assignedToIds = [...new Set(rows.map((r) => r.assigned_to).filter(Boolean))];
-    const orClauses: string[] = [];
-    if (assignedByIds.length) {
-      orClauses.push(`auth_user_id.in.(${assignedByIds.join(",")})`);
-      orClauses.push(`id.in.(${assignedByIds.join(",")})`);
-    }
-    if (assignedToIds.length) {
-      orClauses.push(`employee_id.in.(${assignedToIds.join(",")})`);
-    }
-
+    const assignedByIds = [...new Set(logRows.map((r) => r.assignedBy).filter(Boolean))];
+    const assignedToIds = [...new Set(logRows.map((r) => r.assignedTo).filter(Boolean))];
     const profileMap = new Map<string, { full_name: string; resolved_role: string }>();
-    if (orClauses.length) {
-      const { data: profiles } = await admin
-        .from("b2_register")
-        .select("auth_user_id, id, employee_id, full_name, resolved_role")
-        .or(orClauses.join(","));
 
-      for (const p of (profiles ?? []) as Array<{
-        auth_user_id?: string | null;
-        id?: string | null;
-        employee_id?: string | null;
-        full_name?: string | null;
-        resolved_role?: string | null;
-      }>) {
+    if (assignedByIds.length > 0 || assignedToIds.length > 0) {
+      const orConditions: Array<Record<string, unknown>> = [];
+      if (assignedByIds.length > 0) {
+        orConditions.push({ authUserId: { in: assignedByIds } });
+        orConditions.push({ id: { in: assignedByIds } });
+      }
+      if (assignedToIds.length > 0) {
+        orConditions.push({ employeeId: { in: assignedToIds } });
+      }
+
+      const profiles = await prisma.b2Register.findMany({
+        where: { OR: orConditions },
+        select: {
+          authUserId: true,
+          id: true,
+          employeeId: true,
+          fullName: true,
+          resolvedRole: true,
+        },
+      });
+
+      for (const p of profiles) {
         const entry = {
-          full_name: p.full_name || "Unknown",
-          resolved_role: p.resolved_role || "STAFF",
+          full_name: p.fullName || "Unknown",
+          resolved_role: p.resolvedRole || "STAFF",
         };
-        if (p.auth_user_id) profileMap.set(p.auth_user_id, entry);
+        if (p.authUserId) profileMap.set(p.authUserId, entry);
         if (p.id) profileMap.set(p.id, entry);
-        if (p.employee_id) profileMap.set(p.employee_id, entry);
+        if (p.employeeId) profileMap.set(p.employeeId, entry);
       }
     }
 
-    for (const row of rows) {
-      const byProfile = profileMap.get(row.assigned_by);
-      const toProfile = profileMap.get(row.assigned_to);
+    for (const row of logRows) {
+      const byProfile = profileMap.get(row.assignedBy);
+      const toProfile = profileMap.get(row.assignedTo);
       const item: MidOverdueLogItem = {
-        log_id: row.log_id,
-        invoice_id: row.invoice_id,
-        assigned_to: row.assigned_to,
-        assigned_to_name: toProfile?.full_name || row.assigned_to,
-        assigned_by: row.assigned_by,
-        assigned_by_name: byProfile?.full_name || row.assigned_by,
+        log_id: row.logId,
+        invoice_id: row.invoiceId,
+        assigned_to: row.assignedTo,
+        assigned_to_name: toProfile?.full_name || row.assignedTo,
+        assigned_by: row.assignedBy,
+        assigned_by_name: byProfile?.full_name || row.assignedBy,
         assigned_by_role: byProfile?.resolved_role || "STAFF",
-        assigned_at: row.assigned_at,
-        follow_up_status: row.follow_up_status,
-        follow_up_action: row.follow_up_action,
-        promise_date: row.promise_date,
+        assigned_at: row.assignedAt.toISOString(),
+        follow_up_status: row.followUpStatus,
+        follow_up_action: row.followUpAction,
+        promise_date: row.promiseDate ? row.promiseDate.toISOString().slice(0, 10) : null,
         notes: row.notes,
-        payment_amount: row.payment_amount !== null ? Number(row.payment_amount) : null,
-        attachment_url: row.attachment_url,
+        payment_amount: row.paymentAmount !== null ? Number(row.paymentAmount) : null,
+        attachment_url: row.attachmentUrl,
       };
-      const key = row.invoice_id.trim().toLowerCase();
+      const key = row.invoiceId.trim().toLowerCase();
       const bucket = logsByInvoice.get(key) ?? [];
       bucket.push(item);
       logsByInvoice.set(key, bucket);

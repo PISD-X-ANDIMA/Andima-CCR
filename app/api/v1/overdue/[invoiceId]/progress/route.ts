@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, checkOrigin, requireSession } from "@/lib/server/http";
 import { getCcrProfile, canUseCcr } from "@/lib/server/authorization";
-import { createAdminClient } from "@/lib/server/admin";
+import { prisma } from "@/lib/prisma";
 import { uploadStorageFile, getSignedStorageUrl } from "@/lib/server/neonStorage";
 import {
   recordFollowUpProgressInSupabase,
@@ -60,29 +60,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
           await uploadStorageFile(storagePath, buffer, file.type || "application/octet-stream", "c1-document-uploads");
           attachmentUrl = await getSignedStorageUrl(storagePath, 60 * 60 * 24 * 30, "c1-document-uploads");
         } catch (storageErr) {
-          // Fallback to Supabase Storage if configured
-          try {
-            const admin = createAdminClient();
-            const { error: uploadError } = await admin.storage
-              .from("c1-document-uploads")
-              .upload(storagePath, buffer, {
-                contentType: file.type || "application/octet-stream",
-                upsert: false,
-              });
-
-            if (uploadError) {
-              console.error("Failed to upload evidence file", uploadError);
-              return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
-            }
-
-            const { data: signedData } = await admin.storage
-              .from("c1-document-uploads")
-              .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
-
-            attachmentUrl = signedData?.signedUrl ?? storagePath;
-          } catch {
-            return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
-          }
+          console.error("Failed to upload evidence file", storageErr);
+          return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
         }
       }
     } else {
@@ -181,29 +160,8 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
           await uploadStorageFile(storagePath, buffer, file.type || "application/octet-stream", "c1-document-uploads");
           attachmentUrl = await getSignedStorageUrl(storagePath, 60 * 60 * 24 * 30, "c1-document-uploads");
         } catch (storageErr) {
-          // Fallback to Supabase Storage if configured
-          try {
-            const admin = createAdminClient();
-            const { error: uploadError } = await admin.storage
-              .from("c1-document-uploads")
-              .upload(storagePath, buffer, {
-                contentType: file.type || "application/octet-stream",
-                upsert: false,
-              });
-
-            if (uploadError) {
-              console.error("Failed to upload evidence file", uploadError);
-              return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
-            }
-
-            const { data: signedData } = await admin.storage
-              .from("c1-document-uploads")
-              .createSignedUrl(storagePath, 60 * 60 * 24 * 30);
-
-            attachmentUrl = signedData?.signedUrl ?? storagePath;
-          } catch {
-            return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
-          }
+          console.error("Failed to upload evidence file", storageErr);
+          return apiError("Gagal mengunggah bukti progress.", 500, "UPLOAD_FAILED");
         }
       }
     } else {
@@ -235,15 +193,13 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ invoi
       return apiError("Assignment ID wajib disertakan untuk update.", 400, "MISSING_ASSIGNMENT_ID");
     }
 
-    const admin = createAdminClient();
-    const { data: existingAsg } = await admin
-      .from("c1_follow_up_logs")
-      .select("assigned_by")
-      .eq("log_id", assignmentId)
-      .maybeSingle();
+    const existingAsg = await prisma.c1FollowUpLog.findUnique({
+      where: { logId: assignmentId },
+      select: { assignedBy: true },
+    });
 
     if (!existingAsg) return apiError("Follow-up log not found.", 404, "NOT_FOUND");
-    if (existingAsg.assigned_by !== session.user!.id) {
+    if (existingAsg.assignedBy !== session.user!.id) {
       return apiError("Anda hanya dapat mengedit log yang Anda buat sendiri.", 403, "FORBIDDEN");
     }
 
@@ -299,15 +255,13 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ invo
       return apiError("Assignment ID is required to delete.", 400, "MISSING_ASSIGNMENT_ID");
     }
 
-    const admin = createAdminClient();
-    const { data: existingAsg } = await admin
-      .from("c1_follow_up_logs")
-      .select("assigned_by")
-      .eq("log_id", assignmentId)
-      .maybeSingle();
+    const existingAsg = await prisma.c1FollowUpLog.findUnique({
+      where: { logId: assignmentId },
+      select: { assignedBy: true },
+    });
 
     if (!existingAsg) return apiError("Follow-up log not found.", 404, "NOT_FOUND");
-    if (existingAsg.assigned_by !== session.user!.id) {
+    if (existingAsg.assignedBy !== session.user!.id) {
       return apiError("Anda hanya dapat menghapus log yang Anda buat sendiri.", 403, "FORBIDDEN");
     }
 

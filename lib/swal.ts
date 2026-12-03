@@ -206,7 +206,6 @@ export function showToast(options: SwalToastOptions) {
     timer: options.timer ?? 3000,
     timerProgressBar: true,
     scrollbarPadding: false,
-    heightAuto: false,
     customClass: {
       popup: "ccr-swal-toast",
       title: "ccr-swal-toast-title",

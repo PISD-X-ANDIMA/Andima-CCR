@@ -483,8 +483,8 @@ test("MID overdue invoices with follow-up logs GET endpoint + alias + docs work 
 
   const midApiSource = readFileSync(new URL("../lib/supabaseMidApi.ts", import.meta.url), "utf8");
   assert.match(midApiSource, /export async function fetchMidOverdueInvoicesWithLogs/);
-  assert.match(midApiSource, /c1_follow_up_logs/);
-  assert.match(midApiSource, /b2_register/);
+  assert.match(midApiSource, /c1FollowUpLog/);
+  assert.match(midApiSource, /b2Register/);
 
   const vm = await import("node:vm");
   const ts = (await import("typescript")).default;

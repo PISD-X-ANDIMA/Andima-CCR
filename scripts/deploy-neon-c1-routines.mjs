@@ -30,6 +30,10 @@ for (const [table, col] of tablesAndCols) {
 }
 console.log("Verified UUID column defaults.");
 
+await prisma.$executeRawUnsafe(
+  "ALTER TABLE public.c1_document_deletion_audit ALTER COLUMN deleted_by_role SET DEFAULT 'STAFF'"
+).catch(() => {});
+
 // 2. All C1 functions and procedures
 const procedures = [
   // clean company name
@@ -275,6 +279,7 @@ const procedures = [
    declare
      target public.c1_document_uploads%rowtype;
      audit_key uuid;
+     v_deleted_by_role text := 'STAFF';
    begin
      select * into target
      from public.c1_document_uploads
@@ -291,12 +296,21 @@ const procedures = [
        raise exception using message = 'DOCUMENT_STATUS_NOT_DELETABLE', errcode = 'P0001';
      end if;
 
+     if p_deleted_by is not null then
+       select coalesce(nullif(trim(resolved_role), ''), 'STAFF')
+       into v_deleted_by_role
+       from public.b2_register
+       where auth_user_id = p_deleted_by or id = p_deleted_by
+       limit 1;
+       v_deleted_by_role := coalesce(v_deleted_by_role, 'STAFF');
+     end if;
+
      insert into public.c1_document_deletion_audit (
        document_id, file_name, document_type, validation_status,
-       uploader_user_id, deleted_by, storage_bucket, storage_path
+       uploader_user_id, deleted_by, deleted_by_role, storage_bucket, storage_path
      ) values (
        target.id, target.file_name, target.document_type, target.validation_status,
-       target.uploader_user_id, p_deleted_by, target.storage_bucket, target.storage_path
+       target.uploader_user_id, p_deleted_by, v_deleted_by_role, target.storage_bucket, target.storage_path
      ) returning audit_id into audit_key;
 
      if to_regclass('public.b1_salesperform_board') is not null then
@@ -365,6 +379,7 @@ const procedures = [
 
      delete from public.c1_company_sales_staging_rows where document_id = target.id;
      delete from public.c1_outstanding_staging_rows where document_id = target.id;
+     perform public.c1_cleanup_unreferenced_upload_customers(target.id);
      delete from public.c1_document_uploads where id = target.id;
 
      if target.document_type = 'OUTSTANDING_REPORT' then
@@ -391,7 +406,7 @@ const procedures = [
      from (
        select date_trunc('month', r.period_month)::date as period_month,
               sum(r.revenue)::numeric as revenue,
-              sum(r.total_cost)::numeric as cost
+              sum(coalesce(nullif(r.total_cost, 0), r.trucking_cost + r.handling_cost + r.storage_cost + r.other_operational_cost))::numeric as cost
        from public.c1_company_sales_staging_rows r
        join public.c1_document_uploads d on d.id = r.document_id and d.validation_status = 'validated'
        group by date_trunc('month', r.period_month)::date
@@ -530,7 +545,7 @@ const procedures = [
      where p_start_period < p_end_period_exclusive
    ), sales as (
      select date_trunc('month', r.period_month)::date as period_month,
-       sum(r.revenue)::numeric as revenue, sum(r.total_cost)::numeric as cost
+       sum(r.revenue)::numeric as revenue, sum(coalesce(nullif(r.total_cost, 0), r.trucking_cost + r.handling_cost + r.storage_cost + r.other_operational_cost))::numeric as cost
      from public.c1_company_sales_staging_rows r
      join public.c1_document_uploads d on d.id = r.document_id
      where d.validation_status = 'validated'
@@ -685,7 +700,8 @@ const procedures = [
    ),
    sales_rows as (
      select coalesce(ci.canonical_customer_id, r.c1_customer_id) as customer_id,
-            r.period_month, r.revenue, r.total_cost
+            r.period_month, r.revenue,
+            coalesce(nullif(r.total_cost, 0), r.trucking_cost + r.handling_cost + r.storage_cost + r.other_operational_cost) as total_cost
      from public.c1_company_sales_staging_rows r
      join valid_sales_docs d on d.id = r.document_id
      left join customer_identity ci on ci.source_customer_id = r.c1_customer_id
@@ -1051,7 +1067,70 @@ const procedures = [
 
      return new;
    end;
-   $function$;`
+   $function$;`,
+
+  // reset all C1 sales overview & uploaded document data cleanly
+  `create or replace function public.reset_c1_sales_overview_data()
+   returns jsonb
+   language plpgsql
+   security definer
+   set search_path = public
+   as $$
+   declare
+     v_docs integer := 0;
+     v_sales integer := 0;
+     v_outstanding integer := 0;
+     v_overdue integer := 0;
+     v_mid integer := 0;
+     v_payments integer := 0;
+     v_logs integer := 0;
+     v_assignments integer := 0;
+     v_macro integer := 0;
+     v_customers integer := 0;
+   begin
+     delete from public.c1_document_validation_errors;
+     delete from public.c1_company_sales_staging_rows;
+     get diagnostics v_sales = row_count;
+     delete from public.c1_outstanding_staging_rows;
+     get diagnostics v_outstanding = row_count;
+     delete from public.c1_overdue_alert;
+     get diagnostics v_overdue = row_count;
+     delete from public.c1_mid_escalations;
+     get diagnostics v_mid = row_count;
+     delete from public.c1_payment_transactions;
+     get diagnostics v_payments = row_count;
+     delete from public.c1_follow_up_logs;
+     get diagnostics v_logs = row_count;
+     delete from public.c1_assignment;
+     get diagnostics v_assignments = row_count;
+     delete from public.c1_macro_metric;
+     get diagnostics v_macro = row_count;
+     delete from public.c1_document_uploads;
+     get diagnostics v_docs = row_count;
+
+     delete from public.a1_customers c
+     where c.company_code like 'UPLOAD-%'
+       and not exists (select 1 from public.c1_company_sales_staging_rows s where s.c1_customer_id = c.id or s.customer_id = c.id)
+       and not exists (select 1 from public.c1_outstanding_staging_rows o where o.c1_customer_id = c.id or o.customer_id = c.id)
+       and not exists (select 1 from public.c1_payment_transactions p where p.customer_id = c.id)
+       and not exists (select 1 from public.c1_mid_escalations m where m.a1_customer_id = c.id)
+       and not exists (select 1 from public.a1_meetings mt where mt.customer_id = c.id);
+     get diagnostics v_customers = row_count;
+
+     return jsonb_build_object(
+       'deleted_documents', v_docs,
+       'deleted_sales_rows', v_sales,
+       'deleted_outstanding_rows', v_outstanding,
+       'deleted_overdue_alerts', v_overdue,
+       'deleted_mid_escalations', v_mid,
+       'deleted_payments', v_payments,
+       'deleted_follow_up_logs', v_logs,
+       'deleted_assignments', v_assignments,
+       'deleted_macro_metrics', v_macro,
+       'deleted_upload_customers', v_customers
+     );
+   end;
+   $$;`
 ];
 
 for (const sql of procedures) {

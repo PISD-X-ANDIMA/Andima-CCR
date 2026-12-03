@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 test("supabaseApi exports fetchCustomerTransactionsFromSupabase", () => {
   const code = readFileSync("lib/supabaseApi.ts", "utf8");
   assert.match(code, /export async function fetchCustomerTransactionsFromSupabase/);
-  assert.match(code, /c1_company_sales_staging_rows/);
-  assert.match(code, /c1_outstanding_staging_rows/);
+  assert.match(code, /c1CompanySalesStagingRow/);
+  assert.match(code, /c1OutstandingStagingRow/);
 });
 
 test("customer invoices route supports mode=all", () => {

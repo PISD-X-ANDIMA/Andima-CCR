@@ -1,5 +1,4 @@
 import "server-only";
-import { createAdminClient } from "@/lib/server/admin";
 import { prisma } from "@/lib/prisma";
 
 type RawMacroSummary = {
@@ -107,36 +106,19 @@ export async function fetchMidSalesOverviewAnalytics(
 
   let rpcData: RawMacroRpcResult | null = null;
   let rpcError: string | null = null;
-  const adminClient = createAdminClient();
 
-  if (typeof adminClient?.rpc === "function") {
-    try {
-      const result = await adminClient.rpc("c1_get_sales_overview_analytics", {
-        p_start_period: parsed.startDate,
-        p_end_period_exclusive: parsed.endDateExclusive,
-      });
-      if (result.error) {
-        rpcError = result.error.message;
-      } else {
-        rpcData = (result.data ?? null) as RawMacroRpcResult | null;
-      }
-    } catch (error) {
-      rpcError = error instanceof Error ? error.message : "Analytics database unavailable";
+  try {
+    const rawRes = await prisma.$queryRawUnsafe<Array<{ data?: RawMacroRpcResult }>>(
+      "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
+      parsed.startDate,
+      parsed.endDateExclusive
+    );
+    rpcData = rawRes?.[0]?.data ?? null;
+    if (!rpcData) {
+      rpcError = "No data returned from Prisma query";
     }
-  } else {
-    try {
-      const rawRes = await prisma.$queryRawUnsafe<Array<{ data?: RawMacroRpcResult }>>(
-        "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
-        parsed.startDate,
-        parsed.endDateExclusive
-      );
-      rpcData = rawRes?.[0]?.data ?? null;
-      if (!rpcData) {
-        rpcError = "No data returned from Prisma query";
-      }
-    } catch (error) {
-      rpcError = error instanceof Error ? error.message : "Analytics database unavailable";
-    }
+  } catch (error) {
+    rpcError = error instanceof Error ? error.message : "Analytics database unavailable";
   }
 
   if (rpcError || !rpcData) {

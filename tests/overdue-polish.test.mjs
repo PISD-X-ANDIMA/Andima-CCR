@@ -170,18 +170,18 @@ test("Follow-up logs are stored separately from PIC assignments", () => {
   assert.match(followUpSeparationMigration, /insert into public\.c1_follow_up_logs[\s\S]*?from public\.c1_assignment[\s\S]*?where follow_up_status <> 'ASSIGNED'/);
   assert.match(followUpSeparationMigration, /delete from public\.c1_assignment where follow_up_status <> 'ASSIGNED'/);
   assert.match(followUpSeparationMigration, /select 1 from public\.c1_follow_up_logs log[\s\S]*?follow_up_status = 'COMPLETED'/);
-  assert.match(overdueApi, /\.from\("c1_follow_up_logs"\)[\s\S]*?\.insert\(insertData\)/);
-  assert.match(overdueApi, /\.from\("c1_follow_up_logs"\)\.update\(updateData\)/);
-  assert.match(overdueApi, /\.from\("c1_follow_up_logs"\)[\s\S]*?\.delete\(\)/);
+  assert.match(overdueApi, /prisma\.c1FollowUpLog\.create\(/);
+  assert.match(overdueApi, /prisma\.c1FollowUpLog\.update\(/);
+  assert.match(overdueApi, /prisma\.c1FollowUpLog\.delete\(/);
   assert.match(overdueApi, /event_type: "ASSIGNMENT"/);
   assert.match(overdueApi, /event_type: "FOLLOW_UP"/);
-  assert.match(progressRoute, /\.from\("c1_follow_up_logs"\)[\s\S]*?\.eq\("log_id", assignmentId\)/);
+  assert.match(progressRoute, /prisma\.c1FollowUpLog\.findUnique\(/);
 });
 
 test("CCR users can read shared follow-up history while only authors may mutate their logs", () => {
   assert.match(assignmentRoute, /const history = await fetchAssignmentHistoryInSupabase\(invoiceId\)/);
   assert.doesNotMatch(assignmentRoute, /Assignment not found in your scope/);
-  assert.match(progressRoute, /existingAsg\.assigned_by !== session\.user!\.id/);
+  assert.match(progressRoute, /existingAsg\.assignedBy !== session\.user!\.id/);
   assert.match(editView, /currentUserId && record\.assigned_by === currentUserId/);
 });
 

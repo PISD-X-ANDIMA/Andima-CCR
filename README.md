@@ -24,7 +24,8 @@
 - [Fitur Utama](#fitur-utama)
 - [Tech Stack & Versi Software](#tech-stack--versi-software)
 - [Struktur Direktori](#struktur-direktori)
-- [Skema Database & Arsitektur Hybrid](#skema-database--arsitektur-hybrid)
+- [Skema Database & Arsitektur Pure Neon](#skema-database--arsitektur-pure-neon)
+- [Spesifikasi Upload Dokumen](#spesifikasi-upload-dokumen)
 - [Panduan Instalasi, Migrasi & Pengembangan Lokal](#panduan-instalasi-migrasi--pengembangan-lokal)
 - [Menjalankan Aplikasi & Verifikasi](#menjalankan-aplikasi--verifikasi)
 - [Integrasi API MID](#integrasi-api-mid)
@@ -50,6 +51,38 @@
 - Mendukung unggah berkas **`.xlsx`**, **`.xls`**, dan **`.pdf`** (maksimal `5 MB`) untuk tipe **Company Sales Report** dan **Outstanding Report Data**.
 - **Alur 2 Tahap (Preflight & Finalize)**: Berkas diparsing dan divalidasi terlebih dahulu sebelum disimpan permanen ke **Neon Postgres** dan **Neon Object Storage** (`c1-document-uploads`).
 - Dokumen yang gagal validasi tetap tercatat dengan status `rejected` beserta rincian baris error tanpa menyimpan file asli ke storage, sedangkan dokumen terhapus yang gagal dibersihkan di storage masuk ke antrean *Pending Storage Cleanup* untuk dicoba ulang.
+
+## Spesifikasi Upload Dokumen
+
+Setiap file harus berformat `.xlsx`, `.xls`, atau `.pdf` digital dengan ukuran maksimal `5 MB`. Header tabel berada pada baris pertama. Nama header tidak peka huruf besar kecil dan tanda baca sederhana dinormalisasi sebelum dicocokkan.
+
+### Company Sales Report (`COMPANY_SALES_REPORT`)
+
+| Kolom logis | Header yang diterima | Aturan |
+| :--- | :--- | :--- |
+| Periode | `period`, `period month`, `bulan`, `month` | Wajib. Format `YYYY-MM` dan mewakili satu bulan. |
+| Pelanggan | `customer`, `customer name`, `company`, `company name`, `nama customer`, `client`, `nama pelanggan` | Wajib dan tidak boleh kosong. |
+| Kode pelanggan | `customer code`, `customer id`, `company code`, `company id`, `kode customer`, `kode pelanggan` | Opsional. Dipakai lebih dahulu untuk resolusi pelanggan. |
+| Pendapatan | `revenue`, `sales`, `sales value`, `nilai penjualan`, `nilai sales`, `invoice nominal`, `nominal invoice` | Wajib, angka nol atau positif. |
+| Truk | `sub total`, `subtotal`, `cost sub total`, `trucking cost`, `trucking`, `biaya trucking` | Wajib, angka nol atau positif. |
+| Penanganan | `vat`, `vat ppn`, `ppn`, `handling cost`, `handling`, `biaya handling` | Wajib, angka nol atau positif. |
+| Penyimpanan | `pph 23`, `pph`, `pph23`, `storage cost`, `storage`, `biaya storage` | Wajib, angka nol atau positif. |
+| Biaya lain | Pasangan `others` dan `dip iata`, atau satu kolom `other operational cost`, `other cost`, `operational cost`, `biaya operasional lain`, `others dip iata`, `others / dip iata` | Wajib. Semua nilai nol atau positif. Total biaya disimpan sebagai jumlah empat komponen biaya. |
+| Referensi | `job`, `job number`, `nomor job`, `mawb`, `mawb no`, `mawb number` | Opsional. |
+
+### Outstanding Report (`OUTSTANDING_REPORT`)
+
+| Kolom logis | Header yang diterima | Aturan |
+| :--- | :--- | :--- |
+| Nomor faktur | `invoice`, `invoice number`, `nomor invoice` | Wajib dan unik dalam satu file. |
+| Pelanggan | `customer`, `customer name`, `company`, `company name`, `nama customer`, `client`, `nama pelanggan` | Wajib dan tidak boleh kosong. |
+| Kode pelanggan | `customer code`, `customer id`, `company code`, `company id`, `kode customer`, `kode pelanggan` | Opsional. |
+| Nilai piutang | `idr`, `amount`, `amount rp`, `outstanding`, `outstanding amount`, `nominal tagihan` | Wajib, angka nol atau positif. |
+| Tanggal jatuh tempo | `due date`, `due`, `tanggal jatuh tempo` | Wajib. Gunakan `YYYY-MM-DD` atau tanggal yang dapat diparsing JavaScript. |
+| Tanggal dibuat | `create date`, `created date`, `tanggal dibuat` | Opsional. |
+| Referensi | `job`, `job number`, `nomor job`, `mawb` | Opsional. |
+
+File dengan header wajib yang hilang, angka negatif atau tidak valid, periode atau tanggal tidak valid, pelanggan kosong, atau nomor faktur duplikat ditolak. Tidak ada baris staging yang dipublikasikan untuk upload yang gagal validasi. PDF hasil scan tanpa teks yang dapat dipilih juga ditolak karena tabel tidak dapat diekstrak dengan andal.
 
 ### 3. Customer Analytics & Customer Analysis Breakdown
 - Agregasi portofolio pelanggan unik dari data C1 tervalidasi dengan fitur pencarian, pengurutan (*sorting*), dan paginasi dinamis.
@@ -78,9 +111,8 @@
 | :--- | :--- | :--- |
 | **Node.js** | `>= 20.9.0` (disarankan LTS `20.x` atau `22.x`) | Ditetapkan pada `engines.node` di `package.json` |
 | **pnpm** | `10.12.4` (atau `npm` bawaan Node.js) | Package manager utama (`packageManager: pnpm@10.12.4`) |
-| **PostgreSQL** | Neon Serverless Postgres (PG 16+) | Database utama subsistem C1 + `gen_random_uuid()` |
+| **PostgreSQL** | Neon Serverless Postgres (PG 16+) | Database tunggal seluruh tabel sistem (Auth, Master, & C1) + `gen_random_uuid()` |
 | **Object Storage** | Neon Object Storage (S3-compatible) | Penyimpanan berkas privat `c1-document-uploads` |
-| **Supabase** | Hosted Supabase Project | Isolasi tabel modul non-C1 (`a1_*`, `b1_*`, `b2_*`, `d1_*` sampai `d4_*`) |
 
 ### Dependencies Utama (`package.json`)
 
@@ -98,7 +130,6 @@
 | Driver & Testing DB | `pg` / `@electric-sql/pglite` | `^8.23.1` / `^0.5.8` | Koneksi Postgres & database in-memory untuk test suite |
 | Neon Storage SDK | `files-sdk`, `@neon/config`, `@neon/env` | `^3.2.1`, `^1.14.8`, `^2.1.11` | Konfigurasi & akses S3 Neon Object Storage |
 | AWS S3 SDK | `@aws-sdk/client-s3`, `s3-presigned-post`, `s3-request-presigner` | `^3.1181.0` | Operasi unggah, unduh, & presigned URL S3 |
-| Integrasi Non-C1 | `@supabase/supabase-js` / `@supabase/ssr` | `^2.109.0` / `^0.12.7` | Koneksi ke proyek Supabase untuk tabel master/akun |
 | Auth & Security | `jose` / `bcryptjs` | `^6.2.18` / `^3.0.3` | Session JWT (`HS256`) & hashing password |
 | Linting | `eslint` / `eslint-config-next` | `^9` / `16.3.5` | Aturan kualitas kode Next.js |
 
@@ -143,9 +174,9 @@ Andima-POS/
 │   ├── i18n/                                  # Kamus EN/ID (en.ts, id.ts, LanguageContext.tsx)
 │   ├── server/                                # auth, authorization, neonStorage, midSalesOverviewApi, dll.
 │   ├── prisma.ts                              # Singleton PrismaClient + normalizer pooler Neon
-│   ├── supabase.ts, supabaseApi.ts            # Adapter akses data & master non-C1
-│   ├── supabaseMidApi.ts                      # Layanan baca eskalasi & overdue+logs untuk MID
-│   ├── supabaseOverdueApi.ts                  # Layanan evaluasi, penugasan, & follow-up overdue
+│   ├── supabaseApi.ts                         # Layanan analitik customer, invoice, & pembayaran via Prisma/Neon
+│   ├── supabaseMidApi.ts                      # Layanan baca eskalasi & overdue+logs untuk MID via Prisma/Neon
+│   ├── supabaseOverdueApi.ts                  # Layanan evaluasi, penugasan, & follow-up overdue via Prisma/Neon
 │   └── swal.ts                                # Wrapper SweetAlert2 selaras Design System
 ├── prisma/
 │   └── schema.prisma                          # Skema Prisma v6 (Neon PostgreSQL + 11 model aktif C1)
@@ -164,9 +195,9 @@ Andima-POS/
 
 ---
 
-## Skema Database & Arsitektur Hybrid
+## Skema Database & Arsitektur Pure Neon
 
-Sistem ini memisahkan penyimpanan data transaksi **C1** di **Neon Serverless Postgres** dan data master/akun **Non-C1** di **Supabase**.
+Sistem ini berjalan **100% di atas Neon** dengan **Neon Serverless Postgres** sebagai *single source of truth* (Auth, Master Data, dan seluruh modul C1) serta **Neon Object Storage** untuk penyimpanan berkas.
 
 ### 1. Daftar Model Aktif Subsistem C1 (`prisma/schema.prisma`)
 
@@ -190,9 +221,9 @@ Dideploy melalui `scripts/deploy-neon-c1-routines.mjs`:
 - **Operasional Overdue & MID:** `c1_refresh_overdue_alerts`, `c1_sync_overdue_to_mid_escalations`, `c1_record_payment`
 - **Analitik & Manajemen Dokumen:** `c1_get_sales_overview_analytics`, `c1_get_customer_analytics`, `c1_list_managed_documents`, `c1_delete_uploaded_document`
 
-### 3. Object Storage & Isolasi Non-C1
+### 3. Object Storage, Auth & Tabel Master di Neon
 - **Neon Object Storage:** Seluruh file biner unggahan dan lampiran tindak lanjut disimpan di bucket privat **`c1-document-uploads`** yang dikonfigurasi pada `neon.ts` dan diakses melalui `lib/server/neonStorage.ts`.
-- **Supabase Non-C1:** Tabel `a1_customers`, `b1_*`, `b2_register`, dan `d1_*` sampai `d4_*` tetap berada di Supabase dan tidak diubah oleh migrasi skema C1.
+- **Auth & Master Data:** Tabel `users`, `b2_register`, `d3_positions`, `d3_departments`, `a1_customers`, dan seluruh tabel modul lainnya berada di database Neon Postgres yang sama melalui Prisma Client, dengan autentikasi cookie JWT `HS256` (`jose` + `bcryptjs`).
 
 ---
 
@@ -226,10 +257,6 @@ Buat file `.env` pada root proyek (pastikan tidak pernah di-commit ke Git). Skri
 | `AWS_ENDPOINT_URL_S3` | Ya | Endpoint S3 Neon Object Storage (`https://<project-id>.storage.<region>.neon.tech`) |
 | `AWS_REGION` | Ya | Region bucket Neon Object Storage (misalnya `aws-ap-southeast-1`) |
 | `JWT_SECRET` | Ya | Secret acak minimal 32 karakter untuk signing session cookie JWT (`HS256`) |
-| `SUPABASE_URL` | Ya | URL proyek Supabase untuk koneksi server-side modul non-C1 |
-| `SUPABASE_SERVICE_ROLE_KEY` | Ya | Service role key server-side Supabase |
-| `NEXT_PUBLIC_SUPABASE_URL` | Ya | URL publik proyek Supabase untuk client browser |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya | Anon/public key Supabase untuk akses client browser |
 
 Jika memakai **Neon CLI** untuk membuat bucket storage dari terminal:
 
@@ -271,6 +298,22 @@ Jalankan langkah berikut secara berurutan pada database Neon baru atau setelah m
    - Ubah definisi model di `prisma/schema.prisma`.
    - Sinkronkan skema dengan `pnpm run db:push` lalu regenerasi client dengan `npx prisma generate`.
    - Jika ada perubahan SQL routine atau tabel UUID baru, perbarui `scripts/deploy-neon-c1-routines.mjs` dan jalankan `pnpm run db:routines`.
+
+### 4. Backfill Biaya, Reset, Rollback, dan Troubleshooting
+
+Setelah memasang routine terbaru, sinkronkan upload lama yang memiliki `total_cost` nol dengan empat komponen biaya. Jalankan perintah berikut sekali pada Neon yang menjadi target deployment:
+
+```sql
+UPDATE public.c1_company_sales_staging_rows
+SET total_cost = trucking_cost + handling_cost + storage_cost + other_operational_cost
+WHERE coalesce(total_cost, 0) = 0
+```
+
+Untuk menghapus data Sales Overview C1 dan dokumen upload pada lingkungan pengembangan, gunakan endpoint admin yang memanggil `reset_c1_sales_overview_data`. Tindakan ini menghapus data staging, dokumen, alert, eskalasi, pembayaran, log, penugasan, metrik makro, dan pelanggan sementara berawalan `UPLOAD-`. Jangan jalankan pada produksi tanpa backup database dan object storage.
+
+`prisma db push` tidak menyediakan rollback otomatis. Sebelum perubahan skema produksi, buat branch atau restore point Neon, catat versi `prisma/schema.prisma` dan `scripts/deploy-neon-c1-routines.mjs`, lalu uji urutan `db:push`, `db:routines`, dan `db:seed` di branch tersebut. Untuk rollback, pulihkan branch atau restore point, deploy kembali routine dari revisi sebelumnya, lalu verifikasi metrik Sales Overview dan Customer Analytics.
+
+Jika `db:push` gagal, pastikan `DIRECT_URL` mengarah ke endpoint Neon non-pooler. Jika `db:routines` gagal, jalankan kembali setelah skema berhasil disinkronkan karena routine bergantung pada tabel dan kolom terbaru. Jika objek file tertinggal setelah penghapusan dokumen, gunakan endpoint cleanup pending untuk mencoba ulang pembersihan Neon Object Storage.
 
 ---
 
@@ -328,6 +371,12 @@ Sistem menyediakan endpoint **read-only (`GET`)** tanpa session cookie login den
 | `GET /api/v1/mid/sales-overview/macro` | `GET /api/v1/integrations/mid/sales-overview/macro` | Ringkasan 4 metrik makro Sales Overview (`revenue`, `cost`, `profit`, `outstanding`) |
 | `GET /api/v1/mid/sales-overview/trend` | `GET /api/v1/integrations/mid/sales-overview/trend` | Time-series bulanan grafik **Sales & Cost Performance Trend** |
 | `GET /api/v1/mid/overdue-invoices` | `GET /api/v1/integrations/mid/overdue-invoices` | Daftar seluruh overdue invoice beserta riwayat lengkap `logs` dan `latest_log` untuk tampilan isu Manajer MID |
+
+### Akses Aplikasi dan API Internal
+
+Halaman aplikasi mencakup `/sales-overview`, `/uploaded-documents`, `/customer-analytics`, `/customer-analytics/[customerId]`, dan `/overdue-alert` beserta halaman create dan edit follow-up. Role `STAFF` dapat mengunggah dokumen, mencatat pembayaran, dan membuat atau mengubah follow-up sesuai penugasan. Role `MANAGEMENT` dapat melihat analitik dan memantau overdue, tetapi tidak dapat membuat, mengubah, atau menghapus follow-up log.
+
+Endpoint internal yang memerlukan session mencakup `/api/v1/account/me`, `/api/v1/analytics/macro`, `/api/v1/analytics/macro/export`, `/api/v1/customers/analytics`, `/api/v1/customers/[customerId]/analytics`, `/api/v1/customers/[customerId]/invoices`, `/api/v1/customers/[customerId]/payments`, `/api/v1/documents`, `/api/v1/documents/upload`, `/api/v1/documents/preview`, `/api/v1/documents/recent`, `/api/v1/overdue-alerts`, `/api/v1/overdue/evaluate`, `/api/v1/overdue/staff`, dan `/api/v1/overdue/[invoiceId]/assign` atau `progress`. Endpoint auth tersedia pada `/api/auth/login`, `/api/auth/logout`, dan `/api/auth/register`.
 
 ---
 

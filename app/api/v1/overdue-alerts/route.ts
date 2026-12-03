@@ -8,7 +8,6 @@ import {
   fetchOverdueAlertsFromSupabase,
 } from "@/lib/supabaseOverdueApi";
 import { getCcrProfile, canManage, canUseCcr } from "@/lib/server/authorization";
-import { createAdminClient } from "@/lib/server/admin";
 
 function timed(response: NextResponse, startedAt: number, phases: Record<string, number>) {
   const total = Math.round(performance.now() - startedAt);
@@ -42,7 +41,7 @@ export async function GET(req: NextRequest) {
     const authDuration = performance.now() - authStarted;
     if (!canUseCcr(profile)) return timed(apiError("CCR access is required.", 403, "FORBIDDEN"), startedAt, { auth: authDuration });
     const databaseStarted = performance.now();
-    const { invoices: allInvoices, fromDb } = await fetchOverdueAlertsFromSupabase({ onlyOverdue30 }, createAdminClient());
+    const { invoices: allInvoices, fromDb } = await fetchOverdueAlertsFromSupabase({ onlyOverdue30 });
     const databaseDuration = performance.now() - databaseStarted;
     const invoices = allInvoices;
 
