@@ -1,7 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
-import { createAdminClient } from "@/lib/server/admin";
 import { getCcrProfile, canUseCcr } from "@/lib/server/authorization";
 import { requireSession } from "@/lib/server/http";
 import { prisma } from "@/lib/prisma";
@@ -83,36 +80,21 @@ export async function GET(request: NextRequest) {
   const rpcStarted = performance.now();
   let rpcData: unknown;
   let rpcError: { message?: string } | null = null;
-  const adminClient = createAdminClient();
 
-  if (typeof adminClient?.rpc === "function") {
-    try {
-      const result = await adminClient.rpc("c1_get_sales_overview_analytics", {
-        p_start_period: startDate,
-        p_end_period_exclusive: endDateExclusive,
-      });
-      rpcData = result.data;
-      rpcError = result.error;
-    } catch (error) {
-      console.error("Sales Overview analytics RPC failed", error instanceof Error ? error.message : error);
-      rpcError = { message: error instanceof Error ? error.message : "Analytics database unavailable" };
+  try {
+    const rawRes = await prisma.$queryRawUnsafe<any[]>(
+      "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
+      startDate,
+      endDateExclusive
+    );
+    if (rawRes?.[0]?.data) {
+      rpcData = rawRes[0].data;
+    } else {
+      throw new Error("No data returned from Prisma query");
     }
-  } else {
-    try {
-      const rawRes = await prisma.$queryRawUnsafe<any[]>(
-        "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
-        startDate,
-        endDateExclusive
-      );
-      if (rawRes?.[0]?.data) {
-        rpcData = rawRes[0].data;
-      } else {
-        throw new Error("No data returned from Prisma query");
-      }
-    } catch (error) {
-      console.error("Sales Overview analytics Prisma query failed", error instanceof Error ? error.message : error);
-      rpcError = { message: error instanceof Error ? error.message : "Analytics database unavailable" };
-    }
+  } catch (error) {
+    console.error("Sales Overview analytics Prisma query failed", error instanceof Error ? error.message : error);
+    rpcError = { message: error instanceof Error ? error.message : "Analytics database unavailable" };
   }
   const rpcDuration = performance.now() - rpcStarted;
   if (rpcError || !rpcData) return withTiming(noStore(jsonError("Unable to load Sales Overview data.", 503, "DATABASE_ERROR")), startedAt, { auth: performance.now() - authStarted, rpc: rpcDuration });

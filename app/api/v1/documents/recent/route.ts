@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
-import { createAdminClient } from "@/lib/server/admin";
 import { prisma } from "@/lib/prisma";
 import { canUpload, canUseCcr, getCcrProfile } from "@/lib/server/authorization";
 
@@ -45,19 +44,7 @@ export async function GET(request: NextRequest) {
     );
     result = raw?.[0]?.data;
   } catch (neonErr: any) {
-    try {
-      const res = await createAdminClient().rpc("c1_list_managed_documents", {
-        p_search: search || null,
-        p_document_type: documentType,
-        p_file_type: fileType,
-        p_page: page,
-        p_page_size: pageSize,
-      });
-      result = res.data;
-      error = res.error;
-    } catch {
-      error = neonErr;
-    }
+    error = neonErr;
   }
   const databaseDuration = performance.now() - databaseStarted;
   if (error && !result) {

@@ -1,19 +1,29 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Loader2, Receipt, RefreshCw, Search, X } from "lucide-react";
 import { CustomerAnalyticsItem, CustomerTransactionItem, InvoiceDetail } from "@/types/customer";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
-import CustomerCodeDetailModal from "@/components/CustomerCodeDetailModal";
-import InvoiceDetailModal from "@/components/InvoiceDetailModal";
-import CustomerPaymentTrendChart from "@/components/CustomerPaymentTrendChart";
 import Pagination from "@/components/Pagination";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DatePicker } from "@/components/CalendarModal";
 import { showSuccess, showError } from "@/lib/swal";
 import HeaderAccount from "@/components/headeraccount";
 import { useSidebar } from "@/components/sidebar-context";
+
+const CustomerCodeDetailModal = dynamic(() => import("@/components/CustomerCodeDetailModal"), { ssr: false });
+const InvoiceDetailModal = dynamic(() => import("@/components/InvoiceDetailModal"), { ssr: false });
+const CustomerPaymentTrendChart = dynamic(() => import("@/components/CustomerPaymentTrendChart"), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs animate-pulse">
+      <div className="h-4 w-36 rounded bg-slate-200" />
+      <div className="mt-4 h-[260px] rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+    </div>
+  ),
+});
 
 type CustomerInvoice = InvoiceDetail & { job_number?: string | null; mawb?: string | null; payments?: Array<{ payment_id: string; amount: number; payment_date: string; reference_no: string }> };
 type Props = { customerId: string; returnTo: string };

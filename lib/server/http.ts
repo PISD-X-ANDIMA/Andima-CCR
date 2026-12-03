@@ -2,7 +2,6 @@ import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifySessionToken } from "@/lib/server/auth";
-import { createClient } from "@/utils/supabase/server";
 
 export function apiError(message: string, status: number, code: string) {
   return NextResponse.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
@@ -41,17 +40,6 @@ export async function requireSession() {
           error: null,
         };
       }
-    }
-
-    // Fallback to Supabase auth cookie if configured
-    try {
-      const client = createClient(cookieStore);
-      const { data, error } = await client.auth.getUser();
-      if (!error && data?.user) {
-        return { client, user: data.user as unknown as AuthUser, error: null };
-      }
-    } catch {
-      // Supabase not configured or failed, proceed to unauthorized
     }
 
     return { client: null as never, user: null, error: apiError("Authentication is required.", 401, "UNAUTHENTICATED") };

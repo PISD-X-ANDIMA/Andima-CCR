@@ -9,8 +9,6 @@ import {
   Table,
   X,
 } from "lucide-react";
-import { jsPDF } from "jspdf";
-import ExcelJS from "exceljs";
 import type { AlertRow, MacroPoint, MacroSummary, RecentDocument } from "./SalesOverview";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { showError, showToast } from "@/lib/swal";
@@ -167,9 +165,10 @@ export default function SalesOverviewExportModal({
   // ==========================================
   // 1. PDF EXPORT (All Black, No Table BG, All Data)
   // ==========================================
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     setIsExporting(true);
     try {
+      const { jsPDF } = await import("jspdf");
       const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
       const left = 14;
       const right = 196;
@@ -537,6 +536,7 @@ export default function SalesOverviewExportModal({
   const handleExportExcel = async () => {
     setIsExporting(true);
     try {
+      const ExcelJS = (await import("exceljs")).default;
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "PT Andima Transportindo";
       workbook.created = new Date();

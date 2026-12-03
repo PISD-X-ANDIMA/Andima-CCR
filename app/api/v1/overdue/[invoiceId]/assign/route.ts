@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { apiError, checkOrigin, requireSession } from "@/lib/server/http";
 import { assignPicInSupabase, fetchAssignmentHistoryInSupabase } from "@/lib/supabaseOverdueApi";
 import { getCcrProfile, canManage, canUseCcr } from "@/lib/server/authorization";
-import { createAdminClient } from "@/lib/server/admin";
+import { prisma } from "@/lib/prisma";
 
 async function canReadAssignments(session: Awaited<ReturnType<typeof requireSession>>) {
-  return canUseCcr(await getCcrProfile(session.client, session.user!.id));
+  return canUseCcr(await getCcrProfile(null, session.user!.id));
 }
 
 export async function GET(_req: NextRequest, context: { params: Promise<{ invoiceId: string }> }) {
@@ -14,34 +14,33 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ invoic
   if (!(await canReadAssignments(session))) return apiError("You are not allowed to read assignment history.", 403, "FORBIDDEN");
   try {
     const { invoiceId } = await context.params;
-    const profile = await getCcrProfile(session.client, session.user!.id);
+    const profile = await getCcrProfile(null, session.user!.id);
     const history = await fetchAssignmentHistoryInSupabase(invoiceId);
 
-    // Enrich history with user full names and roles from b2_register
-    const admin = createAdminClient();
     const assignedByUuids = [...new Set(history.map((h) => h.assigned_by).filter(Boolean))];
     const assignedToIds = [...new Set(history.map((h) => h.assigned_to).filter(Boolean))];
 
-    const orClauses: string[] = [];
+    const orConditions: Array<Record<string, unknown>> = [];
     if (assignedByUuids.length) {
-      orClauses.push(`auth_user_id.in.(${assignedByUuids.join(",")})`);
-      orClauses.push(`id.in.(${assignedByUuids.join(",")})`);
+      orConditions.push({ authUserId: { in: assignedByUuids } });
+      orConditions.push({ id: { in: assignedByUuids } });
     }
     if (assignedToIds.length) {
-      orClauses.push(`employee_id.in.(${assignedToIds.join(",")})`);
+      orConditions.push({ employeeId: { in: assignedToIds } });
     }
 
-    const profileMap = new Map<string, { full_name: string; resolved_role: string; employee_id: string }>();
-    if (orClauses.length) {
-      const { data: profiles } = await admin
-        .from("b2_register")
-        .select("auth_user_id, id, employee_id, full_name, resolved_role")
-        .or(orClauses.join(","));
+    const profileMap = new Map<string, { full_name: string | null; resolved_role: string | null; employee_id: string | null }>();
+    if (orConditions.length) {
+      const profiles = await prisma.b2Register.findMany({
+        where: { OR: orConditions },
+        select: { authUserId: true, id: true, employeeId: true, fullName: true, resolvedRole: true },
+      });
 
-      for (const p of profiles ?? []) {
-        if (p.auth_user_id) profileMap.set(p.auth_user_id, p);
-        if (p.id) profileMap.set(p.id, p);
-        if (p.employee_id) profileMap.set(p.employee_id, p);
+      for (const p of profiles) {
+        const entry = { full_name: p.fullName, resolved_role: p.resolvedRole, employee_id: p.employeeId };
+        if (p.authUserId) profileMap.set(p.authUserId, entry);
+        if (p.id) profileMap.set(p.id, entry);
+        if (p.employeeId) profileMap.set(p.employeeId, entry);
       }
     }
 
@@ -69,25 +68,26 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
   const originError = checkOrigin(req);
   if (originError) return originError;
 
-  if (!(await canManage(await getCcrProfile(session.client, session.user!.id)))) {
+  if (!canManage(await getCcrProfile(null, session.user!.id))) {
     return apiError("You are not allowed to assign overdue invoices.", 403, "FORBIDDEN");
   }
 
   try {
-    const body = await req.json() as { assignedTo?: string; notes?: string };
+    const body = (await req.json()) as { assignedTo?: string; notes?: string };
     const { invoiceId } = await context.params;
     if (!body.assignedTo?.trim()) return apiError("assignedTo is required.", 400, "INVALID_ASSIGNMENT");
-    const admin = createAdminClient();
     const target = body.assignedTo.trim();
-    const { data: staff } = await admin.from("b2_register")
-      .select("employee_id, full_name")
-      .eq("resolved_role", "STAFF")
-      .eq("is_active", true)
-      .in("registration_status", ["APPROVED", "PROVISIONED"])
-      .or(`employee_id.eq.${target},full_name.ilike.${target}`)
-      .maybeSingle();
-    if (!staff) return apiError("PIC harus merupakan Staff CCR yang sudah diprovision.", 422, "INVALID_ASSIGNMENT_TARGET");
-    const result = await assignPicInSupabase(invoiceId, staff.employee_id, session.user!.id, body.notes);
+    const staff = await prisma.b2Register.findFirst({
+      where: {
+        resolvedRole: "STAFF",
+        isActive: true,
+        registrationStatus: { in: ["APPROVED", "PROVISIONED"] },
+        OR: [{ employeeId: target }, { fullName: { equals: target, mode: "insensitive" } }],
+      },
+      select: { employeeId: true, fullName: true },
+    });
+    if (!staff?.employeeId) return apiError("PIC harus merupakan Staff CCR yang sudah diprovision.", 422, "INVALID_ASSIGNMENT_TARGET");
+    const result = await assignPicInSupabase(invoiceId, staff.employeeId, session.user!.id, body.notes);
     return NextResponse.json(result, { status: result.success ? 200 : 400 });
   } catch (error) {
     console.error("Failed to assign overdue invoice", error);

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/http";
-import { createAdminClient } from "@/lib/server/admin";
 import { canUseCcr, getCcrProfile } from "@/lib/server/authorization";
+import { prisma } from "@/lib/prisma";
 
 function monthStart(value: string) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? `${value}-01` : null; }
 function nextMonthStart(value: string) { const date = new Date(`${value}T00:00:00Z`); date.setUTCMonth(date.getUTCMonth() + 1); return date.toISOString().slice(0, 10); }
@@ -24,7 +24,18 @@ export async function GET(request: NextRequest) {
   if (!startDate || !endDate || startDate > endDate) return timed(NextResponse.json({ error: { code: "INVALID_PERIOD", message: "start_period dan end_period harus menggunakan YYYY-MM yang valid." } }, { status: 400 }), startedAt, { auth: authDuration });
 
   const databaseStarted = performance.now();
-  const { data, error } = await createAdminClient().rpc("c1_get_sales_overview_analytics", { p_start_period: startDate, p_end_period_exclusive: nextMonthStart(endDate) });
+  let data: unknown = null;
+  let error: unknown = null;
+  try {
+    const rawRes = await prisma.$queryRawUnsafe<Array<{ data: unknown }>>(
+      "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
+      startDate,
+      nextMonthStart(endDate)
+    );
+    data = rawRes?.[0]?.data ?? null;
+  } catch (err) {
+    error = err;
+  }
   const databaseDuration = performance.now() - databaseStarted;
   if (error || !data) return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to export Sales Overview data." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
   const result = data as { summary: Record<string, unknown> | null; series: Array<Record<string, unknown>>; alerts: Array<Record<string, unknown>> };

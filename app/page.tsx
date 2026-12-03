@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import LandingPage from "@/components/landing/LandingPage";
 import { verifySessionToken } from "@/lib/server/auth";
-import { createClient } from "@/utils/supabase/server";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -31,20 +30,6 @@ export default async function RootPage() {
     }
   }
 
-  // 2. Fallback to Supabase auth session if no internal token
-  if (!userId) {
-    try {
-      const client = createClient(cookieStore);
-      const { data: { user } } = await client.auth.getUser();
-      if (user) {
-        userId = user.id;
-        userEmail = user.email ?? null;
-      }
-    } catch {
-      // Supabase unconfigured or offline
-    }
-  }
-
   // If not authenticated, redirect to login
   if (!userId) {
     redirect("/login");
@@ -64,24 +49,6 @@ export default async function RootPage() {
     }
   } catch {
     // Database query fallback
-  }
-
-  // Fallback to Supabase b2_register if profile not resolved via Prisma
-  if (!userFullName || !userRole) {
-    try {
-      const client = createClient(cookieStore);
-      const { data: account } = await client
-        .from("b2_register")
-        .select("full_name, resolved_role, app_role")
-        .or(`auth_user_id.eq.${userId},id.eq.${userId}`)
-        .maybeSingle();
-      if (account) {
-        userFullName = userFullName || account.full_name;
-        userRole = userRole || account.resolved_role || account.app_role;
-      }
-    } catch {
-      // Database query fallback
-    }
   }
 
   const displayName = userFullName?.trim() || userEmail?.split("@")[0] || "Andima User";

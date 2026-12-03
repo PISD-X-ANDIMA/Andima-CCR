@@ -1,5 +1,4 @@
 // lib/c2MockData.ts
-import { supabase } from "./supabase";
 
 export interface Job {
   id: string;
@@ -86,52 +85,9 @@ export function getDashboardData() {
   };
 }
 
-// 4. Integrasi Riil Supabase (Tabel c2_cost_transactions)
+// 4. Fallback Dashboard C2 (Pure Neon / Mock Fallback)
 export async function getDashboardDataFromSupabase() {
-  try {
-    const { data, error } = await supabase
-      .from("c2_cost_transactions")
-      .select("*");
-
-    if (error || !data || data.length === 0) {
-      console.warn("Supabase kosong atau gagal baca data, beralih ke mock fallback:", error?.message);
-      return getDashboardData();
-    }
-
-    // Pemetaan data dari kolom c2_cost_transactions
-    const mappedJobs: Job[] = data.map((item: any, index: number) => ({
-      id: String(item.id || index + 1),
-      jobNumber: item.job_number || "UNMATCHED",
-      customer: item.customer_name || "PT Unknown Customer",
-      plannedCost: Number(item.planned_cost || 0),
-      actualCost: Number(item.actual_cost || 0),
-      hasEvidence: Boolean(item.has_evidence),
-      category: item.cost_category,
-      branch: item.branch_code,
-    }));
-
-    // Jalankan engine rekonsiliasi IBIS
-    const reconciliations = runIBISReconciliation(mappedJobs);
-
-    const totalActualCost = reconciliations.reduce((sum, r) => sum + r.job.actualCost, 0);
-    const totalPlannedCost = reconciliations.reduce((sum, r) => sum + r.job.plannedCost, 0);
-    const totalVariance = totalActualCost - totalPlannedCost;
-    const totalJobs = reconciliations.length;
-    const attentionRequired = reconciliations.filter((r) => r.reviewFlag);
-    const mtmDeviasi = totalPlannedCost > 0 ? ((totalVariance / totalPlannedCost) * 100).toFixed(1) : '0.0';
-
-    return {
-      totalActualCost,
-      totalPlannedCost,
-      totalVariance,
-      totalJobs,
-      mtmDeviasi,
-      attentionRequired,
-    };
-  } catch (err) {
-    console.error("Koneksi Supabase gagal, fallback:", err);
-    return getDashboardData();
-  }
+  return getDashboardData();
 }
 
 // Format Rupiah
