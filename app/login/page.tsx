@@ -4,12 +4,9 @@ import React, { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { t, language, setLanguage } = useLanguage();
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -20,17 +17,14 @@ export default function LoginPage() {
   const [isLocked, setIsLocked] = useState<boolean>(false);
   const [isPermanentlyBlocked, setIsPermanentlyBlocked] = useState<boolean>(false);
   const [countdown, setCountdown] = useState<number>(0);
-  const [greetingPeriod] = useState<'morning' | 'afternoon' | 'evening'>(() => {
-    const hour = new Date().getHours();
-    return hour >= 3 && hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
-  });
+  const [greeting, setGreeting] = useState<string>('');
 
-  const greetingText =
-    greetingPeriod === 'morning'
-      ? t('auth.greetingMorning', 'Good Morning')
-      : greetingPeriod === 'afternoon'
-        ? t('auth.greetingAfternoon', 'Good Afternoon')
-        : t('auth.greetingEvening', 'Good Evening');
+  useEffect(() => {
+    const hour = new Date().getHours();
+    const label = hour >= 3 && hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setGreeting(label);
+  }, []);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -58,26 +52,15 @@ export default function LoginPage() {
     if (newAttempts >= 5) {
       setIsLocked(true);
       setIsPermanentlyBlocked(true);
-      setErrorMessage(
-        t('auth.accountBlockedContactIt', 'Your account has been blocked. Please contact the IT administrator.')
-      );
+      setErrorMessage('Your account has been blocked. Please contact the IT administrator.');
     } else if (newAttempts === 4) {
-      setErrorMessage(
-        `${customMessage} ${t('auth.warningOneMoreAttempt', 'Warning: 1 more failed attempt will block your account!')}`
-      );
+      setErrorMessage(`${customMessage} Warning: 1 more failed attempt will block your account!`);
     } else if (newAttempts === 3) {
       setIsLocked(true);
       setCountdown(30);
-      setErrorMessage(
-        t(
-          'auth.tooManyAttempts',
-          'Too many failed login attempts (3/5). Please wait 30 seconds before trying again.'
-        )
-      );
+      setErrorMessage('Too many failed login attempts (3/5). Please wait 30 seconds before trying again.');
     } else {
-      setErrorMessage(
-        `${customMessage} (${t('auth.remainingAttempts', 'Remaining attempts: {count}', { count: 5 - newAttempts })})`
-      );
+      setErrorMessage(`${customMessage} (Remaining attempts: ${5 - newAttempts})`);
     }
   };
 
@@ -89,14 +72,14 @@ export default function LoginPage() {
     if (isLocked || isPermanentlyBlocked) return;
 
     if (!email.trim() || !password.trim()) {
-      setErrorMessage(t('auth.emailPasswordRequired', 'Email and Password are required.'));
+      setErrorMessage('Email and Password are required.');
       return;
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!validateEmailFormat(normalizedEmail)) {
-      setErrorMessage(t('auth.invalidEmailFormat', 'Invalid email format (example: name@andima.co.id).'));
+      setErrorMessage('Invalid email format (example: name@andima.co.id).');
       return;
     }
 
@@ -110,131 +93,107 @@ export default function LoginPage() {
       const body = await response.json().catch(() => null);
       if (!response.ok) {
         if (response.status === 403) {
-          setErrorMessage(body?.error?.message || t('auth.noCcrAccess', 'Account does not have CCR access.'));
+          setErrorMessage(body?.error?.message || 'Account does not have CCR access.');
         } else {
-          handleFailedAttempt(body?.error?.message || t('auth.incorrectCredentials', 'Incorrect email or password.'));
+          handleFailedAttempt(body?.error?.message || 'Incorrect email or password.');
         }
         return;
       }
       setLoginAttempts(0);
-      setSuccessMessage(t('auth.loginSuccessRedirect', 'Login successful. Redirecting...'));
+      setSuccessMessage('Login successful. Redirecting...');
       window.setTimeout(() => {
         router.replace('/');
       }, 150);
     } catch {
-      setErrorMessage(t('auth.loginConnectionFailed', 'Login connection failed. Please try again.'));
+      setErrorMessage('Login connection failed. Please try again.');
     } finally {
       setIsSigningIn(false);
     }
   };
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#07111F] text-[#0F172A] selection:bg-[#3B6FF5] selection:text-white font-sans">
-      {/* 1. Full-Screen Logistics Background */}
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#07111F] text-[#0D1B2A] selection:bg-[#3B6FF5] selection:text-white">
+      {/* 1. BACKGROUND GAMBAR LOGISTIK FULL SCREEN */}
       <div className="absolute inset-0 z-0">
         <img
           src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?q=80&w=1600&auto=format&fit=crop"
-          alt="PT. Andima Transportindo Port Operations"
-          className="h-full w-full object-cover object-center opacity-55"
+          alt="Cargo Ship Logistics"
+          className="w-full h-full object-cover object-right opacity-60"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#07111F]/90 via-[#0B192E]/70 to-[#07111F]/75 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050C18] via-transparent to-[#07111F]/60 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0D1B2A] via-[#0D1B2A]/85 via-40% to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#07111F] via-transparent to-transparent pointer-events-none" />
       </div>
 
-      {/* Subtle Ambient Blue Glow (Mid Reference) */}
-      <div className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 h-72 w-[680px] max-w-full rounded-full bg-[#1D4ED8]/25 blur-[110px] z-0" />
+      {/* Ambient Light Glows */}
+      <div className="absolute -top-20 -left-20 w-96 h-96 bg-[#18C7C0]/30 rounded-full blur-3xl pointer-events-none z-0" />
+      <div className="absolute -bottom-20 left-1/3 w-96 h-96 bg-[#3B6FF5]/30 rounded-full blur-3xl pointer-events-none z-0" />
 
-      {/* Top-Right Language Switcher */}
-      <div className="absolute right-5 top-5 z-20 sm:right-8 sm:top-6">
-        <div
-          role="group"
-          aria-label={t('nav.selectLanguage', 'Select language')}
-          className="inline-flex items-center rounded-full border border-[#e2e8f0]/80 bg-[#f1f5f9]/95 p-[3px] text-[11px] font-medium shadow-md backdrop-blur-sm"
-        >
-          <button
-            type="button"
-            onClick={() => setLanguage('en')}
-            aria-label={t('nav.switchToEnglish', 'Switch language to English')}
-            aria-pressed={language === 'en'}
-            className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] transition-all ${
-              language === 'en' ? 'bg-white font-bold text-[#121B2E] shadow-2xs' : 'text-[#424753] hover:text-[#121B2E]'
-            }`}
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            onClick={() => setLanguage('id')}
-            aria-label={t('nav.switchToIndonesian', 'Switch language to Indonesian')}
-            aria-pressed={language === 'id'}
-            className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] transition-all ${
-              language === 'id' ? 'bg-white font-bold text-[#121B2E] shadow-2xs' : 'text-[#424753] hover:text-[#121B2E]'
-            }`}
-            >
-            ID
-          </button>
+      {/* 2. BRAND TEXT (TITLE) */}
+      <div className="hidden md:flex absolute top-1/2 -translate-y-1/2 right-8 lg:right-16 xl:right-24 z-20 pointer-events-none flex-col items-end text-right max-w-lg">
+        <div className="w-14 h-14 lg:w-16 lg:h-16 flex items-center justify-center shrink-0 mb-4">
+          <Image
+            src="/images/Logo ANDIMA.png"
+            alt="Logo Andima"
+            width={64}
+            height={64}
+            className="h-full w-full object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.55)]"
+            priority
+          />
         </div>
+        <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-wider text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">
+          PT. ANDIMA
+          <br />
+          <span className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-wider text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">
+            TRANSPORTINDO
+          </span>
+        </h1>
       </div>
 
-      {/* Main Split Container (Mid Layout: Left Glass Card + Right Centered Brand) */}
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-7xl flex-col items-center justify-center gap-10 px-5 py-16 sm:px-10 lg:flex-row lg:justify-between lg:gap-12 lg:px-16">
-        {/* Mobile Brand Header */}
-        <div className="flex flex-col items-center text-center md:hidden">
-          <div className="mb-3 flex size-20 items-center justify-center">
-            <Image
-              src="/images/Logo ANDIMA.png"
-              alt="Logo Andima"
-              width={80}
-              height={80}
-              className="h-full w-full object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.6)]"
-              priority
-            />
-          </div>
-          <p className="font-heading text-xl font-extrabold uppercase tracking-wide text-white drop-shadow-md">
-            PT. ANDIMA TRANSPORTINDO
-          </p>
-        </div>
+      {/* 3. FORM LOGIN CONTAINER */}
+      <div className="relative z-10 min-h-screen w-full flex items-center justify-start px-6 py-8 sm:px-12 lg:px-20">
+        <div className="w-full max-w-xl">
+          {/* FRAME LIQUID GLASS */}
+          <div className="p-8 sm:p-11 rounded-3xl bg-gradient-to-b from-white/85 via-white/70 to-white/60 backdrop-blur-2xl border border-white/80 shadow-[0_20px_50px_rgba(7,17,31,0.5),inset_0_2px_4px_rgba(255,255,255,0.9)] relative overflow-hidden">
+            {/* Top Liquid Highlight Specular Glow */}
+            <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-gradient-to-b from-white/80 to-transparent blur-md pointer-events-none rounded-full" />
 
-        {/* Left Side: Frosted Glass Login Card */}
-        <div className="w-full max-w-[460px] shrink-0">
-          <div className="relative overflow-hidden rounded-3xl border border-white/60 bg-[#E2E8F0]/88 p-7 shadow-[0_24px_60px_rgba(7,17,31,0.55)] backdrop-blur-xl sm:p-10">
-            {/* Greeting & Subtitle */}
-            <div className="mb-7 text-left">
-              <h2 className="font-heading text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-[26px]">
-                {greetingText},
+            {/* Greeting */}
+            <div className="mb-7 text-left relative z-10">
+              <h2 className="font-heading text-xl sm:text-2xl font-bold text-[#0D1B2A] tracking-tight">
+                {greeting ? `${greeting},` : '\u00A0'}
               </h2>
-              <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#475569] sm:text-[13px]">
-                {t('auth.loginSubtitle', 'Please sign in with your registered account to access the dashboard.')}
+              <p className="text-sm text-[#334155] mt-1.5 font-medium">
+                Please sign in with your registered account to access the dashboard.
               </p>
             </div>
 
             {/* Form Fields */}
-            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-6 relative z-10" noValidate>
               <div>
                 <label
                   htmlFor="login-email"
-                  className="mb-1.5 block font-heading text-[11px] font-bold uppercase tracking-wider text-[#334155]"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#0F172A] mb-2.5"
                 >
-                  {t('auth.emailLabel', 'Email')}
+                  Username
                 </label>
                 <input
                   id="login-email"
                   type="email"
-                  placeholder="name@andima.co.id"
+                  placeholder="manajemen@andima.co.id"
                   value={email}
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
                   disabled={isLocked || isPermanentlyBlocked}
                   autoComplete="email"
-                  className="w-full rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-sm font-medium text-[#0F172A] placeholder-[#64748B] shadow-2xs transition-all focus:border-[#3B6FF5] focus:outline-none focus:ring-2 focus:ring-[#3B6FF5]/25 disabled:opacity-50"
+                  className="w-full px-4.5 py-3.5 rounded-xl bg-white/70 backdrop-blur-md text-[#0D1B2A] placeholder-[#64748B] text-sm focus:outline-none transition-all disabled:opacity-50 border border-white/90 shadow-[inset_0_2px_4px_rgba(0,0,0,0.04)] focus:bg-white focus:border-[#3B6FF5] focus:ring-2 focus:ring-[#3B6FF5]/30 font-medium"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="login-password"
-                  className="mb-1.5 block font-heading text-[11px] font-bold uppercase tracking-wider text-[#334155]"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#0F172A] mb-2.5"
                 >
-                  {t('auth.passwordLabel', 'Password')}
+                  Password
                 </label>
                 <div className="relative">
                   <input
@@ -245,17 +204,31 @@ export default function LoginPage() {
                     onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
                     disabled={isLocked || isPermanentlyBlocked}
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-slate-200/90 bg-white py-3 pl-4 pr-11 text-sm font-medium text-[#0F172A] placeholder-[#64748B] shadow-2xs transition-all focus:border-[#3B6FF5] focus:outline-none focus:ring-2 focus:ring-[#3B6FF5]/25 disabled:opacity-50"
+                    className="w-full pl-4.5 pr-12 py-3.5 rounded-xl bg-white/70 backdrop-blur-md text-[#0D1B2A] placeholder-[#64748B] text-sm focus:outline-none transition-all disabled:opacity-50 border border-white/90 shadow-[inset_0_2px_4px_rgba(0,0,0,0.04)] focus:bg-white focus:border-[#3B6FF5] focus:ring-2 focus:ring-[#3B6FF5]/30 font-medium"
                   />
 
                   <button
                     type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
+                    onMouseDown={() => setShowPassword(true)}
+                    onMouseUp={() => setShowPassword(false)}
+                    onMouseLeave={() => setShowPassword(false)}
+                    onTouchStart={() => setShowPassword(true)}
+                    onTouchEnd={() => setShowPassword(false)}
                     disabled={isLocked || isPermanentlyBlocked}
+                    tabIndex={-1}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer p-1 text-[#64748B] transition-colors hover:text-[#3B6FF5] disabled:opacity-50"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#3B6FF5] p-1 transition-colors disabled:opacity-50"
                   >
-                    {showPassword ? <Eye className="size-4.5" /> : <EyeOff className="size-4.5" />}
+                    {showPassword ? (
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    ) : (
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858-5.908A8.982 8.982 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21M3 3l18 18" />
+                      </svg>
+                    )}
                   </button>
                 </div>
               </div>
@@ -263,9 +236,9 @@ export default function LoginPage() {
               {errorMessage && (
                 <div
                   role="alert"
-                  className="flex items-center gap-2.5 rounded-xl border border-[#DC2626]/30 bg-[#DC2626]/10 p-3.5 text-xs font-semibold text-[#DC2626]"
+                  className="p-4 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] text-xs sm:text-sm flex items-center gap-2.5 font-semibold backdrop-blur-md"
                 >
-                  <svg className="size-4.5 shrink-0 fill-current" viewBox="0 0 20 20">
+                  <svg className="w-5 h-5 shrink-0 fill-current" viewBox="0 0 20 20">
                     <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" />
                   </svg>
                   <span>{errorMessage}</span>
@@ -275,9 +248,9 @@ export default function LoginPage() {
               {successMessage && (
                 <div
                   role="status"
-                  className="flex items-center gap-2.5 rounded-xl border border-[#059669]/30 bg-[#059669]/10 p-3.5 text-xs font-semibold text-[#059669]"
+                  className="p-4 rounded-xl bg-[#059669]/10 border border-[#059669]/30 text-[#059669] text-xs sm:text-sm flex items-center gap-2.5 font-semibold backdrop-blur-md"
                 >
-                  <svg className="size-4.5 shrink-0 fill-current" viewBox="0 0 20 20">
+                  <svg className="w-5 h-5 shrink-0 fill-current" viewBox="0 0 20 20">
                     <path
                       fillRule="evenodd"
                       d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -288,48 +261,33 @@ export default function LoginPage() {
                 </div>
               )}
 
-              {/* Primary LOGIN Button (Mid Style) */}
               <button
                 type="submit"
                 disabled={isLocked || isPermanentlyBlocked || isSigningIn}
-                className="mt-1 w-full cursor-pointer rounded-xl bg-[#3B6FF5] px-5 py-3.5 font-heading text-xs font-bold uppercase tracking-wider text-white shadow-[0_8px_22px_rgba(59,111,245,0.4)] transition-all hover:bg-[#2B5CE5] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                className="w-full py-4 px-5 text-white font-extrabold rounded-xl text-sm tracking-wider uppercase transition-all mt-2 disabled:opacity-50 bg-[#3B6FF5] hover:bg-[#2B5CE5] shadow-[0_8px_25px_rgba(59,111,245,0.4)] active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed"
               >
                 {isPermanentlyBlocked
-                  ? t('auth.accountBlocked', 'ACCOUNT BLOCKED')
+                  ? 'ACCOUNT BLOCKED'
                   : isLocked
-                    ? t('auth.pleaseWait', 'PLEASE WAIT {seconds}S', { seconds: countdown })
+                    ? `Please wait ${countdown}s`
                     : isSigningIn
-                      ? t('auth.signingIn', 'SIGNING IN...')
-                      : t('auth.loginBtn', 'LOGIN')}
+                      ? 'SIGNING IN...'
+                      : 'LOGIN'}
               </button>
             </form>
 
-            {/* Left-Aligned Forgot Password Link (Mid Reference) */}
-            <div className="mt-4 text-left">
-              <Link href="/forgot-password" className="text-xs font-medium text-[#3B6FF5] hover:underline">
-                {t('auth.forgotPassword', 'Forgot password?')}
+            <div className="relative z-10 mt-5 flex items-center justify-between text-xs sm:text-sm text-[#334155]">
+              <Link href="/forgot-password" className="font-semibold text-[#3B6FF5] hover:underline">
+                Forgot password?
               </Link>
+              <span>
+                Not registered?{' '}
+                <Link href="/register" className="font-bold text-[#3B6FF5] hover:underline">
+                  Register
+                </Link>
+              </span>
             </div>
           </div>
-        </div>
-
-        {/* Right Side: Centered Prominent Brand Showcase (Mid Reference) */}
-        <div className="pointer-events-none hidden flex-1 select-none flex-col items-center justify-center text-center md:flex">
-          <div className="mb-4 flex size-32 items-center justify-center lg:size-40">
-            <Image
-              src="/images/Logo ANDIMA.png"
-              alt="Logo Andima"
-              width={160}
-              height={160}
-              className="h-full w-full object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]"
-              priority
-            />
-          </div>
-          <h1 className="font-heading text-2xl font-extrabold uppercase leading-tight tracking-wide text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] sm:text-3xl lg:text-4xl">
-            PT. ANDIMA
-            <br />
-            TRANSPORTINDO
-          </h1>
         </div>
       </div>
     </main>

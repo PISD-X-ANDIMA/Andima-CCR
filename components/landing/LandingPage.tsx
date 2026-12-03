@@ -12,8 +12,8 @@ type ModuleCard = {
   /** true = modul ada di web gabungan ini. */
   available?: boolean;
   href?: string;
-  code: string;
-  title: string;
+  code: { id: string; en: string };
+  title: { id: string; en: string };
   description: { id: string; en: string };
   icon: ReactNode;
   bgLight: string;
@@ -25,9 +25,9 @@ type ModuleCard = {
 const MODULES: ModuleCard[] = [
   {
     id: "mid",
-    code: "MID",
-    title: "Management Information Dashboard",
-    description: { id: "Analisis performa bisnis menyeluruh, profit perusahaan, dan laporan eksekutif.", en: "Company-wide business performance, profit analysis, and executive reports." },
+    code: { id: "MID", en: "MID" },
+    title: { id: "Dasbor Informasi Manajemen", en: "Management Information Dashboard" },
+    description: { id: "Analisis kinerja bisnis secara menyeluruh, laba perusahaan, dan laporan eksekutif.", en: "Company-wide business performance, profit analysis, and executive reports." },
     icon: <BarChart3 className="h-7 w-7 text-[#3B6FF5]" />,
     bgLight: "#EFF6FF",
     borderColor: "#BFDBFE",
@@ -36,9 +36,9 @@ const MODULES: ModuleCard[] = [
   },
   {
     id: "commercial",
-    code: "Commercial",
-    title: "Commercial Department",
-    description: { id: "Kelola data peluang penjualan, klien korporat, dan strategi sales perusahaan.", en: "Manage sales opportunities, corporate clients, and the company sales strategy." },
+    code: { id: "Komersial", en: "Commercial" },
+    title: { id: "Departemen Komersial", en: "Commercial Department" },
+    description: { id: "Pengelolaan data peluang penjualan, klien korporat, dan strategi penjualan perusahaan.", en: "Manage sales opportunities, corporate clients, and the company sales strategy." },
     icon: <Briefcase className="h-7 w-7 text-[#10B981]" />,
     bgLight: "#E6F9F0",
     borderColor: "#BDF2D5",
@@ -47,9 +47,9 @@ const MODULES: ModuleCard[] = [
   },
   {
     id: "customer_success",
-    code: "Customer Success",
-    title: "Customer Success Department",
-    description: { id: "Kelola kepuasan pelanggan, retensi klien, dan penanganan layanan dukungan.", en: "Manage customer satisfaction, client retention, and support services." },
+    code: { id: "Layanan Pelanggan", en: "Customer Success" },
+    title: { id: "Departemen Layanan Pelanggan", en: "Customer Success Department" },
+    description: { id: "Pengelolaan kepuasan pelanggan, retensi klien, dan penanganan layanan dukungan.", en: "Manage customer satisfaction, client retention, and support services." },
     icon: <HeartHandshake className="h-7 w-7 text-[#0EA5E9]" />,
     bgLight: "#E0F2FE",
     borderColor: "#BAE6FD",
@@ -58,9 +58,9 @@ const MODULES: ModuleCard[] = [
   },
   {
     id: "hr",
-    code: "Human Resources",
-    title: "Human Capital & Management",
-    description: { id: "Pengelolaan data karyawan, absensi, struktur divisi, dan penggajian.", en: "Employee data, attendance, division structure, and payroll." },
+    code: { id: "Sumber Daya Manusia", en: "Human Resources" },
+    title: { id: "Manajemen Sumber Daya Manusia", en: "Human Capital & Management" },
+    description: { id: "Pengelolaan data karyawan, kehadiran, struktur divisi, dan penggajian.", en: "Employee data, attendance, division structure, and payroll." },
     icon: <UserCheck className="h-7 w-7 text-[#EF4444]" />,
     bgLight: "#FEF2F2",
     borderColor: "#FCA5A5",
@@ -69,9 +69,9 @@ const MODULES: ModuleCard[] = [
   },
   {
     id: "it",
-    code: "IT",
-    title: "Information Security Management",
-    description: { id: "Manajemen keamanan informasi, audit log aktivitas, dan keaktifan akun sistem.", en: "Information security, activity audit logs, and system account status." },
+    code: { id: "Teknologi Informasi", en: "IT" },
+    title: { id: "Manajemen Keamanan Informasi", en: "Information Security Management" },
+    description: { id: "Pengelolaan keamanan informasi, catatan audit aktivitas, dan status keaktifan akun sistem.", en: "Information security, activity audit logs, and system account status." },
     icon: <ShieldCheck className="h-7 w-7 text-[#A855F7]" />,
     bgLight: "#FAF5FF",
     borderColor: "#E9D5FF",
@@ -82,9 +82,9 @@ const MODULES: ModuleCard[] = [
     id: "finance",
     available: true,
     href: "/sales-overview",
-    code: "Finance",
-    title: "Finance, Accounting & Tax",
-    description: { id: "Manajemen arus kas, laporan pajak perusahaan, billing, dan invoicing.", en: "Cash flow, corporate tax reports, billing, and invoicing." },
+    code: { id: "Keuangan", en: "Finance" },
+    title: { id: "Keuangan, Akuntansi & Perpajakan", en: "Finance, Accounting & Tax" },
+    description: { id: "Pengelolaan arus kas, laporan pajak perusahaan, penagihan, dan pembuatan faktur.", en: "Cash flow, corporate tax reports, billing, and invoicing." },
     icon: <Wallet className="h-7 w-7 text-[#F97316]" />,
     bgLight: "#FFF7ED",
     borderColor: "#FFEDD5",
@@ -112,15 +112,15 @@ const COPY = {
     unavailableTitle: "This module is not available in the web app yet",
   },
   id: {
-    badge: "Enterprise Landing Page",
+    badge: "Halaman Utama Perusahaan",
     welcome: "Selamat Datang di",
     hello: "Halo",
-    intro: "Pilih modul divisi di bawah ini untuk masuk ke dashboard operasional Anda; hak akses modul disesuaikan dengan posisi jabatan dan departemen Anda.",
-    denied: "Halaman tersebut hanya dapat diakses oleh pengguna berwenang. Anda dapat membuka modul yang tersedia di bawah ini.",
-    enter: "Masuk Modul",
+    intro: "Pilih modul divisi di bawah ini untuk masuk ke dasbor operasional Anda. Hak akses modul disesuaikan dengan jabatan dan departemen Anda.",
+    denied: "Halaman tersebut hanya dapat diakses oleh pengguna yang berwenang. Anda dapat membuka modul yang tersedia di bawah ini.",
+    enter: "Buka Modul",
     unavailable: "Belum tersedia",
-    enterAria: "Masuk modul",
-    unavailableTitle: "Modul ini belum tersedia di aplikasi web ini",
+    enterAria: "Buka modul",
+    unavailableTitle: "Modul ini belum tersedia pada aplikasi web ini",
   },
 } as const;
 
@@ -231,11 +231,11 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
                         style={{ color: module.textColor, backgroundColor: `${module.accentColor}20` }}
                         className="rounded-lg px-2.5 py-1 text-xs font-extrabold tracking-wider"
                       >
-                        {module.code}
+                        {module.code[currentLang]}
                       </span>
                     </div>
 
-                    <h3 className="text-lg font-bold text-slate-900 transition-colors group-hover:text-blue-600">{module.title}</h3>
+                    <h3 className="text-lg font-bold text-slate-900 transition-colors group-hover:text-blue-600">{module.title[currentLang]}</h3>
                     <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600">{module.description[currentLang]}</p>
                   </div>
 
@@ -258,7 +258,7 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
                 <Link
                   key={module.id}
                   href={module.href}
-                  aria-label={`${copy.enterAria} ${module.title}`}
+                  aria-label={`${copy.enterAria} ${module.title[currentLang]}`}
                   style={cardStyle}
                   className={`${cardClass} hover:-translate-y-1.5 hover:shadow-2xl`}
                 >

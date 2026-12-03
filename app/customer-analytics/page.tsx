@@ -14,11 +14,11 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export default function CustomerAnalyticsPage() {
   const { t, language } = useLanguage();
+  const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("sales_profit");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
-  const [hydrated, setHydrated] = useState(false);
   const [customers, setCustomers] = useState<CustomerAnalyticsItem[]>([]);
   const [kpiSummary, setKpiSummary] = useState<KpiSummary | null>(null);
   const [totalItems, setTotalItems] = useState(0);
@@ -37,7 +37,6 @@ export default function CustomerAnalyticsPage() {
   ], [t]);
 
   const loadAnalyticsData = useCallback(async (fullRefresh = false) => {
-    if (!hydrated) return;
     if (fullRefresh) setIsFullRefreshing(true);
     setIsLoading(true);
     const params = new URLSearchParams({
@@ -78,30 +77,35 @@ export default function CustomerAnalyticsPage() {
       setHasLoaded(true);
       setIsFullRefreshing(false);
     }
-  }, [currentPage, hydrated, itemsPerPage, searchQuery, sortBy, sortOrder, t]);
+  }, [currentPage, itemsPerPage, searchQuery, sortBy, sortOrder, t]);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    setSearchQuery(query.get("search") ?? "");
+    const initialSearch = query.get("search") ?? "";
+    setSearchInput(initialSearch);
+    setSearchQuery(initialSearch);
     setSortBy(query.get("sortBy") ?? "sales_profit");
     setSortOrder(query.get("sortOrder") === "asc" ? "asc" : "desc");
     setCurrentPage(Math.max(1, Number(query.get("page") ?? "1") || 1));
-    setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearchQuery((prev) => {
+        if (prev !== searchInput) {
+          setCurrentPage(1);
+          return searchInput;
+        }
+        return prev;
+      });
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   useEffect(() => { void loadAnalyticsData(); }, [loadAnalyticsData]);
 
   const indonesianTitle = language === "id" ? t("customerAnalytics.title", "Analisis Pelanggan") : null;
   const returnTo = `/customer-analytics?${new URLSearchParams({ search: searchQuery, page: String(currentPage), sortBy, sortOrder }).toString()}`;
-  if (isLoading && (!hasLoaded || isFullRefreshing)) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] font-sans">
-        <div className="flex min-h-screen flex-col">
-          <Header pageName="Customer Analytics" />
-          <CustomerAnalyticsFullSkeleton isInnerOnly />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
@@ -109,50 +113,42 @@ export default function CustomerAnalyticsPage() {
         <Header pageName="Customer Analytics" />
         <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            {isLoading ? (
-              <>
-                <div className="space-y-2">
-                  <div className="h-7 w-52 animate-pulse rounded-lg bg-slate-200" />
-                  <div className="h-3.5 w-72 max-w-full animate-pulse rounded bg-slate-100" />
-                </div>
-                <div className="h-9 w-24 animate-pulse rounded-xl bg-slate-200" />
-              </>
-            ) : (
-              <>
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>
-                  <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Unique customer portfolio from validated C1 records.")}</p>
-                </div>
-                <button type="button" onClick={() => void loadAnalyticsData()} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
-                  <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
-                </button>
-              </>
-            )}
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>
+              <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Unique customer portfolio from validated C1 records.")}</p>
+            </div>
+            <button type="button" onClick={() => void loadAnalyticsData(true)} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
+              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
+            </button>
           </div>
-          {isLoading ? <CustomerKpiSkeleton /> : kpiSummary && <KpiSummaryCards kpi={kpiSummary} />}
+          {!hasLoaded || isFullRefreshing ? <CustomerKpiSkeleton /> : kpiSummary && <KpiSummaryCards kpi={kpiSummary} />}
           {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{loadError}</div>}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              {isLoading ? (
-                <>
-                  <div className="h-10 w-full lg:w-96 animate-pulse rounded-xl bg-slate-100" />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="h-9 w-full sm:w-[160px] animate-pulse rounded-full bg-slate-100" />
-                    <div className="h-9 w-28 animate-pulse rounded-full bg-slate-100" />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="relative w-full lg:w-96">
-                    <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(event) => { setSearchQuery(event.target.value); setCurrentPage(1); }}
-                      placeholder={t("customerAnalytics.searchCustomer", "Search customer name or code...")}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20"
-                    />
-                  </div>
+              <div className="relative w-full lg:w-96">
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => {
+                    const val = event.target.value;
+                    setSearchInput(val);
+                    if (val === "") {
+                      setSearchQuery("");
+                      setCurrentPage(1);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      setSearchQuery(searchInput);
+                      setCurrentPage(1);
+                    }
+                  }}
+                  placeholder={t("customerAnalytics.searchCustomer", "Search customer name or code...")}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20"
+                />
+              </div>
                   <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                     <div className="w-full sm:w-[160px]">
                       <CustomDropdown
@@ -170,8 +166,6 @@ export default function CustomerAnalyticsPage() {
                       {sortOrder === "asc" ? t("common.ascending", "Ascending") : t("common.descending", "Descending")}
                     </button>
                   </div>
-                </>
-              )}
             </div>
           </section>
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">

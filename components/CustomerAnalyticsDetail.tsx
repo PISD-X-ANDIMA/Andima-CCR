@@ -41,6 +41,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   const [error, setError] = useState<string | null>(null);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [selectedInvoiceDetail, setSelectedInvoiceDetail] = useState<CustomerInvoice | null>(null);
+  const [codeSearchInput, setCodeSearchInput] = useState("");
   const [codeSearch, setCodeSearch] = useState("");
   const [codePage, setCodePage] = useState(1);
   const [codePageSize, setCodePageSize] = useState(10);
@@ -50,6 +51,18 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   const [referenceNo, setReferenceNo] = useState("");
   const [saving, setSaving] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const normalized = codeSearchInput.trim();
+      setCodeSearch((prev) => {
+        if (prev === normalized) return prev;
+        setCodePage(1);
+        return normalized;
+      });
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [codeSearchInput]);
 
   const loadData = useCallback(async () => {
     setLoading(true); setError(null);
@@ -186,10 +199,14 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
               {language === "id" ? (
                 <input
                   type="text"
-                  value={codeSearch}
-                  onChange={(e) => {
-                    setCodeSearch(e.target.value);
-                    setCodePage(1);
+                  value={codeSearchInput}
+                  onChange={(e) => setCodeSearchInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      setCodeSearch(codeSearchInput.trim());
+                      setCodePage(1);
+                    }
                   }}
                   placeholder={t("customerAnalytics.searchCustomerCodes", "Cari kode, nama, atau ID pelanggan...")}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
@@ -197,19 +214,24 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
               ) : (
                 <input
                   type="text"
-                  value={codeSearch}
-                  onChange={(e) => {
-                    setCodeSearch(e.target.value);
-                    setCodePage(1);
+                  value={codeSearchInput}
+                  onChange={(e) => setCodeSearchInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      setCodeSearch(codeSearchInput.trim());
+                      setCodePage(1);
+                    }
                   }}
                   placeholder="Search code, name, or customer ID..."
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
                 />
               )}
-              {codeSearch && (
+              {codeSearchInput && (
                 <button
                   type="button"
                   onClick={() => {
+                    setCodeSearchInput("");
                     setCodeSearch("");
                     setCodePage(1);
                   }}

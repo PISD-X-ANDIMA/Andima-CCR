@@ -49,6 +49,7 @@ export default function UploadedDocumentsPage() {
   const [summary, setSummary] = useState<ManagedResponse["summary"]>({ total: 0, validated: 0, rejected: 0 });
   const [pagination, setPagination] = useState<ManagedResponse["pagination"]>({ page: 1, page_size: 10, total_items: 0, total_pages: 1 });
   const [canManage, setCanManage] = useState(false);
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [documentType, setDocumentType] = useState("all");
   const [fileType, setFileType] = useState("all");
@@ -127,6 +128,19 @@ export default function UploadedDocumentsPage() {
       setIsFullRefreshing(false);
     }
   }, [documentType, fileType, page, pageSize, search, t]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch((prev) => {
+        if (prev !== searchInput) {
+          setPage(1);
+          return searchInput;
+        }
+        return prev;
+      });
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   useEffect(() => {
     const searchChanged = prevSearchRef.current !== search;
     prevSearchRef.current = search;
@@ -215,60 +229,20 @@ export default function UploadedDocumentsPage() {
     t("common.actions", "Actions"),
   ];
 
-  if (loading && (!hasLoaded || isFullRefreshing)) {
-    return (
-      <div className="min-h-screen bg-slate-50">
-        <Header pageName="Upload Documents" />
-        <UploadedDocumentsFullSkeleton isInnerOnly />
-      </div>
-    );
-  }
-
   return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6 p-3.5 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
-      {loading ? (
-        <>
-          <div className="space-y-2">
-            <div className="h-7 w-52 animate-pulse rounded-lg bg-slate-200" />
-            <div className="h-4 w-64 animate-pulse rounded bg-slate-100" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="h-9 w-24 animate-pulse rounded-md bg-slate-200" />
-            <div className="h-9 w-36 animate-pulse rounded-md bg-slate-200" />
-          </div>
-        </>
-      ) : (
-        <>
-          <div><h1 className="text-2xl font-bold text-slate-900 font-heading">{t("upload.title", "Upload Documents")}</h1><p className="mt-1 text-sm text-slate-600">{t("upload.subtitle", "Document history and validation results")}</p></div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void load(true)} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}</button>{canManage && <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"><Plus className="size-4" />{t("upload.addDocument", "Add Document")}</button>}</div>
-        </>
-      )}
+      <div><h1 className="text-2xl font-bold text-slate-900 font-heading">{t("upload.title", "Upload Documents")}</h1><p className="mt-1 text-sm text-slate-600">{t("upload.subtitle", "Document history and validation results")}</p></div>
+      <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void load(true)} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}</button>{canManage && <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"><Plus className="size-4" />{t("upload.addDocument", "Add Document")}</button>}</div>
     </div>
     {downloadError && <div role="alert" className="fixed right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100"><X className="size-4" /></button></div>}
-    {loading ? <DocumentStatsSkeleton /> : <section aria-label="Document statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-3"><Stat label={t("upload.totalDocuments", "Total Documents")} value={summary.total} tone="slate" integer={integer} detail={t("upload.uploadedFiles", "Uploaded files")} /><Stat label={t("upload.successful", "Successful")} value={summary.validated} tone="teal" integer={integer} detail={t("upload.statusValidated", "Validated")} /><Stat label={t("upload.failed", "Failed")} value={summary.rejected} tone="rose" integer={integer} detail={t("upload.statusRejected", "Rejected")} /></section>}
+    {!hasLoaded || isFullRefreshing ? <DocumentStatsSkeleton /> : <section aria-label="Document statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-3"><Stat label={t("upload.totalDocuments", "Total Documents")} value={summary.total} tone="slate" integer={integer} detail={t("upload.uploadedFiles", "Uploaded files")} /><Stat label={t("upload.successful", "Successful")} value={summary.validated} tone="teal" integer={integer} detail={t("upload.statusValidated", "Validated")} /><Stat label={t("upload.failed", "Failed")} value={summary.rejected} tone="rose" integer={integer} detail={t("upload.statusRejected", "Rejected")} /></section>}
     {canManage && pending.length > 0 && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm"><h2 className="font-semibold text-amber-950">{t("upload.pendingCleanup", "Pending Storage Cleanup")}</h2><ul className="mt-2 divide-y divide-amber-200">{pending.map((task) => <li key={task.audit_id} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"><span className="min-w-0 truncate text-amber-950">{task.file_name} <span className="text-amber-800">({typeLabel(task.document_type as RecentDocument["document_type"], t)})</span></span><button type="button" disabled={retrying === task.audit_id} onClick={() => void retryCleanup(task)} className="inline-flex items-center gap-2 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-sm hover:bg-amber-100 disabled:opacity-50 cursor-pointer"><RefreshCw className={`size-3.5 ${retrying === task.audit_id ? "animate-spin" : ""}`} />{t("upload.retryCleanup", "Retry cleanup")}</button></li>)}</ul></section>}
     <section className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
       <div className="border-b border-slate-100 px-4 py-3">
-        {loading ? (
-          <div className="h-5 w-40 animate-pulse rounded bg-slate-200" />
-        ) : (
-          <h2 className="text-sm font-bold text-slate-900 font-heading">{t("upload.tableTitle", "Uploaded Documents")}</h2>
-        )}
+        <h2 className="text-sm font-bold text-slate-900 font-heading">{t("upload.tableTitle", "Uploaded Documents")}</h2>
       </div>
       <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
-        {loading ? (
-          <>
-            <div className="h-10 w-full lg:max-w-lg animate-pulse rounded-xl bg-slate-100" />
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
-              <div className="h-10 w-full sm:w-[180px] animate-pulse rounded-full bg-slate-100" />
-              <div className="h-10 w-full sm:w-[150px] animate-pulse rounded-full bg-slate-100" />
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="relative min-w-0 flex-1 lg:max-w-lg"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t("upload.searchPlaceholder", "Search file or uploader")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20" /></div><div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2"><div className="w-full sm:w-[180px]"><CustomDropdown id="document-filter" ariaLabel={t("upload.docType", "Document type")} categoryTitle={t("upload.docType", "Document type")} placeholder={t("upload.allDocTypes", "All document types")} items={docTypeOptions} value={documentType} onChange={(item) => { setDocumentType(String(item.id)); setPage(1); }} variant="pill" /></div><div className="w-full sm:w-[150px]"><CustomDropdown id="file-filter" ariaLabel={t("upload.colFileType", "File type")} categoryTitle={t("upload.colFileType", "File type")} placeholder={t("upload.allFileTypes", "All file types")} items={fileTypeOptions} value={fileType} onChange={(item) => { setFileType(String(item.id)); setPage(1); }} variant="pill" /></div></div>
-          </>
-        )}
+        <div className="relative min-w-0 flex-1 lg:max-w-lg"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={searchInput} onChange={(event) => { const val = event.target.value; setSearchInput(val); if (val === "") { setSearch(""); setPage(1); } }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); setSearch(searchInput); setPage(1); } }} placeholder={t("upload.searchPlaceholder", "Search file or uploader")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20" /></div><div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2"><div className="w-full sm:w-[180px]"><CustomDropdown id="document-filter" ariaLabel={t("upload.docType", "Document type")} categoryTitle={t("upload.docType", "Document type")} placeholder={t("upload.allDocTypes", "All document types")} items={docTypeOptions} value={documentType} onChange={(item) => { setDocumentType(String(item.id)); setPage(1); }} variant="pill" /></div><div className="w-full sm:w-[150px]"><CustomDropdown id="file-filter" ariaLabel={t("upload.colFileType", "File type")} categoryTitle={t("upload.colFileType", "File type")} placeholder={t("upload.allFileTypes", "All file types")} items={fileTypeOptions} value={fileType} onChange={(item) => { setFileType(String(item.id)); setPage(1); }} variant="pill" /></div></div>
       </div>
       <div className="overflow-x-auto"><table aria-label={loading ? "Loading uploaded documents" : "Uploaded documents"} aria-busy={loading} className="min-w-[1050px] w-full text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold text-slate-700"><tr>{tableHeaders.map((header, idx) => <th key={header} className={idx === 0 ? "w-12 px-4 py-3 text-center" : "px-4 py-3"}>{header}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{loading ? <DocumentTableSkeleton /> : rows.length === 0 ? <tr><td colSpan={8} className="px-4 py-12 text-center text-slate-500">{t("upload.noDocumentsMatch", "No documents match these filters.")}</td></tr> : rows.map((row, index) => <tr key={row.id} className="text-slate-700"><td className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-slate-500">{(page - 1) * pageSize + index + 1}</td><td className="max-w-xs px-4 py-3"><div className="flex items-start gap-2"><FileText className="mt-0.5 size-4 shrink-0 text-blue-700" /><div className="min-w-0"><p title={row.file_name} className="truncate font-semibold text-slate-900">{row.file_name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{t("upload.uploadedBy", "Uploaded by")} {row.uploader_name || row.uploader_email || t("common.unknown", "Unknown")}</p></div></div></td><td className="whitespace-nowrap px-4 py-3">{typeLabel(row.document_type, t)}</td><td className="whitespace-nowrap px-4 py-3">.{row.file_type || "-"}</td><td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{dateFormatter.format(new Date(row.uploaded_at))}</td><td className="whitespace-nowrap px-4 py-3"><span className={`rounded px-2 py-1 text-xs font-semibold ${row.validation_status === "validated" ? "bg-teal-100 text-teal-800" : row.validation_status === "rejected" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-900"}`}>{statusLabel(row.validation_status, t)}</span></td><td className="whitespace-nowrap px-4 py-3 text-xs">{integer.format(row.valid_row_count)}/{integer.format(row.row_count)}</td><td className="whitespace-nowrap px-4 py-3"><div className="flex items-center gap-1"><button type="button" onClick={() => setPreviewId(row.id)} title={t("common.preview", "Preview")} aria-label={`Preview ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"><Eye className="size-4" /></button><button type="button" onClick={() => void openOriginal(row)} title={t("upload.openOriginalFile", "Open original")} aria-label={`Open ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"><Download className="size-4" /></button>{canManage && row.validation_status !== "processing" && <button type="button" onClick={() => { setDeleteError(null); if (!UI_FEEDBACK_CONFIG.ENABLE_POPUP_ALERTS) { void executeDelete(row); } else { setDeleteTarget(row); } }} disabled={deleting === row.id} title={t("upload.deletePermanently", "Delete permanently")} aria-label={`Delete ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="size-4" /></button>}</div></td></tr>)}</tbody></table></div>
       <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-600">

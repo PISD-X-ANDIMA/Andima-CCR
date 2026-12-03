@@ -77,15 +77,19 @@ test("Modals and panels use structured full-content skeletons instead of plain l
   assert.match(uploadForm, /UploadPreviewSkeleton/);
 });
 
-test("Client pages render Full Content Skeletons during initial load and full refresh", () => {
+test("Client pages render immediate LCP headings and targeted table/KPI skeletons instead of blocking full-page skeletons", () => {
   const uploadedDocs = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
-  assert.match(uploadedDocs, /UploadedDocumentsFullSkeleton\s+isInnerOnly/);
+  assert.match(uploadedDocs, /<h1[\s\S]*upload\.title/);
+  assert.match(uploadedDocs, /DocumentTableSkeleton/);
 
   const customerAnalytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
-  assert.match(customerAnalytics, /CustomerAnalyticsFullSkeleton\s+isInnerOnly/);
+  assert.match(customerAnalytics, /<h1[\s\S]*Customer Analytics/);
+  assert.match(customerAnalytics, /CustomerKpiSkeleton/);
+  assert.match(customerAnalytics, /CustomerTableSkeleton/);
 
   const overdueAlert = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
-  assert.match(overdueAlert, /OverdueAlertFullSkeleton\s+isInnerOnly/);
+  assert.match(overdueAlert, /<h1[\s\S]*Overdue Alerts/);
+  assert.match(overdueAlert, /KpiSkeleton/);
 });
 
 test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards without Overdue Alerts panel", () => {
