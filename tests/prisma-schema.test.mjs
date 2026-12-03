@@ -70,6 +70,7 @@ test("lib/prisma.ts normalizes Neon pooler URLs and caches singleton uncondition
       process: { env: { NODE_ENV: "production" } },
       globalThis: {},
       URL,
+      console: { error: () => {} },
     }
   );
 
@@ -89,6 +90,64 @@ test("lib/prisma.ts normalizes Neon pooler URLs and caches singleton uncondition
   assert.equal(exports.normalizeNeonPoolerUrl(direct), direct);
   assert.equal(exports.normalizeNeonPoolerUrl(undefined), undefined);
   assert.equal(exports.normalizeNeonPoolerUrl(""), undefined);
+});
+
+async function loadPrismaModule(env) {
+  const vm = await import("node:vm");
+  const ts = (await import("typescript")).default;
+  const source = readFileSync("lib/prisma.ts", "utf8");
+  const exports = {};
+  const errors = [];
+  const mocks = {
+    "@prisma/client": {
+      PrismaClient: class FakePrismaClient {
+        constructor(options) {
+          this.options = options;
+        }
+      },
+    },
+  };
+  vm.runInNewContext(
+    ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    {
+      exports,
+      require: (name) => mocks[name] ?? (() => { throw new Error(`Missing mock: ${name}`); })(),
+      process: { env },
+      globalThis: {},
+      URL,
+      console: { error: (...args) => errors.push(args) },
+    }
+  );
+  return { exports, errors };
+}
+
+test("lib/prisma.ts strips wrapping quotes and reports malformed DATABASE_URL without leaking it", async () => {
+  const { exports } = await loadPrismaModule({ NODE_ENV: "production" });
+  const direct = "postgresql://u:p@ep-x.c-5.aws.neon.tech/neondb?sslmode=require";
+  assert.equal(exports.normalizeNeonPoolerUrl(`"${direct}"`), direct);
+  assert.equal(exports.normalizeNeonPoolerUrl(`'${direct}'`), direct);
+  const pooled = exports.normalizeNeonPoolerUrl('"postgresql://u:p@ep-x-pooler.c-5.aws.neon.tech/neondb?sslmode=require"');
+  assert.equal(new URL(pooled).searchParams.get("pgbouncer"), "true");
+
+  assert.equal(exports.getDatabaseUrlProblem(undefined), "DATABASE_URL is not set.");
+  assert.equal(exports.getDatabaseUrlProblem("   "), "DATABASE_URL is not set.");
+  assert.equal(exports.getDatabaseUrlProblem(`"${direct}"`), null);
+  assert.equal(exports.getDatabaseUrlProblem("postgres://u:p@h/db"), null);
+  for (const bad of ["https://secretref.supabase.co", "psql 'postgresql://u:s3cret@h/db'"]) {
+    const msg = exports.getDatabaseUrlProblem(bad);
+    assert.match(msg, /must start with postgresql:\/\/ or postgres:\/\//);
+    assert.doesNotMatch(msg, /secretref|s3cret/);
+  }
+});
+
+test("lib/prisma.ts logs once without leaking when DATABASE_URL is malformed or missing", async () => {
+  const missing = await loadPrismaModule({ NODE_ENV: "production" });
+  assert.deepEqual(missing.errors, [["[prisma] DATABASE_URL is not set."]]);
+  const bad = await loadPrismaModule({ NODE_ENV: "production", DATABASE_URL: "https://secretref.supabase.co" });
+  assert.equal(bad.errors.length, 1);
+  assert.doesNotMatch(String(bad.errors[0]), /secretref/);
+  const good = await loadPrismaModule({ NODE_ENV: "production", DATABASE_URL: '"postgresql://u:p@h/db"' });
+  assert.deepEqual(good.errors, []);
 });
 
 test("vercel.json configures Next.js framework and pnpm build command", () => {
