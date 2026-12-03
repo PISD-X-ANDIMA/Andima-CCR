@@ -69,7 +69,7 @@ function MacroTooltip({
   const isId = language === "id";
   if (!active || !payload?.length) return null;
   return (
-    <div className="min-w-44 rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
+    <div className="min-w-[160px] max-w-[calc(100vw-2.5rem)] rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
       <p className="mb-1.5 font-semibold text-slate-900">{label ? monthLabel(label, isId) : t("common.period", "Period")}</p>
       {payload.map((entry, index) => {
         const key = String(entry.dataKey ?? entry.name ?? "metric") as Metric;
@@ -77,9 +77,9 @@ function MacroTooltip({
         const labelText = key in chartConfig ? getMetricLabel(key, t) : String(entry.name ?? key);
         return (
           <div key={`${key}-${index}`} className="flex items-center gap-2 py-1">
-            <span className="size-2 rounded-full" style={{ backgroundColor: config.color }} />
-            <span className="text-slate-500">{labelText}</span>
-            <span className="ml-auto pl-3 font-mono font-medium text-slate-900">{money.format(Number(entry.value ?? 0))}</span>
+            <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: config.color }} />
+            <span className="truncate text-slate-500">{labelText}</span>
+            <span className="ml-auto shrink-0 pl-2 font-mono font-medium text-slate-900">{money.format(Number(entry.value ?? 0))}</span>
           </div>
         );
       })}
@@ -138,18 +138,18 @@ export function ChartAreaStacked({
   const chartId = `sales-chart-${metrics.join("-")}`;
 
   return (
-    <Card className="min-w-0 overflow-hidden rounded-xl border-slate-200 bg-white shadow-sm">
-      <CardHeader className="gap-3 border-b border-slate-100 bg-white">
+    <Card className="min-w-0 overflow-hidden rounded-xl border-slate-200 bg-white py-4 sm:py-6 shadow-sm">
+      <CardHeader className="gap-2.5 sm:gap-3 border-b border-slate-100 bg-white px-4 sm:px-6 pb-4">
         {loading ? (
           <div className="space-y-3" aria-hidden="true">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-2">
-                <div className="h-5 w-48 animate-pulse rounded bg-slate-200" />
-                <div className="h-3.5 w-36 animate-pulse rounded bg-slate-100" />
+              <div className="space-y-2 min-w-0">
+                <div className="h-5 w-48 max-w-full animate-pulse rounded bg-slate-200" />
+                <div className="h-3.5 w-36 max-w-full animate-pulse rounded bg-slate-100" />
               </div>
-              <div className="size-4 animate-pulse rounded-full bg-slate-200" />
+              <div className="size-4 shrink-0 animate-pulse rounded-full bg-slate-200" />
             </div>
-            <div className="flex items-center gap-4 pt-1">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               {metrics.map((m) => (
                 <div key={m} className="flex items-center gap-1.5">
                   <div className="size-2 animate-pulse rounded-full bg-slate-200" />
@@ -161,11 +161,11 @@ export function ChartAreaStacked({
         ) : (
           <>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{t("salesOverview.chartsSubtitle", "Monthly validated upload data")}</CardDescription>
+              <div className="min-w-0">
+                <CardTitle className="leading-snug">{title}</CardTitle>
+                <CardDescription className="mt-1">{t("salesOverview.chartsSubtitle", "Monthly validated upload data")}</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <Activity className="size-4 text-slate-400" aria-hidden="true" />
               </div>
             </div>
@@ -173,21 +173,21 @@ export function ChartAreaStacked({
           </>
         )}
       </CardHeader>
-      <CardContent className="pt-5">
+      <CardContent className="px-2.5 pt-4 sm:px-6 sm:pt-5">
         {loading ? (
-          <div aria-label="Loading chart" className="h-72 animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+          <div aria-label="Loading chart" className="h-64 sm:h-72 animate-pulse rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
         ) : error ? (
-          <div role="alert" className="flex h-72 items-center justify-center rounded-lg border border-red-100 bg-red-50 text-sm text-red-700">
+          <div role="alert" className="flex h-64 sm:h-72 items-center justify-center rounded-lg border border-red-100 bg-red-50 px-4 text-center text-sm text-red-700">
             {t("salesOverview.chartLoadError", "Chart could not be loaded.")}
           </div>
         ) : !ordered.length ? (
-          <div className="flex h-72 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
+          <div className="flex h-64 sm:h-72 items-center justify-center rounded-lg border border-dashed border-slate-300 px-4 text-center text-sm text-slate-500">
             {t("salesOverview.noChartData", "No chart data available for this period.")}
           </div>
         ) : (
-          <div className="h-72 w-full min-w-0">
+          <div className="h-64 sm:h-72 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <RechartsAreaChart data={ordered} margin={{ top: 10, right: 8, left: 0, bottom: 4 }}>
+              <RechartsAreaChart data={ordered} margin={{ top: 10, right: 12, left: 0, bottom: 4 }}>
                 <defs>
                   {metrics.map((metric) => (
                     <linearGradient key={metric} id={`${chartId}-${metric}`} x1="0" y1="0" x2="0" y2="1">
@@ -203,23 +203,24 @@ export function ChartAreaStacked({
                   axisLine={false}
                   tickMargin={10}
                   height={38}
-                  padding={{ left: 12, right: 12 }}
+                  padding={{ left: 10, right: 10 }}
                   interval="preserveStartEnd"
-                  minTickGap={24}
+                  minTickGap={28}
                   tick={{ fontSize: 10, fill: "#64748b" }}
                   tickFormatter={(p: string) => monthLabel(p, isId)}
                 />
                 <YAxis
-                  width={70}
+                  width={64}
                   domain={[0, yMaximum]}
                   tickCount={5}
                   tickLine={false}
                   axisLine={false}
-                  tickMargin={8}
+                  tickMargin={6}
                   tick={{ fontSize: 10, fill: "#64748b" }}
                   tickFormatter={(value: number) => `Rp ${compactMoney.format(value)}`}
                 />
                 <Tooltip
+                  wrapperStyle={{ zIndex: 30, maxWidth: "calc(100vw - 2rem)" }}
                   cursor={{ stroke: "#94a3b8", strokeOpacity: 0.35, strokeDasharray: "4 4" }}
                   content={<MacroTooltip />}
                 />
@@ -244,15 +245,15 @@ export function ChartAreaStacked({
           </div>
         )}
       </CardContent>
-      <CardFooter className="border-t border-slate-100 bg-white">
+      <CardFooter className="border-t border-slate-100 bg-white px-4 pt-4 sm:px-6 sm:pt-5">
         {loading ? (
           <div className="grid gap-2 text-sm" aria-hidden="true">
             <div className="h-4 w-36 animate-pulse rounded bg-slate-200" />
             <div className="h-3.5 w-28 animate-pulse rounded bg-slate-100" />
           </div>
         ) : (
-          <div className="grid gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium leading-none text-slate-700">
+          <div className="grid gap-1.5 sm:gap-2 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-medium leading-snug text-slate-700">
               {error || change === null ? (
                 t("salesOverview.changeUnavailable", "Change unavailable")
               ) : (
@@ -260,11 +261,11 @@ export function ChartAreaStacked({
                   {getMetricLabel(trendMetric, t)}{" "}
                   {change > 0 ? t("salesOverview.trendUp", "up") : change < 0 ? t("salesOverview.trendDown", "down") : t("salesOverview.trendFlat", "flat")}{" "}
                   {Math.abs(change).toFixed(1)}%
-                  <Trend className="size-4" />
+                  <Trend className="size-4 shrink-0" />
                 </>
               )}
             </div>
-            <div className="leading-none text-slate-500">
+            <div className="leading-snug text-slate-500">
               {monthLabel(startPeriod, isId)} - {monthLabel(endPeriod, isId)}
             </div>
           </div>

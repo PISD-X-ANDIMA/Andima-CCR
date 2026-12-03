@@ -123,12 +123,12 @@ function MonthRangePicker({ startPeriod, endPeriod, onStartPeriodChange, onEndPe
 
   return (
     <div ref={rootRef} className="relative">
-      <button ref={triggerRef} type="button" onClick={openPicker} disabled={disabled} className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors disabled:opacity-60 cursor-pointer ${buttonLabel ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50" : "border-slate-200 bg-white text-slate-600"}`} aria-label={buttonLabel ? `${buttonLabel}: ${periodLabel(startPeriod)} - ${periodLabel(endPeriod)}` : undefined} aria-expanded={isOpen} aria-haspopup="dialog">
-        <Calendar className="size-4 text-blue-600" />
+      <button ref={triggerRef} type="button" onClick={openPicker} disabled={disabled} className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-md border px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap ${buttonLabel ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50" : "border-slate-200 bg-white text-slate-600"}`} aria-label={buttonLabel ? `${buttonLabel}: ${periodLabel(startPeriod)} - ${periodLabel(endPeriod)}` : undefined} aria-expanded={isOpen} aria-haspopup="dialog">
+        <Calendar className="size-3.5 sm:size-4 text-blue-600 shrink-0" />
         <span>{buttonLabel ?? `${periodLabel(startPeriod)} - ${periodLabel(endPeriod)}`}</span>
       </button>
       {isOpen && (
-        <div className="absolute left-0 top-full z-30 sm:left-auto sm:right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl" role="dialog" aria-label="Select month range">
+        <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 sm:translate-x-0 sm:translate-y-0 sm:absolute sm:left-auto sm:right-0 sm:top-full z-40 sm:mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl" role="dialog" aria-label="Select month range">
           <div className="mb-3 flex items-center justify-between">
             <button type="button" onClick={() => setCalendarYear((year) => year - 1)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Previous year"><ArrowLeft className="size-4" /></button>
             <span className="text-sm font-bold text-slate-900 font-heading">{calendarYear}</span>
@@ -162,13 +162,13 @@ function MonthRangePicker({ startPeriod, endPeriod, onStartPeriodChange, onEndPe
 function QuickPeriodFilters({ startPeriod, endPeriod, onStartPeriodChange, onEndPeriodChange, disabled }: Pick<Props, "startPeriod" | "endPeriod" | "onStartPeriodChange" | "onEndPeriodChange"> & { disabled: boolean }) {
   const { t } = useLanguage();
   const activeMonths = matchingQuickPeriod(startPeriod, endPeriod);
-  return <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Quick period filters">
+  return <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Quick period filters">
     {QUICK_PERIODS.map((period) => {
       const active = activeMonths === period.months;
       const label = period.months === 1
         ? t("salesOverview.thisMonth", "This Month")
         : t("salesOverview.previousMonths", "Previous Months");
-      return <button key={period.months} type="button" onClick={() => { const range = quickPeriodRange(endPeriod, period.months); onStartPeriodChange(range.startPeriod); onEndPeriodChange(range.endPeriod); }} disabled={disabled} aria-pressed={active} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${active ? "bg-[#3B6FF5] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>;
+      return <button key={period.months} type="button" onClick={() => { const range = quickPeriodRange(endPeriod, period.months); onStartPeriodChange(range.startPeriod); onEndPeriodChange(range.endPeriod); }} disabled={disabled} aria-pressed={active} className={`flex-1 sm:flex-none text-center whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${active ? "bg-[#3B6FF5] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>;
     })}
     <MonthRangePicker startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={onStartPeriodChange} onEndPeriodChange={onEndPeriodChange} disabled={disabled} buttonLabel={t("salesOverview.custom", "Custom")} />
   </div>;
@@ -189,29 +189,44 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
     window.setTimeout(() => setDownloadError((current) => current === message ? null : current), 5000);
   }
   return (
-    <main className="min-h-screen bg-slate-50 p-4 font-sans text-slate-800 md:p-8">
-      {downloadError && <div role="alert" className="fixed right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100 cursor-pointer"><X className="size-4" /></button></div>}
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">{t("salesOverview.title", "Sales Overview")}</h1>
-          <div className="flex flex-wrap items-center gap-3">
-            <QuickPeriodFilters startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={onStartPeriodChange} onEndPeriodChange={onEndPeriodChange} disabled={isLoading} />
-            <button
-              type="button"
-              onClick={() => setIsExportModalOpen(true)}
-              disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-xs"
-              aria-label={t("salesOverview.exportButton", "Sales Overview Export")}
-            >
-              <FileText className="size-4 text-blue-600" />
-              {t("salesOverview.exportButton", "Sales Overview Export")}
-            </button>
-            <button type="button" onClick={onRefresh} disabled={isLoading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={isLoading ? "size-4 animate-spin" : "size-4"} />{t("common.refresh", "Refresh")}</button>
-          </div>
+    <main className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50 p-3.5 font-sans text-slate-800 sm:p-6 lg:p-8">
+      {downloadError && <div role="alert" className="fixed left-4 right-4 sm:left-auto sm:right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1 min-w-0 break-words">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0"><X className="size-4" /></button></div>}
+      <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-5 sm:space-y-6">
+        <header className="flex flex-col items-start justify-between gap-3.5 sm:gap-4 lg:flex-row lg:items-center">
+          {isLoading ? (
+            <>
+              <div className="h-8 w-48 animate-pulse rounded-lg bg-slate-200" />
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
+                <div className="h-10 w-full sm:w-72 max-w-full animate-pulse rounded-lg bg-slate-200" />
+                <div className="h-10 w-44 animate-pulse rounded-md bg-slate-200" />
+                <div className="h-10 w-24 animate-pulse rounded-md bg-slate-200" />
+              </div>
+            </>
+          ) : (
+            <>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-heading">{t("salesOverview.title", "Sales Overview")}</h1>
+              <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 lg:w-auto lg:justify-end">
+                <QuickPeriodFilters startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={onStartPeriodChange} onEndPeriodChange={onEndPeriodChange} disabled={isLoading} />
+                <div className="flex w-full sm:w-auto flex-wrap items-center gap-2 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsExportModalOpen(true)}
+                    disabled={isLoading}
+                    className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-xs whitespace-nowrap"
+                    aria-label={t("salesOverview.exportButton", "Sales Overview Export")}
+                  >
+                    <FileText className="size-4 shrink-0 text-blue-600" />
+                    <span className="truncate">{t("salesOverview.exportButton", "Sales Overview Export")}</span>
+                  </button>
+                  <button type="button" onClick={onRefresh} disabled={isLoading} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-[#3B6FF5] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer whitespace-nowrap"><RefreshCw className={isLoading ? "size-4 animate-spin" : "size-4"} />{t("common.refresh", "Refresh")}</button>
+                </div>
+              </div>
+            </>
+          )}
         </header>
         <section>
           <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-semibold text-slate-500 font-heading">{t("salesOverview.macroAnalytics", "Monthly Macro Analytics")}</h2></div>
-          {error ? <PanelError message={error} onRetry={onRefresh} /> : isLoading ? <MetricSkeleton /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"><MetricCard label={t("salesOverview.salesProfit", "Sales Profit Period")} value={hasMacro ? money.format(summary?.sales_profit ?? 0) : "-"} detail={t("salesOverview.salesProfitFormula", "Sales Profit = Revenue - Cost")} formula={t("salesOverview.salesProfitFormula", "Sales Profit = Revenue - Cost")} icon={<Wallet className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.costRequirement", "Cost Requirement Period")} value={hasMacro ? money.format(summary?.cost ?? 0) : "-"} detail={t("salesOverview.costDetail", "Total operational costs")} icon={<Receipt className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.outstandingPeriod", "Outstanding Period")} value={hasMacro ? money.format(summary?.total_outstanding ?? 0) : "-"} detail={t("salesOverview.outstandingDetail", "Total uncollected invoices")} icon={<AlertCircle className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.netMarginRatio", "Net Margin Ratio")} value={summary && summary.revenue ? `${((summary.sales_profit / summary.revenue) * 100).toFixed(1)}%` : "-"} detail={t("salesOverview.ratioAcrossPeriod", "Ratio across selected period")} formula={t("salesOverview.netMarginFormula", "Net Margin Ratio = (Sales Profit / Revenue) x 100")} icon={<PieChart className="size-4" />} empty={!hasMacro} /></div>}
+          {error ? <PanelError message={error} onRetry={onRefresh} /> : isLoading ? <MetricSkeleton /> : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"><MetricCard label={t("salesOverview.salesProfit", "Sales Profit Period")} value={hasMacro ? money.format(summary?.sales_profit ?? 0) : "-"} detail={t("salesOverview.salesProfitFormula", "Sales Profit = Revenue - Cost")} formula={t("salesOverview.salesProfitFormula", "Sales Profit = Revenue - Cost")} icon={<Wallet className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.costRequirement", "Cost Requirement Period")} value={hasMacro ? money.format(summary?.cost ?? 0) : "-"} detail={t("salesOverview.costDetail", "Total operational costs")} icon={<Receipt className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.outstandingPeriod", "Outstanding Period")} value={hasMacro ? money.format(summary?.total_outstanding ?? 0) : "-"} detail={t("salesOverview.outstandingDetail", "Total uncollected invoices")} icon={<AlertCircle className="size-4" />} empty={!hasMacro} /><MetricCard label={t("salesOverview.netMarginRatio", "Net Margin Ratio")} value={summary && summary.revenue ? `${((summary.sales_profit / summary.revenue) * 100).toFixed(1)}%` : "-"} detail={t("salesOverview.ratioAcrossPeriod", "Ratio across selected period")} formula={t("salesOverview.netMarginFormula", "Net Margin Ratio = (Sales Profit / Revenue) x 100")} icon={<PieChart className="size-4" />} empty={!hasMacro} /></div>}
         </section>
         <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ChartAreaStacked title={t("salesOverview.chartsTitle", "Sales & Cost Performance Trend")} series={series} metrics={["revenue", "cost", "total_outstanding"]} startPeriod={startPeriod} endPeriod={endPeriod} loading={isLoading} error={error} />
@@ -239,7 +254,7 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
   );
 }
 
-function MetricCard({ label, value, detail, formula, icon, empty }: { label: string; value: string; detail: string; formula?: string; icon: React.ReactNode; empty: boolean }) { const { t } = useLanguage(); return <article className="min-h-32 rounded-xl border border-slate-100 bg-white p-5 shadow-sm"><div className="flex items-start justify-between"><div><div className="flex items-center gap-1.5"><h3 className="text-xs font-semibold text-slate-600 font-heading">{label}</h3>{formula && <span className="group relative inline-flex"><button type="button" className="inline-flex size-4 items-center justify-center rounded-full border border-blue-200 text-blue-600" aria-label={`Formula for ${label}`} title={formula}><HelpCircle className="size-3" /></button><span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-52 -translate-x-1/2 rounded-md bg-slate-900 px-2.5 py-2 text-left text-[11px] font-medium normal-case tracking-normal text-white shadow-lg group-hover:block group-focus-within:block">{formula}</span></span>}</div><p className="text-[11px] text-slate-400">{detail}</p></div><span className="rounded bg-blue-50 p-1.5 text-blue-600">{icon}</span></div><p className={`mt-4 text-2xl font-bold tracking-tight font-heading ${empty ? "text-slate-400" : "text-slate-900"}`}>{value}</p><div className="mt-3 flex items-center gap-1 text-xs text-slate-500">{empty ? t("salesOverview.noDataYet", "No data yet") : <><Activity className="size-3.5 text-teal-600" />{t("salesOverview.validated", "Validated")}</>}</div></article>; }
+function MetricCard({ label, value, detail, formula, icon, empty }: { label: string; value: string; detail: string; formula?: string; icon: React.ReactNode; empty: boolean }) { const { t } = useLanguage(); return <article className="min-w-0 min-h-32 rounded-xl border border-slate-100 bg-white p-4 xl:p-5 shadow-sm"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="flex items-center gap-1.5"><h3 className="text-xs font-semibold text-slate-600 font-heading">{label}</h3>{formula && <span className="group relative inline-flex"><button type="button" className="inline-flex size-4 items-center justify-center rounded-full border border-blue-200 text-blue-600" aria-label={`Formula for ${label}`} title={formula}><HelpCircle className="size-3" /></button><span role="tooltip" className="pointer-events-none absolute bottom-full left-0 sm:left-1/2 z-20 mb-2 hidden w-[min(13rem,calc(100vw-4rem))] sm:w-52 sm:-translate-x-1/2 rounded-md bg-slate-900 px-2.5 py-2 text-left text-[11px] font-medium normal-case tracking-normal text-white shadow-lg group-hover:block group-focus-within:block">{formula}</span></span>}</div><p className="text-[11px] text-slate-400">{detail}</p></div><span className="shrink-0 rounded bg-blue-50 p-1.5 text-blue-600">{icon}</span></div><p className={`mt-4 break-words text-xl lg:text-base xl:text-xl 2xl:text-2xl font-bold tracking-tight tabular-nums font-heading ${empty ? "text-slate-400" : "text-slate-900"}`}>{value}</p><div className="mt-3 flex items-center gap-1 text-xs text-slate-500">{empty ? t("salesOverview.noDataYet", "No data yet") : <><Activity className="size-3.5 shrink-0 text-teal-600" />{t("salesOverview.validated", "Validated")}</>}</div></article>; }
 
 function AlertPanel({ alerts, loading, onRefresh }: { alerts: AlertRow[]; loading: boolean; onRefresh: () => void }) {
   const { t } = useLanguage();
@@ -253,16 +268,16 @@ function AlertPanel({ alerts, loading, onRefresh }: { alerts: AlertRow[]; loadin
   const visible = ordered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
-    <section className="min-w-0 rounded-xl border border-slate-100 bg-white p-6 shadow-sm">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between mb-4">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 font-heading">{t("salesOverview.overdueAlertsList", "Overdue Alerts List")}</h2>
+    <section className="min-w-0 rounded-xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 font-heading">{t("salesOverview.overdueAlertsList", "Overdue Alerts List")}</h2>
           <p className="text-xs text-slate-500">{t("salesOverview.overdueSubtitle", "Validated invoices exceeding 30 days, sorted by oldest due date.")}</p>
         </div>
         {loading ? (
-          <div className="h-4 w-28 animate-pulse rounded bg-slate-200" />
+          <div className="h-4 w-28 animate-pulse rounded bg-slate-200 shrink-0" />
         ) : (
-          <span className="text-xs font-medium text-slate-500">
+          <span className="text-xs font-medium text-slate-500 shrink-0">
             Total: <strong className="text-slate-800 font-semibold">{totalItems}</strong> {t("salesOverview.totalOverdue", "overdue")}
           </span>
         )}
@@ -309,18 +324,18 @@ function AlertPanel({ alerts, loading, onRefresh }: { alerts: AlertRow[]; loadin
 function AlertCard({ alert, rowNumber }: { alert: AlertRow; rowNumber: number; onRefresh?: () => void }) {
   const { t } = useLanguage();
   return (
-    <div className="rounded-lg bg-slate-50 p-3.5 border border-slate-200/60 hover:border-slate-300 transition-colors">
-      <div className="flex items-center justify-between text-xs font-bold">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center rounded-md bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800 font-mono">
+    <div className="min-w-0 rounded-lg bg-slate-50 p-3.5 border border-slate-200/60 hover:border-slate-300 transition-colors">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex shrink-0 items-center justify-center rounded-md bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800 font-mono">
             #{rowNumber}
           </span>
-          <span className="text-slate-800">{alert.id}</span>
+          <span className="truncate text-slate-800">{alert.id}</span>
         </div>
-        <span className="text-red-600 font-semibold">{alert.days} {t("common.days", "Days")}</span>
+        <span className="shrink-0 text-red-600 font-semibold">{alert.days} {t("common.days", "Days")}</span>
       </div>
-      <p className="mt-1 text-sm font-semibold text-indigo-700">{alert.client}</p>
-      <p className="text-[11px] text-slate-500">{t("common.due", "Due")}: {alert.due} · {money.format(alert.amount)}</p>
+      <p className="mt-1 break-words text-sm font-semibold text-indigo-700">{alert.client}</p>
+      <p className="break-words text-[11px] text-slate-500">{t("common.due", "Due")}: {alert.due} · {money.format(alert.amount)}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
         {alert.riskStatus && (
           <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">
@@ -341,7 +356,7 @@ function AlertCard({ alert, rowNumber }: { alert: AlertRow; rowNumber: number; o
 }
 function MetricSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4" aria-label="Loading metrics" aria-busy="true">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading metrics" aria-busy="true">
       {[1, 2, 3, 4].map((item) => (
         <article key={item} className="min-h-32 animate-pulse rounded-xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between">
@@ -373,8 +388,8 @@ function AlertSkeleton() {
             </div>
             <div className="h-4 w-16 rounded bg-slate-200" />
           </div>
-          <div className="mt-2 h-4 w-48 rounded bg-slate-200" />
-          <div className="mt-1.5 h-3 w-40 rounded bg-slate-100" />
+          <div className="mt-2 h-4 w-48 max-w-full rounded bg-slate-200" />
+          <div className="mt-1.5 h-3 w-40 max-w-full rounded bg-slate-100" />
           <div className="mt-2.5 flex items-center gap-2">
             <div className="h-3 w-20 rounded bg-slate-100" />
             <div className="h-4 w-16 rounded-full bg-slate-200" />
@@ -385,4 +400,4 @@ function AlertSkeleton() {
   );
 }
 function PanelEmpty({ text }: { text: string }) { return <div className="my-6 rounded-lg border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-500">{text}</div>; }
-function PanelError({ message, onRetry }: { message: string; onRetry?: () => void }) { const { t } = useLanguage(); return <div className="my-6 rounded-lg border border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700"><AlertCircle className="mx-auto mb-2 size-5" />{message}{onRetry && <button type="button" onClick={onRetry} className="ml-2 inline-flex items-center gap-1 font-bold underline"><RefreshCw className="size-3" />{t("common.retry", "Retry")}</button>}</div>; }
+function PanelError({ message, onRetry }: { message: string; onRetry?: () => void }) { const { t } = useLanguage(); return <div className="my-6 rounded-lg border border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700"><AlertCircle className="mx-auto mb-2 size-5" /><span className="break-words">{message}</span>{onRetry && <button type="button" onClick={onRetry} className="mt-2 sm:mt-0 sm:ml-2 inline-flex items-center gap-1 font-bold underline cursor-pointer"><RefreshCw className="size-3" />{t("common.retry", "Retry")}</button>}</div>; }

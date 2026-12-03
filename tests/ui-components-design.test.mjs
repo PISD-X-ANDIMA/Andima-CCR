@@ -166,6 +166,22 @@ test("OverdueAlertView, SalesOverview, CustomerAnalyticsDetail, and CustomTable 
   assert.match(customTableContent, /onPageSizeChange/);
 });
 
+test("SalesOverview and SalesOverviewExportModal adapt across mobile, 1220px, 1480px, and TV", () => {
+  const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  const chart = fs.readFileSync("components/Sales Overview/chart.tsx", "utf8");
+  const docsPanel = fs.readFileSync("components/Sales Overview/DocumentsPanel.tsx", "utf8");
+  const exportModal = fs.readFileSync("components/Sales Overview/SalesOverviewExportModal.tsx", "utf8");
+  assert.match(sales, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(sales, /overflow-x-hidden/);
+  assert.match(sales, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.match(sales, /min-w-0/);
+  assert.match(sales, /fixed left-1\/2 top-1\/2 -translate-x-1\/2 -translate-y-1\/2/);
+  assert.match(chart, /max-w-\[calc\(100vw-2\.5rem\)\]/);
+  assert.match(docsPanel, /overscroll-x-contain/);
+  assert.match(docsPanel, /openUpward/);
+  assert.match(exportModal, /overflow-y-auto md:overflow-hidden/);
+  assert.match(exportModal, /md:grid-cols-\[300px_1fr\] lg:grid-cols-\[360px_1fr\]/);
+});
 
 
 
