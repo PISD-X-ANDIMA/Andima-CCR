@@ -45,7 +45,16 @@ test("All main App Router pages define loading.tsx using Full Content Skeletons"
     assert.ok(fs.existsSync(filePath), `${filePath} must exist`);
     const content = fs.readFileSync(filePath, "utf8");
     assert.match(content, new RegExp(symbol), `${filePath} must render ${symbol}`);
+    if (filePath !== "app/loading.tsx") {
+      assert.match(content, /<Header\s+pageName=/, `${filePath} must preserve real Header top bar during loading`);
+      assert.match(content, new RegExp(`<${symbol}\\s+isInnerOnly\\s*/>`), `${filePath} must pass isInnerOnly to avoid rendering duplicate navbar`);
+      assert.doesNotMatch(content, /LandingPageFullSkeleton/, `${filePath} must not render LandingPageFullSkeleton`);
+    }
   }
+
+  const rootLoading = fs.readFileSync("app/loading.tsx", "utf8");
+  assert.match(rootLoading, /usePathname/);
+  assert.match(rootLoading, /pathname\s*&&\s*pathname\s*!==\s*"\/"/);
 });
 
 test("Modals and panels use structured full-content skeletons instead of plain loading spinners", () => {

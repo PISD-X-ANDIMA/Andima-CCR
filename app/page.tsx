@@ -19,8 +19,9 @@ export default async function RootPage() {
   let userEmail: string | null = null;
   let userFullName: string | null = null;
   let userRole: string | null = null;
+  let supabaseClient: ReturnType<typeof createClient> | null = null;
 
-  // 1. Verify internal session token from Neon auth
+  // 1. Fast local verification of internal JWT session token
   if (authToken) {
     const session = await verifySessionToken(authToken);
     if (session) {
@@ -31,14 +32,18 @@ export default async function RootPage() {
     }
   }
 
-  // 2. Fallback to Supabase auth session if no internal token
+  // 2. Fallback to Supabase auth session only if no valid internal token
   if (!userId) {
     try {
-      const client = createClient(cookieStore);
-      const { data: { user } } = await client.auth.getUser();
+      supabaseClient = createClient(cookieStore);
+      const { data: { user } } = await supabaseClient.auth.getUser();
       if (user) {
         userId = user.id;
         userEmail = user.email ?? null;
+        const metaName = (user.user_metadata as { full_name?: unknown } | undefined)?.full_name;
+        if (typeof metaName === "string" && metaName.trim()) {
+          userFullName = metaName.trim();
+        }
       }
     } catch {
       // Supabase unconfigured or offline
@@ -50,37 +55,54 @@ export default async function RootPage() {
     redirect("/login");
   }
 
-  // Lookup profile name & role in Neon Postgres if available
-  try {
-    const profile = await prisma.b2Register.findFirst({
-      where: {
-        OR: [{ authUserId: userId }, { id: userId }, ...(userEmail ? [{ email: userEmail }] : [])],
-      },
-    });
-
-    if (profile) {
-      userFullName = profile.fullName || userFullName;
-      userRole = profile.resolvedRole || userRole;
-    }
-  } catch {
-    // Database query fallback
-  }
-
-  // Fallback to Supabase b2_register if profile not resolved via Prisma
+  // 3. Only hit DB if name or role was not already resolved from session/metadata,
+  // and run Neon + Supabase lookups in parallel with a short timeout cap so "/" renders fast.
   if (!userFullName || !userRole) {
-    try {
-      const client = createClient(cookieStore);
-      const { data: account } = await client
-        .from("b2_register")
-        .select("full_name, resolved_role, app_role")
-        .or(`auth_user_id.eq.${userId},id.eq.${userId}`)
-        .maybeSingle();
-      if (account) {
-        userFullName = userFullName || account.full_name;
-        userRole = userRole || account.resolved_role || account.app_role;
+    type ProfileSummary = { fullName?: string | null; role?: string | null } | null;
+
+    const resolveFromNeon = async (): Promise<ProfileSummary> => {
+      try {
+        const profile = await prisma.b2Register.findFirst({
+          where: {
+            OR: [{ authUserId: userId }, { id: userId }, ...(userEmail ? [{ email: userEmail }] : [])],
+          },
+          select: { fullName: true, resolvedRole: true },
+        });
+        return profile ? { fullName: profile.fullName, role: profile.resolvedRole } : null;
+      } catch {
+        return null;
       }
-    } catch {
-      // Database query fallback
+    };
+
+    const resolveFromSupabase = async (): Promise<ProfileSummary> => {
+      try {
+        const client = supabaseClient ?? createClient(cookieStore);
+        const { data: account } = await client
+          .from("b2_register")
+          .select("full_name, resolved_role, app_role")
+          .or(`auth_user_id.eq.${userId},id.eq.${userId}`)
+          .maybeSingle();
+        return account
+          ? { fullName: account.full_name, role: account.resolved_role || account.app_role }
+          : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200));
+    const settled = await Promise.race([
+      Promise.allSettled([resolveFromNeon(), resolveFromSupabase()]),
+      timeout,
+    ]);
+
+    if (Array.isArray(settled)) {
+      for (const result of settled) {
+        if (result.status === "fulfilled" && result.value) {
+          if (!userFullName && result.value.fullName) userFullName = result.value.fullName;
+          if (!userRole && result.value.role) userRole = result.value.role;
+        }
+      }
     }
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { ArrowRight, BarChart3, Briefcase, Building2, HeartHandshake, Lock, ShieldCheck, UserCheck, Wallet } from "lucide-react";
 import LandingLogoutButton from "@/components/landing/LandingLogoutButton";
@@ -135,6 +136,7 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
         <img
           src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?q=80&w=1600&auto=format&fit=crop"
           alt=""
+          decoding="async"
           className="h-full w-full object-cover object-right opacity-30"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#07111F] via-[#07111F]/90 to-[#07111F]/70" />
@@ -144,9 +146,12 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
       <header className="sticky top-0 z-50 flex w-full items-center justify-between gap-4 border-b border-white/10 bg-[#0f2038]/90 px-4 py-3.5 backdrop-blur-md sm:px-6 lg:px-12">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-            <img
-              src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Logo-ANDIMA-wzx4gpZx20EFE5IYcH3jqabixELIo3.png"
+            <Image
+              src="/images/Logo ANDIMA.png"
               alt="Logo ANDIMA"
+              width={40}
+              height={40}
+              priority
               className="h-full w-full object-contain"
             />
           </div>

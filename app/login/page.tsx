@@ -120,8 +120,7 @@ export default function LoginPage() {
       setSuccessMessage(t('auth.loginSuccessRedirect', 'Login successful. Redirecting...'));
       window.setTimeout(() => {
         router.replace('/');
-        router.refresh();
-      }, 700);
+      }, 150);
     } catch {
       setErrorMessage(t('auth.loginConnectionFailed', 'Login connection failed. Please try again.'));
     } finally {
