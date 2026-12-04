@@ -96,6 +96,7 @@ const MODULES: ModuleCard[] = [
 type LandingPageProps = {
   userName: string;
   roleLabel: string;
+  canAccessCcr?: boolean;
   accessDenied?: boolean;
 };
 
@@ -108,8 +109,10 @@ const COPY = {
     denied: "That page is only available to authorized users. You can open features from the available module below.",
     enter: "Open Module",
     unavailable: "Not available yet",
+    noAccess: "No access (Manager only)",
     enterAria: "Open module",
     unavailableTitle: "This module is not available in the web app yet",
+    noAccessTitle: "Only Manager accounts can access the Finance / CCR module.",
   },
   id: {
     badge: "Halaman Utama Perusahaan",
@@ -119,12 +122,14 @@ const COPY = {
     denied: "Halaman tersebut hanya dapat diakses oleh pengguna yang berwenang. Anda dapat membuka modul yang tersedia di bawah ini.",
     enter: "Buka Modul",
     unavailable: "Belum tersedia",
+    noAccess: "Anda tidak memiliki akses (Khusus Manager)",
     enterAria: "Buka modul",
     unavailableTitle: "Modul ini belum tersedia pada aplikasi web ini",
+    noAccessTitle: "Hanya akun level Manager yang dapat mengakses modul Keuangan / CCR.",
   },
 } as const;
 
-export default function LandingPage({ userName, roleLabel, accessDenied = false }: LandingPageProps) {
+export default function LandingPage({ userName, roleLabel, canAccessCcr = true, accessDenied = false }: LandingPageProps) {
   const { language, setLanguage } = useLanguage();
   const currentLang = language === "id" ? "id" : "en";
   const copy = COPY[currentLang];
@@ -220,6 +225,13 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {MODULES.map((module) => {
+              const isFinanceRestricted = module.id === "finance" && !canAccessCcr;
+              const canOpen = Boolean(module.available && module.href && !isFinanceRestricted);
+              const footerLabel = isFinanceRestricted
+                ? copy.noAccess
+                : module.available
+                  ? copy.enter
+                  : copy.unavailable;
               const card = (
                 <>
                   <div>
@@ -235,17 +247,17 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
                       </span>
                     </div>
 
-                    <h3 className="text-lg font-bold text-slate-900 transition-colors group-hover:text-blue-600">{module.title[currentLang]}</h3>
+                    <h3 className={`text-lg font-bold text-slate-900 transition-colors ${canOpen ? "group-hover:text-blue-600" : ""}`}>{module.title[currentLang]}</h3>
                     <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600">{module.description[currentLang]}</p>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-between border-t border-slate-200/60 pt-4">
-                    <span className="text-xs font-bold text-slate-700">{module.available ? copy.enter : copy.unavailable}</span>
+                  <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-200/60 pt-4">
+                    <span className={`text-xs font-bold ${isFinanceRestricted ? "text-rose-700" : "text-slate-700"}`}>{footerLabel}</span>
                     <div
-                      style={{ backgroundColor: module.available ? module.accentColor : "#94A3B8" }}
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-white shadow-md transition-transform duration-300 group-hover:translate-x-1"
+                      style={{ backgroundColor: canOpen ? module.accentColor : "#94A3B8" }}
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white shadow-md transition-transform duration-300 ${canOpen ? "group-hover:translate-x-1" : ""}`}
                     >
-                      {module.available ? <ArrowRight className="h-4 w-4" /> : <Lock className="h-3.5 w-3.5" />}
+                      {canOpen ? <ArrowRight className="h-4 w-4" /> : <Lock className="h-3.5 w-3.5" />}
                     </div>
                   </div>
                 </>
@@ -254,7 +266,7 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
               const cardClass = "group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-6 shadow-xl transition-all duration-300 ease-in-out";
               const cardStyle = { backgroundColor: module.bgLight, borderColor: module.borderColor };
 
-              return module.available && module.href ? (
+              return canOpen && module.href ? (
                 <Link
                   key={module.id}
                   href={module.href}
@@ -268,9 +280,9 @@ export default function LandingPage({ userName, roleLabel, accessDenied = false 
                 <div
                   key={module.id}
                   aria-disabled="true"
-                  title={copy.unavailableTitle}
+                  title={isFinanceRestricted ? copy.noAccessTitle : copy.unavailableTitle}
                   style={cardStyle}
-                  className={`${cardClass} cursor-not-allowed opacity-60`}
+                  className={`${cardClass} cursor-not-allowed opacity-65`}
                 >
                   {card}
                 </div>

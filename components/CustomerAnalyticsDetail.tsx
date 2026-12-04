@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Loader2, Receipt, RefreshCw, Search, X } from "lucide-react";
 import { CustomerAnalyticsItem, CustomerTransactionItem, InvoiceDetail } from "@/types/customer";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import Pagination from "@/components/Pagination";
+import CustomDropdown from "@/components/CustomDropdown";
+import { QuickPeriodFilters } from "@/components/PeriodFilterBar";
+import { shiftPeriod } from "@/lib/salesOverviewPeriod";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DatePicker } from "@/components/CalendarModal";
 import { showSuccess, showError } from "@/lib/swal";
@@ -45,8 +48,18 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   const [selectedInvoiceDetail, setSelectedInvoiceDetail] = useState<CustomerInvoice | null>(null);
   const [codeSearchInput, setCodeSearchInput] = useState("");
   const [codeSearch, setCodeSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [isCodeSearching, setIsCodeSearching] = useState(false);
   const [codePage, setCodePage] = useState(1);
   const [codePageSize, setCodePageSize] = useState(10);
+  const [overduePage, setOverduePage] = useState(1);
+  const OVERDUE_PAGE_SIZE = 10;
+  const currentMonth = useMemo(() => {
+    const now = new Date();
+    return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  }, []);
+  const [startPeriod, setStartPeriod] = useState(() => shiftPeriod(currentMonth, -2));
+  const [endPeriod, setEndPeriod] = useState(currentMonth);
   const [openInvoice, setOpenInvoice] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -57,14 +70,21 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const normalized = codeSearchInput.trim();
-      setCodeSearch((prev) => {
-        if (prev === normalized) return prev;
-        setCodePage(1);
-        return normalized;
+      startTransition(() => {
+        setCodeSearch((prev) => {
+          if (prev === normalized) return prev;
+          setCodePage(1);
+          return normalized;
+        });
+        setIsCodeSearching(false);
       });
     }, 450);
     return () => window.clearTimeout(timer);
   }, [codeSearchInput]);
+
+  useEffect(() => {
+    void import("@/components/InvoiceDetailModal");
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true); setError(null);
@@ -97,6 +117,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
       code: tx.invoice_number || tx.code,
       customer_name: tx.customer_name || customer.customer_name,
       customer_id: tx.customer_id || customer.customer_id || customer.id,
+      customer_code: tx.customer_code || customer.customer_code || null,
       source: tx.source,
       amount: tx.amount,
       date: tx.date,
@@ -108,40 +129,117 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
     }));
   }, [customer, allTransactions]);
 
+  const statusFilterOptions = useMemo(() => [
+    { id: "ALL", label: t("customerAnalytics.allStatuses", "All Statuses") },
+    { id: "UNPAID", label: t("customerAnalytics.statusUnpaid", "UNPAID") },
+    { id: "PARTIAL", label: t("customerAnalytics.statusPartial", "PARTIAL") },
+    { id: "PAID", label: t("customerAnalytics.statusPaid", "PAID") },
+    { id: "CLOSED", label: t("common.statusClosed", "Closed") },
+    { id: "SALES", label: t("common.statusSales", "Sales") },
+  ], [t]);
+
+  const periodCodeRows = useMemo(() => {
+    if (!startPeriod || !endPeriod) return codeRows;
+    return codeRows.filter((row) => {
+      const ym = String(row.date || "").slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ym)) return true;
+      return ym >= startPeriod && ym <= endPeriod;
+    });
+  }, [codeRows, startPeriod, endPeriod]);
+
   const filteredCodeRows = useMemo(() => {
     const q = codeSearch.trim().toLowerCase();
-    if (!q) return codeRows;
-    return codeRows.filter(
-      (r) =>
+    return periodCodeRows.filter((r) => {
+      if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
         r.code.toLowerCase().includes(q) ||
         r.customer_name.toLowerCase().includes(q) ||
+        (r.customer_code && r.customer_code.toLowerCase().includes(q)) ||
         (r.job_number && r.job_number.toLowerCase().includes(q)) ||
         (r.mawb && r.mawb.toLowerCase().includes(q)) ||
         (r.customer_id && String(r.customer_id).toLowerCase().includes(q))
-    );
-  }, [codeRows, codeSearch]);
+      );
+    });
+  }, [periodCodeRows, codeSearch, statusFilter]);
+
+  const filteredInvoices = useMemo(() => {
+    if (!startPeriod || !endPeriod) return invoices;
+    return invoices.filter((inv) => {
+      const ym = String(inv.due_date || "").slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ym)) return true;
+      return ym >= startPeriod && ym <= endPeriod;
+    });
+  }, [invoices, startPeriod, endPeriod]);
+
+  const totalOverduePages = Math.max(1, Math.ceil(filteredInvoices.length / OVERDUE_PAGE_SIZE));
+  const paginatedOverdueInvoices = useMemo(
+    () => filteredInvoices.slice((overduePage - 1) * OVERDUE_PAGE_SIZE, overduePage * OVERDUE_PAGE_SIZE),
+    [filteredInvoices, overduePage]
+  );
+
+  const filteredPaymentTrend = useMemo(() => {
+    const list = customer?.payment_trend ?? [];
+    if (!startPeriod || !endPeriod) return list;
+    return list.filter((pt) => {
+      const ym = String(pt.period_month || "").slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(ym)) return true;
+      return ym >= startPeriod && ym <= endPeriod;
+    });
+  }, [customer?.payment_trend, startPeriod, endPeriod]);
 
   const totalCodePages = Math.max(1, Math.ceil(filteredCodeRows.length / codePageSize));
   const paginatedCodeRows = useMemo(() => {
     return filteredCodeRows.slice((codePage - 1) * codePageSize, codePage * codePageSize);
   }, [filteredCodeRows, codePage, codePageSize]);
-  const metrics = useMemo(
-    () =>
-      customer
-        ? ([
-          [t("customerAnalytics.salesProfit", "Sales Profit"), customer.sales_profit],
-          [t("customerAnalytics.currentMonthCost", "Current Month Cost"), customer.current_month_cost ?? customer.cost],
-          [t("customerAnalytics.totalOutstanding", "Total Outstanding"), customer.total_outstanding],
-        ] as const)
-        : [],
-    [customer, t]
-  );
+  const metrics = useMemo(() => {
+    if (!customer) return [] as const;
+    const salesTx = periodCodeRows.filter((r) => r.source === "COMPANY_SALES_REPORT");
+    const outTx = periodCodeRows.filter((r) => r.source === "OUTSTANDING_REPORT");
+    const hasSalesRows = codeRows.some((r) => r.source === "COMPANY_SALES_REPORT");
+    const hasOutRows = codeRows.some((r) => r.source === "OUTSTANDING_REPORT");
+    const salesProfitVal = hasSalesRows
+      ? salesTx.reduce((sum, r) => sum + (r.raw.sales_profit ?? (r.amount - (r.raw.total_cost ?? 0))), 0)
+      : customer.sales_profit;
+    const costVal = hasSalesRows
+      ? salesTx.reduce((sum, r) => sum + (r.raw.total_cost ?? 0), 0)
+      : (customer.current_month_cost ?? customer.cost);
+    const outstandingVal = hasOutRows
+      ? outTx.reduce((sum, r) => sum + (r.raw.remaining_amount ?? r.amount), 0)
+      : customer.total_outstanding;
+    return [
+      [t("customerAnalytics.salesProfit", "Sales Profit"), salesProfitVal],
+      [t("customerAnalytics.currentMonthCost", "Current Month Cost"), costVal],
+      [t("customerAnalytics.totalOutstanding", "Total Outstanding"), outstandingVal],
+    ] as const;
+  }, [customer, periodCodeRows, codeRows, t]);
   const overdueSummary = useMemo(() => {
     const today = Date.parse(new Date().toISOString().slice(0, 10));
-    const value = invoices.reduce((sum, invoice) => sum + (invoice.remaining_amount ?? 0), 0);
-    const averageDays = invoices.length ? invoices.reduce((sum, invoice) => sum + Math.max(0, Math.floor((today - Date.parse(invoice.due_date)) / 86400000)), 0) / invoices.length : 0;
-    return { count: invoices.length, value, averageDays: Math.round(averageDays * 10) / 10 };
-  }, [invoices]);
+    const value = filteredInvoices.reduce((sum, invoice) => sum + (invoice.remaining_amount ?? 0), 0);
+    const averageDays = filteredInvoices.length ? filteredInvoices.reduce((sum, invoice) => sum + Math.max(0, Math.floor((today - Date.parse(invoice.due_date)) / 86400000)), 0) / filteredInvoices.length : 0;
+    return { count: filteredInvoices.length, value, averageDays: Math.round(averageDays * 10) / 10 };
+  }, [filteredInvoices]);
+
+  const oldestOverdue = useMemo(() => {
+    if (!filteredInvoices.length) return null;
+    const today = Date.parse(new Date().toISOString().slice(0, 10));
+    let oldest: CustomerInvoice | null = null;
+    let oldestDueMs = Number.POSITIVE_INFINITY;
+    for (const inv of filteredInvoices) {
+      const dueMs = Date.parse(inv.due_date);
+      if (Number.isFinite(dueMs) && dueMs < oldestDueMs) {
+        oldestDueMs = dueMs;
+        oldest = inv;
+      }
+    }
+    if (!oldest) return null;
+    const days = Math.max(0, Math.floor((today - oldestDueMs) / 86400000));
+    return {
+      days,
+      invoiceNumber: oldest.invoice_number,
+      dueDate: oldest.due_date,
+    };
+  }, [filteredInvoices]);
 
   const submitPayment = async (event: React.FormEvent, invoice: CustomerInvoice) => {
     event.preventDefault(); setSaving(true); setPaymentError(null);
@@ -176,14 +274,24 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
 
   return <>
     <DetailShell returnTo={returnTo}>
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
         <div>
           <p className="text-xs font-semibold text-slate-400 font-heading">{t("customerAnalytics.title", "Customer Analytics")}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 font-heading">{customer.customer_name}</h1>
         </div>
-        <button type="button" onClick={() => void loadData()} disabled={loading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
-          <RefreshCw className="h-4 w-4" />{t("common.refresh", "Refresh")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
+          <QuickPeriodFilters
+            startPeriod={startPeriod}
+            endPeriod={endPeriod}
+            onStartPeriodChange={(next) => startTransition(() => { setStartPeriod(next); setCodePage(1); setOverduePage(1); })}
+            onEndPeriodChange={(next) => startTransition(() => { setEndPeriod(next); setCodePage(1); setOverduePage(1); })}
+            disabled={loading}
+            anchorMonth={currentMonth}
+          />
+          <button type="button" onClick={() => void loadData()} disabled={loading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
+            <RefreshCw className="h-4 w-4" />{t("common.refresh", "Refresh")}
+          </button>
+        </div>
       </div>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -192,19 +300,23 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
             <h2 className="text-sm font-bold text-slate-800 font-heading">{t("customerAnalytics.customerInvoices", "Customer Invoices")}</h2>
             <p className="mt-1 text-xs text-slate-500">{t("customerAnalytics.customerCodesHint", "Validated invoices and transaction history from Sales Report and Outstanding Report.")}</p>
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
             <div className="relative w-full sm:w-80">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
               {language === "id" ? (
                 <input
                   type="text"
                   value={codeSearchInput}
-                  onChange={(e) => setCodeSearchInput(e.target.value)}
+                  onChange={(e) => {
+                    setCodeSearchInput(e.target.value);
+                    setIsCodeSearching(true);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       setCodeSearch(codeSearchInput.trim());
                       setCodePage(1);
+                      setIsCodeSearching(false);
                     }
                   }}
                   placeholder={t("customerAnalytics.searchCustomerCodes", "Cari kode, nama, atau ID pelanggan...")}
@@ -214,12 +326,16 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                 <input
                   type="text"
                   value={codeSearchInput}
-                  onChange={(e) => setCodeSearchInput(e.target.value)}
+                  onChange={(e) => {
+                    setCodeSearchInput(e.target.value);
+                    setIsCodeSearching(true);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       setCodeSearch(codeSearchInput.trim());
                       setCodePage(1);
+                      setIsCodeSearching(false);
                     }
                   }}
                   placeholder="Search code, name, or customer ID..."
@@ -233,12 +349,30 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                     setCodeSearchInput("");
                     setCodeSearch("");
                     setCodePage(1);
+                    setIsCodeSearching(false);
                   }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   <X className="size-3.5" />
                 </button>
               )}
+            </div>
+            <div className="w-full sm:w-[170px] shrink-0">
+              <CustomDropdown
+                id="customer-invoice-status-filter"
+                ariaLabel={t("customerAnalytics.filterPaymentStatus", "Filter payment status")}
+                categoryTitle={t("customerAnalytics.filterPaymentStatus", "Filter payment status")}
+                placeholder={t("customerAnalytics.allStatuses", "All Statuses")}
+                items={statusFilterOptions}
+                value={statusFilter}
+                onChange={(item) => {
+                  startTransition(() => {
+                    setStatusFilter(String(item.id));
+                    setCodePage(1);
+                  });
+                }}
+                variant="pill"
+              />
             </div>
           </div>
         </div>
@@ -249,36 +383,47 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                 <tr>
                   <th className="w-12 px-4 py-3 text-center">{t("common.colNo", "No")}</th>
                   <th className="px-4 py-3">{t("customerAnalytics.colInvoiceNumber", "Invoice Number")}</th>
+                  <th className="px-4 py-3">{t("customerAnalytics.colCustomerId", "Customer ID")}</th>
                   <th className="px-4 py-3">{t("customerAnalytics.colSourceName", "Source Name")}</th>
                   <th className="px-4 py-3">{t("common.amount", "Amount")}</th>
                   <th className="px-4 py-3">{t("common.period", "Date / Period")}</th>
                   <th className="px-4 py-3">{t("common.status", "Status")}</th>
-                  <th className="px-4 py-3">{t("customerAnalytics.colCustomerId", "Customer ID")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {paginatedCodeRows.map((row, index) => (
+                {isCodeSearching ? (
+                  Array.from({ length: 5 }).map((_, idx) => (
+                    <tr key={`search-skel-${idx}`} className="animate-pulse">
+                      <td className="px-4 py-3.5 text-center"><div className="mx-auto h-3.5 w-5 rounded bg-slate-200" /></td>
+                      <td className="px-4 py-3.5"><div className="h-3.5 w-32 rounded bg-slate-200" /></td>
+                      <td className="px-4 py-3.5"><div className="h-3.5 w-20 rounded bg-slate-200" /></td>
+                      <td className="px-4 py-3.5"><div className="h-3.5 w-40 rounded bg-slate-200" /></td>
+                      <td className="px-4 py-3.5"><div className="h-3.5 w-24 rounded bg-slate-200" /></td>
+                      <td className="px-4 py-3.5"><div className="h-3.5 w-20 rounded bg-slate-100" /></td>
+                      <td className="px-4 py-3.5"><div className="h-5 w-16 rounded-full bg-slate-200" /></td>
+                    </tr>
+                  ))
+                ) : paginatedCodeRows.map((row, index) => (
                   <tr
-                    key={`${row.code}-${row.date}-${row.amount}`}
+                    key={`${row.code}-${row.date}-${row.amount}-${index}`}
                     onClick={() => {
-                      setSelectedCode(row.code);
-                      if (row.raw && row.source === "OUTSTANDING_REPORT") {
-                        setSelectedInvoiceDetail({
-                          invoice_id: row.raw.id,
-                          customer_id: row.raw.customer_id,
-                          invoice_number: row.raw.invoice_number,
-                          bl_number: row.raw.mawb ?? undefined,
-                          description: row.raw.job_number ?? undefined,
-                          due_date: row.raw.date,
-                          amount: row.raw.amount,
-                          paid_amount: row.raw.paid_amount ?? 0,
-                          remaining_amount: row.raw.remaining_amount ?? row.raw.amount,
-                          payment_status: row.raw.status as any,
-                          bulk_close_status: (row.raw.status === "CLOSED" ? "CLOSED" : "PENDING") as any,
-                          job_number: row.raw.job_number,
-                          mawb: row.raw.mawb,
-                        });
-                      }
+                      setSelectedInvoiceDetail({
+                        invoice_id: row.raw.id,
+                        customer_id: row.raw.customer_id,
+                        invoice_number: row.raw.invoice_number,
+                        bl_number: row.raw.mawb ?? undefined,
+                        description:
+                          row.raw.job_number ??
+                          (row.source === "COMPANY_SALES_REPORT" ? t("upload.salesLabel", "Sales Report") : undefined),
+                        due_date: row.raw.date,
+                        amount: row.raw.amount,
+                        paid_amount: row.source === "COMPANY_SALES_REPORT" ? row.raw.amount : (row.raw.paid_amount ?? 0),
+                        remaining_amount: row.source === "COMPANY_SALES_REPORT" ? 0 : (row.raw.remaining_amount ?? row.raw.amount),
+                        payment_status: (row.source === "COMPANY_SALES_REPORT" ? "PAID" : row.raw.status) as CustomerInvoice["payment_status"],
+                        bulk_close_status: (row.raw.status === "CLOSED" ? "CLOSED" : "PENDING") as CustomerInvoice["bulk_close_status"],
+                        job_number: row.raw.job_number,
+                        mawb: row.raw.mawb,
+                      });
                     }}
                     className="hover:bg-blue-50/60 cursor-pointer transition"
                   >
@@ -299,6 +444,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                         ) : null}
                       </div>
                     </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-slate-600">{row.customer_code ?? "-"}</td>
                     <td className="max-w-[320px] px-4 py-3 text-slate-800 font-medium">
                       <div>{row.customer_name}</div>
                       {(row.job_number || row.mawb) && (
@@ -333,7 +479,6 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                                   : row.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{row.customer_id ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -380,14 +525,25 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
           </p>
         </section>
         <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-xs font-semibold text-slate-500 font-heading">{t("customerAnalytics.paymentCycle", "Payment Cycle")}</p>
-          <p className="mt-3 text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">{Number(customer.dso_days ?? 0).toLocaleString(language === "id" ? "id-ID" : "en-US")} {t("common.daysLower", "days")}</p>
-          <p className="mt-2 text-xs font-medium text-slate-500">{t("customerAnalytics.averageDso", "Average customer DSO")}</p>
+          <p className="text-xs font-semibold text-slate-500 font-heading">{t("customerAnalytics.oldestOverdue", "Oldest Overdue")}</p>
+          <p className="mt-3 text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">
+            {oldestOverdue
+              ? `${oldestOverdue.days.toLocaleString(language === "id" ? "id-ID" : "en-US")} ${t("common.daysLower", "days")}`
+              : t("customerAnalytics.noOverdueRecord", "No overdue invoices")}
+          </p>
+          <p className="mt-2 text-xs font-medium text-slate-500">
+            {oldestOverdue
+              ? t("customerAnalytics.oldestOverdueDetail", "Invoice {invoice} · Due {date}", {
+                  invoice: oldestOverdue.invoiceNumber,
+                  date: oldestOverdue.dueDate,
+                })
+              : t("customerAnalytics.noOverdueInvoices", "No overdue invoices.")}
+          </p>
         </section>
       </div>
       {/* Customer Payment Trend visualization (replaces static 3-Month Payment grid with dynamic monthly collection trend) */}
       <CustomerPaymentTrendChart
-        data={customer.payment_trend ?? []}
+        data={filteredPaymentTrend}
         customerId={customerId}
         customerName={customer.customer_name}
       />
@@ -400,7 +556,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
           <Receipt className="h-5 w-5 text-slate-400" />
         </div>
         <div className="mt-4 space-y-3">
-          {invoices.map((invoice) => (
+          {paginatedOverdueInvoices.map((invoice) => (
             <article
               key={invoice.invoice_id}
               onClick={() => setSelectedInvoiceDetail(invoice)}
@@ -505,8 +661,19 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
               )}
             </article>
           ))}
-          {!invoices.length && <p className="py-8 text-center text-xs font-medium text-slate-400">{t("customerAnalytics.noOverdueInvoices", "No overdue invoices.")}</p>}
+          {!filteredInvoices.length && <p className="py-8 text-center text-xs font-medium text-slate-400">{t("customerAnalytics.noOverdueInvoices", "No overdue invoices.")}</p>}
         </div>
+        {filteredInvoices.length > OVERDUE_PAGE_SIZE && (
+          <div className="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <Pagination
+              currentPage={overduePage}
+              totalPages={totalOverduePages}
+              onPageChange={(p) => startTransition(() => setOverduePage(p))}
+              totalItems={filteredInvoices.length}
+              itemLabel={t("customerAnalytics.overdueInvoices", "Overdue Invoices")}
+            />
+          </div>
+        )}
       </section>
     </DetailShell>
     {selectedCode && <CustomerCodeDetailModal customerId={companyGroupId} code={selectedCode} onClose={() => setSelectedCode(null)} />}

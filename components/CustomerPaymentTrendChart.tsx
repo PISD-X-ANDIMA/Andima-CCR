@@ -68,7 +68,7 @@ function PaymentTooltip({
   );
 }
 
-export default function CustomerPaymentTrendChart({
+function CustomerPaymentTrendChart({
   data,
   customerId,
   customerName,
@@ -324,4 +324,6 @@ export default function CustomerPaymentTrendChart({
     </section>
   );
 }
+
+export default React.memo(CustomerPaymentTrendChart);
 

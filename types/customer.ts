@@ -118,6 +118,7 @@ export interface CustomerTransactionItem {
   invoice_number: string;
   customer_name: string;
   customer_id: string;
+  customer_code?: string | null;
   code: string;
   amount: number;
   paid_amount?: number;

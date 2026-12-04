@@ -10,7 +10,12 @@ export const metadata: Metadata = {
   description: "Landing page PT Andima Transportindo: select operational module.",
 };
 
-export default async function RootPage() {
+export default async function RootPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ denied?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const cookieStore = await cookies();
   const authToken = cookieStore.get("auth_token")?.value;
 
@@ -60,7 +65,16 @@ export default async function RootPage() {
   }
 
   const displayName = userFullName?.trim() || userEmail?.split("@")[0] || "Andima User";
-  const displayRole = userRole || "CCR User";
+  const normalizedRole = String(userRole || "").trim().toUpperCase();
+  const canAccessCcr = normalizedRole === "MANAGEMENT" || normalizedRole === "MANAGER";
+  const displayRole = canAccessCcr ? "Manager" : normalizedRole === "STAFF" ? "Staff" : userRole || "User";
 
-  return <LandingPage userName={displayName} roleLabel={displayRole} />;
+  return (
+    <LandingPage
+      userName={displayName}
+      roleLabel={displayRole}
+      canAccessCcr={canAccessCcr}
+      accessDenied={resolvedSearchParams?.denied === "ccr"}
+    />
+  );
 }

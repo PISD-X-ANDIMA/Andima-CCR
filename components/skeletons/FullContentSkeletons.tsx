@@ -208,13 +208,19 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
   const mainContent = (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8 animate-pulse" aria-label="Loading Customer Detail" aria-busy="true">
       {/* Top Company Title */}
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
         <div className="space-y-2">
           <Skeleton className="h-3.5 w-32" />
           <Skeleton className="h-7 w-64 max-w-full" />
-          <Skeleton className="h-3 w-28 bg-slate-100" />
         </div>
-        <Skeleton className="h-9 w-24 rounded-xl bg-blue-200" />
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1">
+            <Skeleton className="h-8 w-24 rounded-md" />
+            <Skeleton className="h-8 w-32 rounded-md bg-slate-100" />
+            <Skeleton className="h-8 w-24 rounded-md bg-slate-100" />
+          </div>
+          <Skeleton className="h-9 w-24 rounded-xl bg-blue-200" />
+        </div>
       </div>
 
       {/* Customer Invoices Table Card */}
@@ -224,14 +230,17 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-3 w-64 max-w-full bg-slate-100" />
           </div>
-          <Skeleton className="h-9 w-full sm:w-80 rounded-xl bg-slate-100" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
+            <Skeleton className="h-9 w-full sm:w-80 rounded-xl bg-slate-100" />
+            <Skeleton className="h-9 w-full sm:w-[170px] rounded-full bg-slate-100" />
+          </div>
         </div>
         <div className="overflow-hidden rounded-xl border border-slate-200">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px]">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  {["w-6 mx-auto", "w-24", "w-28", "w-20", "w-20", "w-16", "w-20"].map((w, idx) => (
+                  {["w-6 mx-auto", "w-24", "w-20", "w-28", "w-20", "w-20", "w-16"].map((w, idx) => (
                     <th key={idx} className="px-4 py-3">
                       <Skeleton className={`h-3 ${w}`} />
                     </th>
@@ -242,7 +251,7 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
                 <SkeletonTableRows
                   rows={5}
                   columns={7}
-                  columnWidths={["w-6 mx-auto", "w-28", "w-44", "w-24", "w-20", "w-16 rounded-full", "w-20"]}
+                  columnWidths={["w-6 mx-auto", "w-28", "w-20", "w-44", "w-24", "w-20", "w-16 rounded-full"]}
                 />
               </tbody>
             </table>

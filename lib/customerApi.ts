@@ -650,6 +650,14 @@ export async function fetchCustomerTransactions(customerId: string): Promise<Cus
       validatedDocumentIds("OUTSTANDING_REPORT"),
     ]);
 
+    const memberCodeMap = new Map<string, string | null>();
+    let primaryCompanyCode: string | null = null;
+    for (const member of canonical.members) {
+      const code = member.customer_code ?? null;
+      memberCodeMap.set(member.customer_id, code);
+      if (!primaryCompanyCode && code) primaryCompanyCode = code;
+    }
+
     const transactions: CustomerTransactionItem[] = [];
 
     if (outstandingDocIds.length) {
@@ -717,6 +725,7 @@ export async function fetchCustomerTransactions(customerId: string): Promise<Cus
           invoice_number: String(row.invoiceNumber ?? ""),
           customer_name: String(row.customerName ?? canonical.customerName ?? ""),
           customer_id: canonical.customerId,
+          customer_code: memberCodeMap.get(String(row.c1CustomerId ?? row.customerId ?? "")) ?? primaryCompanyCode,
           code: String(row.invoiceNumber ?? ""),
           amount: outstanding + paidAmount,
           paid_amount: paidAmount,
@@ -761,6 +770,7 @@ export async function fetchCustomerTransactions(customerId: string): Promise<Cus
           invoice_number: `SALES-${period.slice(0, 7)}-${row.rowNumber}`,
           customer_name: String(row.customerName ?? canonical.customerName ?? ""),
           customer_id: canonical.customerId,
+          customer_code: memberCodeMap.get(String(row.c1CustomerId ?? row.customerId ?? "")) ?? primaryCompanyCode,
           code: period.slice(0, 7),
           amount: revenue,
           date: period,

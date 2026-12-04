@@ -23,8 +23,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 export const useAccount = () => useContext(Context);
 export function accountRole(role: string | null | undefined, fallback: string) {
   const normalized = typeof role === "string" ? role.trim().toUpperCase() : "";
-  if (normalized === "MANAGEMENT" || normalized === "MANAGER" || normalized === "STAFF") {
+  if (normalized === "MANAGEMENT" || normalized === "MANAGER") {
     return "Manager";
+  }
+  if (normalized === "STAFF") {
+    return "Staff";
   }
   return fallback;
 }
