@@ -167,10 +167,7 @@ export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkele
                   <td className="px-3 sm:px-6 py-4">
                     <div className="flex items-center gap-3">
                       <Skeleton className="size-9 shrink-0 rounded-lg bg-blue-100" />
-                      <div className="space-y-1.5 flex-1">
-                        <Skeleton className="h-4 w-52 max-w-full" />
-                        <Skeleton className="h-3 w-28 bg-slate-100" />
-                      </div>
+                      <Skeleton className="h-4 w-52 max-w-full" />
                     </div>
                   </td>
                 </tr>
@@ -212,6 +209,7 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
             <Skeleton className="h-8 w-32 rounded-md bg-slate-100" />
             <Skeleton className="h-8 w-24 rounded-md bg-slate-100" />
           </div>
+          <Skeleton className="h-9 w-32 rounded-xl bg-white border border-slate-200" />
           <Skeleton className="h-9 w-24 rounded-xl bg-blue-200" />
         </div>
       </div>
@@ -434,7 +432,7 @@ export function UploadedDocumentsFullSkeleton({ isInnerOnly = false }: FullSkele
           <table className="min-w-[1050px] w-full text-left">
             <thead className="bg-slate-50">
               <tr>
-                {["w-6 mx-auto", "w-32", "w-16", "w-14", "w-24", "w-16", "w-12", "w-20"].map((w, idx) => (
+                {["w-6 mx-auto", "w-32", "w-20", "w-16", "w-14", "w-24", "w-16", "w-12", "w-20"].map((w, idx) => (
                   <th key={idx} className="px-4 py-3">
                     <Skeleton className={`h-3 ${w}`} />
                   </th>
@@ -444,8 +442,8 @@ export function UploadedDocumentsFullSkeleton({ isInnerOnly = false }: FullSkele
             <tbody className="divide-y divide-slate-100">
               <SkeletonTableRows
                 rows={10}
-                columns={8}
-                columnWidths={["w-6 mx-auto", "w-44", "w-20", "w-12", "w-28", "w-20 rounded", "w-12", "w-24"]}
+                columns={9}
+                columnWidths={["w-6 mx-auto", "w-44", "w-24", "w-20", "w-12", "w-28", "w-20 rounded", "w-12", "w-24"]}
               />
             </tbody>
           </table>

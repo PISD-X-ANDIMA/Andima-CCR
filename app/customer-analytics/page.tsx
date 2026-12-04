@@ -107,6 +107,17 @@ export default function CustomerAnalyticsPage() {
   const indonesianTitle = language === "id" ? t("customerAnalytics.title", "Analisis Pelanggan") : null;
   const returnTo = `/customer-analytics?${new URLSearchParams({ search: searchQuery, page: String(currentPage), sortBy, sortOrder }).toString()}`;
 
+  if (isLoading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] font-sans">
+        <div className="flex min-h-screen flex-col">
+          <Header pageName="Customer Analytics" />
+          <CustomerAnalyticsFullSkeleton isInnerOnly />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
@@ -186,10 +197,6 @@ export default function CustomerAnalyticsPage() {
                     customers.map((customer, index) => {
                       const rowNumber = (currentPage - 1) * itemsPerPage + index + 1;
                       const initials = customer.customer_name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase();
-                      // Legacy customer.customer_codes and customer codes / kode customer subtitle replaced by invoice count
-                      const _legacyCodes = customer.customer_codes ?? (customer.customer_code ? [customer.customer_code] : []);
-                      void _legacyCodes;
-                      const invoiceCount = customer.active_invoices_count ?? 0;
                       const companyId = customer.company_group_id ?? customer.customer_id ?? customer.id;
                       const href = `/customer-analytics/${encodeURIComponent(companyId)}?returnTo=${encodeURIComponent(returnTo)}`;
                       return (
@@ -200,13 +207,6 @@ export default function CustomerAnalyticsPage() {
                               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-700">{initials}</span>
                               <span className="min-w-0">
                                 <span className="block font-bold text-blue-700 font-heading">{customer.customer_name}</span>
-                                <span className="mt-1 block text-[11px] font-medium text-slate-500">
-                                  {invoiceCount === 1
-                                    ? t("customerAnalytics.customerSingleInvoice", "1 invoice")
-                                    : invoiceCount > 1
-                                    ? t("customerAnalytics.customerInvoicesCount", "{count} invoices", { count: invoiceCount })
-                                    : t("customerAnalytics.noCustomerInvoices", "No invoices")}
-                                </span>
                               </span>
                             </Link>
                           </td>

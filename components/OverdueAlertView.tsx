@@ -234,6 +234,15 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const totalPages = Math.max(1, Math.ceil(invoices.length / pageSize));
   const paginatedInvoices = invoices.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  if (loading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+        <Header pageName="Overdue Alert" />
+        <OverdueAlertFullSkeleton isInnerOnly />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Header pageName="Overdue Alert" />

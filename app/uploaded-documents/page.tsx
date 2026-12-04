@@ -235,6 +235,15 @@ export default function UploadedDocumentsPage() {
     t("common.actions", "Actions"),
   ];
 
+  if (loading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Header pageName="Upload Documents" />
+        <UploadedDocumentsFullSkeleton isInnerOnly />
+      </div>
+    );
+  }
+
   return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full space-y-6 p-3.5 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-2xl font-bold text-slate-900 font-heading">{t("upload.title", "Upload Documents")}</h1><p className="mt-1 text-sm text-slate-600">{t("upload.subtitle", "Document history and validation results")}</p></div>

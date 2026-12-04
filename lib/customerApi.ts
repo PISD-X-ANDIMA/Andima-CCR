@@ -250,18 +250,30 @@ export async function fetchCustomerAnalytics(options: CustomerAnalyticsQuery = {
       };
     }
 
-    const [rawRes, totalA1Customers] = await Promise.all([
+    const [rawRes, a1Customers] = await Promise.all([
       prisma.$queryRawUnsafe<Array<{ data: unknown }>>(
         "SELECT public.c1_get_customer_analytics($1, $2, $3, $4, $5, $6::integer, $7::integer) as data",
         options.branch ?? null,
-        options.search ?? "",
+        "",
         options.paymentCycle ?? "",
         options.sortBy ?? "sales_profit",
         options.sortOrder ?? "desc",
-        options.page ?? 1,
-        options.limit ?? 5
+        1,
+        1000
       ),
-      prisma.a1Customer.count().catch(() => 0),
+      prisma.a1Customer
+        .findMany({
+          where: { deletedAt: null },
+          select: {
+            id: true,
+            companyName: true,
+            companyCode: true,
+            address: true,
+            picName: true,
+            picPhone: true,
+          },
+        })
+        .catch(() => []),
     ]);
     const data = rawRes?.[0]?.data;
     if (data && typeof data === "object" && Array.isArray((data as { customers?: unknown }).customers)) {
@@ -269,19 +281,87 @@ export async function fetchCustomerAnalytics(options: CustomerAnalyticsQuery = {
       const normalizedKpi = normalizeCustomerAnalyticsKpi(result.kpi);
       const totalRevenue = normalizedKpi.totalRevenue ?? 0;
       const totalCost = normalizedKpi.totalCost ?? 0;
-      const resolvedCustomerCount = totalA1Customers > 0
-        ? totalA1Customers
-        : (normalizedKpi.totalCustomers ?? normalizedKpi.totalActiveCustomers ?? 0);
+
+      const mergedCustomers = [...result.customers];
+      const existingIds = new Set<string>();
+      const existingNames = new Set<string>();
+      for (const c of mergedCustomers) {
+        if (c.id) existingIds.add(String(c.id));
+        if (c.customer_id) existingIds.add(String(c.customer_id));
+        if (c.company_group_id) existingIds.add(String(c.company_group_id));
+        if (c.customer_name) existingNames.add(companyNameKey(c.customer_name));
+      }
+
+      for (const a1 of a1Customers) {
+        const nameKey = companyNameKey(a1.companyName);
+        if (existingIds.has(a1.id) || (nameKey && existingNames.has(nameKey))) continue;
+        mergedCustomers.push({
+          id: a1.id,
+          company_group_id: a1.id,
+          customer_id: a1.id,
+          customer_code: a1.companyCode ?? null,
+          customer_codes: a1.companyCode ? [a1.companyCode] : [],
+          customer_name: a1.companyName,
+          npwp: "-",
+          location_detail: a1.address ?? "-",
+          branch: "Tidak ditentukan",
+          branch_office_badge: "Tidak ditentukan",
+          sales_profit: 0,
+          revenue: 0,
+          sales_profit_trend: "flat",
+          cost: 0,
+          current_month_cost: 0,
+          total_outstanding: 0,
+          dso_days: 0,
+          credit_limit: 0,
+          payment_accuracy: 100,
+          active_invoices_count: 0,
+          dso_trend: { may_2026: 0, june_2026: 0, july_2026: 0 },
+          pic: { name: a1.picName ?? "-", phone: a1.picPhone ?? "-" },
+          connected_routes: [],
+        });
+      }
+
+      const searchTerm = (options.search ?? "").trim().toLowerCase();
+      const filtered = searchTerm
+        ? mergedCustomers.filter(
+            (c) =>
+              (c.customer_name || "").toLowerCase().includes(searchTerm) ||
+              (c.customer_code || "").toLowerCase().includes(searchTerm) ||
+              (c.npwp || "").toLowerCase().includes(searchTerm) ||
+              String(c.id || "").toLowerCase().includes(searchTerm) ||
+              String(c.company_group_id || "").toLowerCase().includes(searchTerm)
+          )
+        : mergedCustomers;
+
+      const sortBy = options.sortBy ?? "sales_profit";
+      const asc = options.sortOrder === "asc";
+      filtered.sort((a, b) => {
+        if (sortBy === "customer_name") {
+          return asc
+            ? (a.customer_name || "").localeCompare(b.customer_name || "")
+            : (b.customer_name || "").localeCompare(a.customer_name || "");
+        }
+        const valA = (sortBy === "cost" ? a.cost : sortBy === "total_outstanding" ? a.total_outstanding : a.sales_profit) ?? 0;
+        const valB = (sortBy === "cost" ? b.cost : sortBy === "total_outstanding" ? b.total_outstanding : b.sales_profit) ?? 0;
+        return asc ? valA - valB : valB - valA;
+      });
+
+      const page = Math.max(1, options.page ?? 1);
+      const limit = Math.max(1, options.limit ?? 5);
+      const paged = filtered.slice((page - 1) * limit, page * limit);
+      const totalCustomerCount = a1Customers.length > 0 ? Math.max(a1Customers.length, mergedCustomers.length) : mergedCustomers.length;
+
       return {
-        customers: result.customers,
+        customers: paged,
         kpi: {
           ...normalizedKpi,
-          totalCustomers: resolvedCustomerCount,
-          totalActiveCustomers: resolvedCustomerCount,
+          totalCustomers: totalCustomerCount,
+          totalActiveCustomers: totalCustomerCount,
           currentMonthCost: totalCost,
           currentMonthSalesProfit: totalRevenue - totalCost,
         },
-        totalItems: Number(result.total_items) || 0,
+        totalItems: filtered.length,
         fromDb: true,
       };
     }
@@ -908,4 +988,98 @@ export async function fetchRecentCustomerPayments(customerId: string, limit = 50
     console.error("Error fetching recent payments from Neon:", error);
     return [];
   }
+}
+
+export async function fetchCustomerFullData(customerId: string) {
+  const canonical = await resolveCanonicalCustomer(customerId);
+  const memberIds = canonical?.memberIds?.length ? canonical.memberIds : [customerId];
+
+  const companyRow = await prisma.a1Customer.findFirst({
+    where: { id: { in: memberIds } },
+    select: {
+      id: true,
+      companyName: true,
+      companyCode: true,
+      address: true,
+      picName: true,
+      picPhone: true,
+    },
+  });
+
+  if (!companyRow && !canonical) return null;
+
+  const [salesDocIds, outDocIds] = await Promise.all([
+    validatedDocumentIds("COMPANY_SALES_REPORT"),
+    validatedDocumentIds("OUTSTANDING_REPORT"),
+  ]);
+
+  const [salesRaw, outRaw, docs] = await Promise.all([
+    salesDocIds.length
+      ? prisma.c1CompanySalesStagingRow.findMany({
+          where: {
+            documentId: { in: salesDocIds },
+            OR: [{ c1CustomerId: { in: memberIds } }, { customerId: { in: memberIds } }],
+          },
+          orderBy: [{ periodMonth: "desc" }, { rowNumber: "asc" }],
+        })
+      : Promise.resolve([]),
+    outDocIds.length
+      ? prisma.c1OutstandingStagingRow.findMany({
+          where: {
+            documentId: { in: outDocIds },
+            OR: [{ c1CustomerId: { in: memberIds } }, { customerId: { in: memberIds } }],
+          },
+          orderBy: [{ dueDate: "desc" }, { rowNumber: "asc" }],
+        })
+      : Promise.resolve([]),
+    prisma.c1DocumentUpload.findMany({
+      where: { id: { in: [...salesDocIds, ...outDocIds] } },
+      select: { id: true, fileName: true },
+    }),
+  ]);
+
+  const docNameMap = new Map(docs.map((d) => [d.id, d.fileName]));
+
+  return {
+    company: {
+      id: companyRow?.id ?? canonical?.customerId ?? customerId,
+      company_name: companyRow?.companyName ?? canonical?.customerName ?? "Unknown Company",
+      company_code: companyRow?.companyCode ?? canonical?.members.find((m) => m.customer_code)?.customer_code ?? null,
+      address: companyRow?.address ?? null,
+      pic_name: companyRow?.picName ?? null,
+      pic_phone: companyRow?.picPhone ?? null,
+    },
+    sales_rows: salesRaw.map((r) => {
+      const revenue = numeric(r.revenue);
+      const totalCost = numeric(r.totalCost);
+      return {
+        id: r.id,
+        document_id: r.documentId,
+        document_name: docNameMap.get(r.documentId) ?? r.documentId,
+        row_number: r.rowNumber,
+        period_month: r.periodMonth.toISOString().slice(0, 10),
+        customer_name: r.customerName,
+        revenue,
+        sub_total: numeric(r.truckingCost),
+        vat: numeric(r.handlingCost),
+        pph_23: numeric(r.storageCost),
+        others_dip: numeric(r.otherOperationalCost),
+        total_cost: totalCost,
+        sales_profit: revenue - totalCost,
+      };
+    }),
+    outstanding_rows: outRaw.map((r) => ({
+      id: r.id,
+      document_id: r.documentId,
+      document_name: docNameMap.get(r.documentId) ?? r.documentId,
+      row_number: r.rowNumber,
+      invoice_number: r.invoiceNumber,
+      customer_name: r.customerName,
+      job_number: r.jobNumber,
+      mawb: r.mawb,
+      outstanding_amount: numeric(r.outstandingAmount),
+      due_date: r.dueDate.toISOString().slice(0, 10),
+      create_date: r.createDate ? r.createDate.toISOString().slice(0, 10) : null,
+    })),
+  };
 }

@@ -49,6 +49,7 @@ function formatDocumentStagingKey(key: string, isId: boolean): string {
     outstanding_amount: "Amount (IDR)",
     due_date: "Due Date",
     create_date: "Created Date",
+    bulk_close_status: "Bulk Close Status",
   };
   const mapId: Record<string, string> = {
     row_number: "Baris",
@@ -73,6 +74,7 @@ function formatDocumentStagingKey(key: string, isId: boolean): string {
     outstanding_amount: "Nominal (IDR)",
     due_date: "Jatuh Tempo",
     create_date: "Tanggal Dibuat",
+    bulk_close_status: "Status Penutupan",
   };
   const map = isId ? mapId : mapEn;
   return map[key] || key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -360,12 +362,12 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
     void fetch(`/api/v1/documents/${documentId}/preview`, { cache: "no-store" })
       .then(async (response) => {
         const body = await readJsonResponse<{ data?: DocumentPreview; error?: { message?: string } }>(response);
-        if (!response.ok) throw new Error(responseMessage(body, "Failed to load preview."));
-        if (!body) throw new Error("Preview did not return data.");
+        if (!response.ok) throw new Error(responseMessage(body, t("upload.loadPreviewError", "Failed to load preview.")));
+        if (!body) throw new Error(t("upload.loadPreviewError", "Failed to load preview."));
         if (active) setPreview(body.data ?? null);
       })
       .catch((reason) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Failed to load preview.");
+        if (active) setError(reason instanceof Error ? reason.message : t("upload.loadPreviewError", "Failed to load preview."));
       });
     return () => {
       active = false;
@@ -462,9 +464,19 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
                             {visibleColumns.map((key) => {
                                 const value = (row as Record<string, unknown>)[key];
                                 const isMoney = typeof value === "number" && isMonetaryStagingKey(key);
+                                const formatted =
+                                  key === "bulk_close_status" && typeof value === "string"
+                                    ? value === "CLOSED"
+                                      ? t("common.statusClosed", "Closed")
+                                      : value === "PENDING"
+                                        ? t("common.pending", "Pending")
+                                        : value
+                                    : isMoney
+                                      ? numberFormatter.format(value as number)
+                                      : String(value ?? "-");
                                 return (
                                   <td key={key} className="max-w-64 whitespace-nowrap px-3 py-2 text-slate-700">
-                                    {isMoney ? numberFormatter.format(value as number) : String(value ?? "-")}
+                                    {formatted}
                                   </td>
                                 );
                               })}

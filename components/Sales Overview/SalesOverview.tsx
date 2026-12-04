@@ -74,6 +74,10 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
     window.setTimeout(() => setDownloadError((current) => current === message ? null : current), 5000);
   }
 
+  if (isLoading) {
+    return <SalesOverviewFullSkeleton isInnerOnly />;
+  }
+
   return (
     <main className="min-h-screen min-w-0 overflow-x-clip bg-slate-50 p-3.5 font-sans text-slate-800 sm:p-6 lg:p-8">
       {downloadError && <div role="alert" className="fixed right-4 top-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-900 shadow-xl"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" /><span className="flex-1">{downloadError}</span><button type="button" onClick={() => setDownloadError(null)} aria-label="Dismiss notification" className="rounded p-1 text-rose-700 hover:bg-rose-100 cursor-pointer"><X className="size-4" /></button></div>}

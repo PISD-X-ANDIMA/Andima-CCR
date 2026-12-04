@@ -77,20 +77,17 @@ test("Modals and panels use structured full-content skeletons instead of plain l
   assert.match(uploadForm, /UploadPreviewSkeleton/);
 });
 
-test("Client pages render immediate LCP headings and targeted KPI/table skeletons while loading", () => {
+test("Client pages render full layout skeletons on initial load/refresh and targeted table skeletons on search", () => {
   const uploadedDocs = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
-  assert.match(uploadedDocs, /<h1[\s\S]*upload\.title/);
-  assert.match(uploadedDocs, /DocumentStatsSkeleton/);
+  assert.match(uploadedDocs, /UploadedDocumentsFullSkeleton\s+isInnerOnly/);
   assert.match(uploadedDocs, /DocumentTableSkeleton/);
 
   const customerAnalytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
-  assert.match(customerAnalytics, /<h1[\s\S]*Customer Analytics/);
-  assert.match(customerAnalytics, /CustomerKpiSkeleton/);
+  assert.match(customerAnalytics, /CustomerAnalyticsFullSkeleton\s+isInnerOnly/);
   assert.match(customerAnalytics, /CustomerTableSkeleton/);
 
   const overdueAlert = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
-  assert.match(overdueAlert, /<h1[\s\S]*Overdue Alerts/);
-  assert.match(overdueAlert, /KpiSkeleton/);
+  assert.match(overdueAlert, /OverdueAlertFullSkeleton\s+isInnerOnly/);
   assert.match(overdueAlert, /<InvoiceTable/);
 });
 

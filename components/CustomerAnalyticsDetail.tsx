@@ -3,7 +3,7 @@
 import React, { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Loader2, Receipt, RefreshCw, Search, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, FileSpreadsheet, Loader2, Receipt, RefreshCw, Search, X } from "lucide-react";
 import { CustomerAnalyticsItem, CustomerTransactionItem, InvoiceDetail } from "@/types/customer";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import Pagination from "@/components/Pagination";
@@ -19,6 +19,7 @@ import { useSidebar } from "@/components/sidebar-context";
 
 const CustomerCodeDetailModal = dynamic(() => import("@/components/CustomerCodeDetailModal"), { ssr: false });
 const InvoiceDetailModal = dynamic(() => import("@/components/InvoiceDetailModal"), { ssr: false });
+const CustomerFullDataModal = dynamic(() => import("@/components/CustomerFullDataModal"), { ssr: false });
 const CustomerPaymentTrendChart = dynamic(() => import("@/components/CustomerPaymentTrendChart"), {
   ssr: false,
   loading: () => (
@@ -46,6 +47,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   const [error, setError] = useState<string | null>(null);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [selectedInvoiceDetail, setSelectedInvoiceDetail] = useState<CustomerInvoice | null>(null);
+  const [showFullDataModal, setShowFullDataModal] = useState(false);
   const [codeSearchInput, setCodeSearchInput] = useState("");
   const [codeSearch, setCodeSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -84,6 +86,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
 
   useEffect(() => {
     void import("@/components/InvoiceDetailModal");
+    void import("@/components/CustomerFullDataModal");
   }, []);
 
   const loadData = useCallback(async () => {
@@ -295,6 +298,15 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
             disabled={loading}
             anchorMonth={currentMonth}
           />
+          <button
+            type="button"
+            onClick={() => setShowFullDataModal(true)}
+            disabled={loading}
+            className="inline-flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-blue-600" />
+            {t("customerAnalytics.viewFullData", "View Full Data")}
+          </button>
           <button type="button" onClick={() => void loadData()} disabled={loading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
           </button>
@@ -703,6 +715,13 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
       </section>
     </DetailShell>
     {selectedCode && <CustomerCodeDetailModal customerId={companyGroupId} code={selectedCode} onClose={() => setSelectedCode(null)} />}
+    {showFullDataModal && (
+      <CustomerFullDataModal
+        customerId={companyGroupId}
+        customerName={customer?.customer_name ?? ""}
+        onClose={() => setShowFullDataModal(false)}
+      />
+    )}
     {selectedInvoiceDetail && (
       <InvoiceDetailModal
         invoice={selectedInvoiceDetail}
