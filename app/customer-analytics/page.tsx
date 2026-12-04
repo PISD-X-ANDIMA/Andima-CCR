@@ -6,6 +6,8 @@ import Header from "@/components/Header";
 import KpiSummaryCards from "@/components/KpiSummaryCards";
 import Pagination from "@/components/Pagination";
 import CustomDropdown from "@/components/CustomDropdown";
+import { QuickPeriodFilters } from "@/components/PeriodFilterBar";
+import { shiftPeriod } from "@/lib/salesOverviewPeriod";
 import { CustomerAnalyticsItem, KpiSummary } from "@/types/customer";
 import { RefreshCw, Search } from "lucide-react";
 import { CustomerAnalyticsFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
@@ -28,6 +30,12 @@ export default function CustomerAnalyticsPage() {
   const [isFullRefreshing, setIsFullRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const currentMonth = useMemo(() => {
+    const now = new Date();
+    return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  }, []);
+  const [startPeriod, setStartPeriod] = useState(() => shiftPeriod(currentMonth, -2));
+  const [endPeriod, setEndPeriod] = useState(currentMonth);
 
   const sortByOptions = useMemo(() => [
     { id: "sales_profit", label: t("customerAnalytics.profit", "Profit") },
@@ -47,6 +55,10 @@ export default function CustomerAnalyticsPage() {
       sortOrder,
       refresh: Date.now().toString(),
     });
+    if (startPeriod && endPeriod) {
+      params.set("start_period", startPeriod);
+      params.set("end_period", endPeriod);
+    }
     try {
       const response = await fetch(`/api/v1/customers/analytics?${params.toString()}`, {
         cache: "no-store",
@@ -77,7 +89,7 @@ export default function CustomerAnalyticsPage() {
       setHasLoaded(true);
       setIsFullRefreshing(false);
     }
-  }, [currentPage, itemsPerPage, searchQuery, sortBy, sortOrder, t]);
+  }, [currentPage, endPeriod, itemsPerPage, searchQuery, sortBy, sortOrder, startPeriod, t]);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -107,19 +119,40 @@ export default function CustomerAnalyticsPage() {
   const indonesianTitle = language === "id" ? t("customerAnalytics.title", "Analisis Pelanggan") : null;
   const returnTo = `/customer-analytics?${new URLSearchParams({ search: searchQuery, page: String(currentPage), sortBy, sortOrder }).toString()}`;
 
+  if (isLoading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] font-sans">
+        <div className="flex min-h-screen flex-col">
+          <Header pageName="Customer Analytics" />
+          <CustomerAnalyticsFullSkeleton isInnerOnly />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
         <Header pageName="Customer Analytics" />
-        <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <main className="mx-auto w-full flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">Customer Analytics</h1>
-              <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Unique customer portfolio from validated C1 records.")}</p>
+              <p className="mt-1 text-xs font-medium text-slate-500">{t("customerAnalytics.subtitle", "Analyze customer revenue, operational costs, profit, and outstanding receivables.")}</p>
             </div>
-            <button type="button" onClick={() => void loadAnalyticsData(true)} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
-              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
+              <QuickPeriodFilters
+                startPeriod={startPeriod}
+                endPeriod={endPeriod}
+                onStartPeriodChange={(next) => { setStartPeriod(next); setCurrentPage(1); }}
+                onEndPeriodChange={(next) => { setEndPeriod(next); setCurrentPage(1); }}
+                disabled={isLoading}
+                anchorMonth={currentMonth}
+              />
+              <button type="button" onClick={() => void loadAnalyticsData(true)} disabled={isLoading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
+                <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
+              </button>
+            </div>
           </div>
           {!hasLoaded || isFullRefreshing ? <CustomerKpiSkeleton /> : kpiSummary && <KpiSummaryCards kpi={kpiSummary} />}
           {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{loadError}</div>}

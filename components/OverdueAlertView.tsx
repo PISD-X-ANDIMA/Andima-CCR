@@ -230,10 +230,19 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const totalPages = Math.max(1, Math.ceil(invoices.length / pageSize));
   const paginatedInvoices = invoices.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  if (loading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+        <Header pageName="Overdue Alert" />
+        <OverdueAlertFullSkeleton isInnerOnly />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <Header pageName="Overdue Alert" />
-      <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-5 p-3.5 sm:p-6 lg:p-7">
+      <main className="mx-auto w-full space-y-5 p-3.5 sm:p-6 lg:p-7">
         <section className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             {language === "id" ? (
@@ -651,8 +660,6 @@ function InvoiceTable({
             <Eye className="size-3.5 text-blue-600" />
             <span>{t("common.preview", "Preview")}</span>
           </button>
-          {!canAssign && (
-            <>
               <button
                 type="button"
                 onClick={() => {
@@ -681,8 +688,6 @@ function InvoiceTable({
                 <Pencil className="size-3.5 text-blue-600" />
                 <span>{t("overdue.editLog", "Edit Log")}</span>
               </button>
-            </>
-          )}
         </div>
       )}
       <div className="border-t border-slate-200 px-4 py-3 text-[11px] text-slate-500">

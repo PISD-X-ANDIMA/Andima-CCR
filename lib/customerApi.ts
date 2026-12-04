@@ -15,6 +15,8 @@ export type CustomerAnalyticsQuery = {
   branch?: string | null;
   search?: string | null;
   paymentCycle?: string | null;
+  startPeriod?: string | null;
+  endPeriod?: string | null;
   sortBy?: string;
   sortOrder?: string;
   page?: number;
@@ -73,9 +75,181 @@ function normalizeCustomerAnalyticsKpi(value: unknown): KpiSummary {
   };
 }
 
+function parsePeriodRange(startPeriod?: string | null, endPeriod?: string | null) {
+  const periodRegex = /^\d{4}-\d{2}$/;
+  if (!startPeriod || !endPeriod || !periodRegex.test(startPeriod) || !periodRegex.test(endPeriod)) {
+    return null;
+  }
+  const [sYear, sMonth] = startPeriod.split("-").map(Number);
+  const [eYear, eMonth] = endPeriod.split("-").map(Number);
+  const startDate = new Date(Date.UTC(sYear, sMonth - 1, 1));
+  const endDate = new Date(Date.UTC(eYear, eMonth, 0, 23, 59, 59, 999));
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) return null;
+  return startDate <= endDate ? { startDate, endDate, startPeriod, endPeriod } : { startDate: endDate, endDate: startDate, startPeriod: endPeriod, endPeriod: startPeriod };
+}
+
 /** Fetch company-level customer analytics from the validated C1 routine in Neon. */
 export async function fetchCustomerAnalytics(options: CustomerAnalyticsQuery = {}) {
   try {
+    const periodRange = parsePeriodRange(options.startPeriod, options.endPeriod);
+    if (periodRange) {
+      const [baseRes, salesRows, outstandingRows] = await Promise.all([
+        prisma.$queryRawUnsafe<Array<{ data: unknown }>>(
+          "SELECT public.c1_get_customer_analytics($1, $2, $3, $4, $5, $6::integer, $7::integer) as data",
+          options.branch ?? null,
+          options.search ?? "",
+          options.paymentCycle ?? "",
+          options.sortBy ?? "sales_profit",
+          options.sortOrder ?? "desc",
+          1,
+          1000
+        ),
+        prisma.c1CompanySalesStagingRow.findMany({
+          where: {
+            periodMonth: { gte: periodRange.startDate, lte: periodRange.endDate },
+            document: { validationStatus: "validated" },
+          },
+          select: {
+            c1CustomerId: true,
+            customerId: true,
+            customerName: true,
+            revenue: true,
+            totalCost: true,
+          },
+        }),
+        prisma.c1OutstandingStagingRow.findMany({
+          where: {
+            dueDate: { gte: periodRange.startDate, lte: periodRange.endDate },
+            document: { validationStatus: "validated" },
+          },
+          select: {
+            c1CustomerId: true,
+            customerId: true,
+            customerName: true,
+            invoiceNumber: true,
+            outstandingAmount: true,
+            dueDate: true,
+          },
+        }),
+      ]);
+
+      const baseData = baseRes?.[0]?.data as { customers?: CustomerAnalyticsItem[]; kpi?: unknown } | undefined;
+      const baseCustomers = Array.isArray(baseData?.customers) ? baseData.customers : [];
+      const baseKpi = normalizeCustomerAnalyticsKpi(baseData?.kpi);
+
+      const salesByKey = new Map<string, { revenue: number; cost: number }>();
+      const addSales = (key: string, rev: number, cost: number) => {
+        const cur = salesByKey.get(key) ?? { revenue: 0, cost: 0 };
+        cur.revenue += rev;
+        cur.cost += cost;
+        salesByKey.set(key, cur);
+      };
+
+      let periodRevenue = 0;
+      let periodCost = 0;
+      for (const row of salesRows) {
+        const rev = Number(row.revenue) || 0;
+        const cost = Number(row.totalCost) || 0;
+        periodRevenue += rev;
+        periodCost += cost;
+        if (row.c1CustomerId) addSales(`id:${row.c1CustomerId}`, rev, cost);
+        if (row.customerId) addSales(`id:${row.customerId}`, rev, cost);
+        if (row.customerName) addSales(`name:${companyNameKey(row.customerName)}`, rev, cost);
+      }
+
+      const todayMs = Date.now();
+      const outByKey = new Map<string, { outstanding: number; invoices: Set<string> }>();
+      const addOut = (key: string, amount: number, inv: string) => {
+        const cur = outByKey.get(key) ?? { outstanding: 0, invoices: new Set<string>() };
+        cur.outstanding += amount;
+        if (inv) cur.invoices.add(inv);
+        outByKey.set(key, cur);
+      };
+
+      let periodOutstanding = 0;
+      let periodOverdueOutstanding = 0;
+      for (const row of outstandingRows) {
+        const amt = Number(row.outstandingAmount) || 0;
+        periodOutstanding += amt;
+        if (row.dueDate.getTime() < todayMs) {
+          periodOverdueOutstanding += amt;
+        }
+        if (row.c1CustomerId) addOut(`id:${row.c1CustomerId}`, amt, row.invoiceNumber);
+        if (row.customerId) addOut(`id:${row.customerId}`, amt, row.invoiceNumber);
+        if (row.customerName) addOut(`name:${companyNameKey(row.customerName)}`, amt, row.invoiceNumber);
+      }
+
+      const filteredCustomers: CustomerAnalyticsItem[] = [];
+      for (const cust of baseCustomers) {
+        const candidateKeys = [
+          cust.company_group_id ? `id:${cust.company_group_id}` : null,
+          cust.customer_id ? `id:${cust.customer_id}` : null,
+          cust.id ? `id:${cust.id}` : null,
+          cust.customer_name ? `name:${companyNameKey(cust.customer_name)}` : null,
+        ].filter((k): k is string => Boolean(k));
+
+        let salesAgg: { revenue: number; cost: number } | undefined;
+        let outAgg: { outstanding: number; invoices: Set<string> } | undefined;
+        for (const key of candidateKeys) {
+          if (!salesAgg && salesByKey.has(key)) salesAgg = salesByKey.get(key);
+          if (!outAgg && outByKey.has(key)) outAgg = outByKey.get(key);
+        }
+
+        if (!salesAgg && !outAgg) continue;
+
+        const revenue = salesAgg?.revenue ?? 0;
+        const cost = salesAgg?.cost ?? 0;
+        const salesProfit = revenue - cost;
+        const totalOutstanding = outAgg?.outstanding ?? 0;
+        const activeInvoices = outAgg?.invoices.size ?? 0;
+
+        filteredCustomers.push({
+          ...cust,
+          revenue,
+          cost,
+          current_month_cost: cost,
+          sales_profit: salesProfit,
+          total_outstanding: totalOutstanding,
+          active_invoices_count: activeInvoices,
+        });
+      }
+
+      const sortBy = options.sortBy ?? "sales_profit";
+      const asc = options.sortOrder === "asc";
+      filteredCustomers.sort((a, b) => {
+        if (sortBy === "customer_name") {
+          return asc
+            ? (a.customer_name || "").localeCompare(b.customer_name || "")
+            : (b.customer_name || "").localeCompare(a.customer_name || "");
+        }
+        const valA = (sortBy === "cost" ? a.cost : sortBy === "total_outstanding" ? a.total_outstanding : a.sales_profit) ?? 0;
+        const valB = (sortBy === "cost" ? b.cost : sortBy === "total_outstanding" ? b.total_outstanding : b.sales_profit) ?? 0;
+        return asc ? valA - valB : valB - valA;
+      });
+
+      const page = Math.max(1, options.page ?? 1);
+      const limit = Math.max(1, options.limit ?? 10);
+      const pagedCustomers = filteredCustomers.slice((page - 1) * limit, page * limit);
+
+      return {
+        customers: pagedCustomers,
+        kpi: {
+          ...baseKpi,
+          totalCustomers: filteredCustomers.length,
+          totalActiveCustomers: filteredCustomers.length,
+          totalRevenue: periodRevenue,
+          totalCost: periodCost,
+          currentMonthCost: periodCost,
+          currentMonthSalesProfit: periodRevenue - periodCost,
+          totalOutstanding: periodOutstanding,
+          overdueOutstanding: periodOverdueOutstanding,
+          period: `${periodRange.startPeriod} - ${periodRange.endPeriod}`,
+        },
+        totalItems: filteredCustomers.length,
+        fromDb: true,
+      };
+    }
+
     const rawRes = await prisma.$queryRawUnsafe<Array<{ data: unknown }>>(
       "SELECT public.c1_get_customer_analytics($1, $2, $3, $4, $5, $6::integer, $7::integer) as data",
       options.branch ?? null,

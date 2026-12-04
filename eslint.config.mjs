@@ -12,6 +12,13 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "scripts/**",
     "FRTR/**",
+    ".gemini/**",
+    ".superpowers/**",
+    ".agent/**",
+    ".agents/**",
+    ".claude/**",
+    ".cursor/**",
+    "docs/**",
   ]),
   {
     rules: {

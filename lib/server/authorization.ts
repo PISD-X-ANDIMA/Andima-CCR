@@ -2,7 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 
-export type CcrRole = "STAFF" | "MANAGEMENT";
+export type CcrRole = "MANAGEMENT";
 
 export type CcrProfile = {
   auth_user_id: string;
@@ -20,7 +20,10 @@ export type CcrProfile = {
 };
 
 function role(value: unknown): CcrRole | null {
-  return value === "STAFF" || value === "MANAGEMENT" ? value : null;
+  const normalized = typeof value === "string" ? value.trim().toUpperCase() : "";
+  return normalized === "STAFF" || normalized === "MANAGEMENT" || normalized === "MANAGER"
+    ? "MANAGEMENT"
+    : null;
 }
 
 export async function getCcrProfile(
@@ -72,11 +75,11 @@ export function isProvisionedCcr(profile: CcrProfile | null): profile is CcrProf
 }
 
 export function canUpload(profile: CcrProfile | null) {
-  return isProvisionedCcr(profile) && profile.resolved_role === "STAFF";
+  return isProvisionedCcr(profile);
 }
 
 export function canManage(profile: CcrProfile | null) {
-  return isProvisionedCcr(profile) && profile.resolved_role === "MANAGEMENT";
+  return isProvisionedCcr(profile);
 }
 
 export function canUseCcr(profile: CcrProfile | null) {

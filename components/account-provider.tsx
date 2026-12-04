@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { readJsonResponse } from "@/lib/clientHttp";
-export type Account = { full_name: string; app_role: string | null; initials: string; position?: string | null; department?: string | null };
+export type Account = { id?: string; full_name: string; app_role: string | null; initials: string; position?: string | null; department?: string | null };
 const Context = createContext<{ account: Account | null; clearAccount: () => void }>({ account: null, clearAccount: () => {} });
 export function AccountProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -22,5 +22,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 }
 export const useAccount = () => useContext(Context);
 export function accountRole(role: string | null | undefined, fallback: string) {
-  return role === "STAFF" ? "Staff" : role === "MANAGEMENT" ? "Management" : fallback;
+  const normalized = typeof role === "string" ? role.trim().toUpperCase() : "";
+  if (normalized === "MANAGEMENT" || normalized === "MANAGER" || normalized === "STAFF") {
+    return "Manager";
+  }
+  return fallback;
 }

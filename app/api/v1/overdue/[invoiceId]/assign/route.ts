@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ invoic
     const target = body.assignedTo.trim();
     const staff = await prisma.b2Register.findFirst({
       where: {
-        resolvedRole: "STAFF",
+        resolvedRole: { in: ["STAFF", "MANAGEMENT", "MANAGER"] },
         isActive: true,
         registrationStatus: { in: ["APPROVED", "PROVISIONED"] },
         OR: [{ employeeId: target }, { fullName: { equals: target, mode: "insensitive" } }],

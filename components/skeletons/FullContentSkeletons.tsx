@@ -14,14 +14,17 @@ interface FullSkeletonProps {
 export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const content = (
     <main
-      className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50 p-3.5 sm:p-6 lg:p-8"
+      className="min-h-screen min-w-0 overflow-x-clip bg-slate-50 p-3.5 sm:p-6 lg:p-8"
       aria-label="Loading Sales Overview"
       aria-busy="true"
     >
-      <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
+      <div className="mx-auto w-full space-y-6">
         {/* Header & Controls Skeleton */}
         <header className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center animate-pulse">
-          <Skeleton className="h-8 w-48 rounded-lg" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-48 rounded-lg" />
+            <Skeleton className="h-3.5 w-80 max-w-full bg-slate-100" />
+          </div>
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
             <div className="flex w-full sm:w-auto items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1">
               <Skeleton className="h-8 flex-1 sm:w-24 rounded-md" />
@@ -39,12 +42,15 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
         <section aria-label="Sales Overview Charts" className="grid grid-cols-1 gap-6">
           <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-pulse">
             <div className="border-b border-slate-100 px-6 py-5 space-y-3">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-2">
                   <Skeleton className="h-5 w-56" />
                   <Skeleton className="h-3.5 w-40 bg-slate-100" />
                 </div>
-                <Skeleton className="size-4 rounded-full" />
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-8 w-56 rounded-lg bg-slate-100" />
+                  <Skeleton className="size-4 rounded-full" />
+                </div>
               </div>
               <div className="flex items-center gap-4 pt-1">
                 <Skeleton className="h-3 w-16" />
@@ -103,7 +109,7 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
   if (isInnerOnly) return content;
 
   return (
-    <div className="min-h-screen min-w-0 overflow-x-hidden bg-slate-50">
+    <div className="min-h-screen min-w-0 overflow-x-clip bg-slate-50">
       <SkeletonNavbar />
       {content}
     </div>
@@ -112,13 +118,20 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
 
 export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8" aria-label="Loading Customer Analytics" aria-busy="true">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center animate-pulse">
+    <main className="mx-auto w-full flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8" aria-label="Loading Customer Analytics" aria-busy="true">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center animate-pulse">
         <div className="space-y-2">
           <Skeleton className="h-7 w-52" />
           <Skeleton className="h-3.5 w-72 max-w-full bg-slate-100" />
         </div>
-        <Skeleton className="h-9 w-28 rounded-xl bg-blue-200" />
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
+          <div className="flex w-full sm:w-auto items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1">
+            <Skeleton className="h-8 w-24 rounded-md" />
+            <Skeleton className="h-8 w-32 rounded-md bg-slate-100" />
+            <Skeleton className="h-8 w-24 rounded-md bg-slate-100" />
+          </div>
+          <Skeleton className="h-9 w-28 rounded-xl bg-blue-200" />
+        </div>
       </div>
 
       <SkeletonMetricGrid
@@ -193,7 +206,7 @@ export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkele
 
 export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8 animate-pulse" aria-label="Loading Customer Detail" aria-busy="true">
+    <main className="mx-auto flex w-full flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8 animate-pulse" aria-label="Loading Customer Detail" aria-busy="true">
       {/* Top Company Title */}
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
         <div className="space-y-2">
@@ -311,7 +324,7 @@ export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeleton
 
 export function OverdueAlertFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-5 p-3.5 sm:p-6 lg:p-7" aria-label="Loading Overdue Alerts" aria-busy="true">
+    <main className="mx-auto w-full space-y-5 p-3.5 sm:p-6 lg:p-7" aria-label="Loading Overdue Alerts" aria-busy="true">
       {/* Header Strip */}
       <section className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between animate-pulse">
         <div className="space-y-2">
@@ -384,7 +397,7 @@ export function OverdueAlertFullSkeleton({ isInnerOnly = false }: FullSkeletonPr
 
 export function UploadedDocumentsFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
-    <main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6 p-3.5 sm:p-6 lg:p-8" aria-label="Loading Upload Documents" aria-busy="true">
+    <main className="mx-auto w-full space-y-6 p-3.5 sm:p-6 lg:p-8" aria-label="Loading Upload Documents" aria-busy="true">
       <div className="flex flex-wrap items-center justify-between gap-4 animate-pulse">
         <div className="space-y-2">
           <Skeleton className="h-7 w-52" />

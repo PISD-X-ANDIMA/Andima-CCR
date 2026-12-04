@@ -391,7 +391,7 @@ export default function OverdueInvoicePreviewModal({
           >
             {t("common.close", "Close")}
           </button>
-          {!canAssign && onCreate && (
+          {onCreate && (
             <div className="flex items-center gap-2">
               <button
                 type="button"

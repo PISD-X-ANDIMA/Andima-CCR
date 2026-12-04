@@ -11,7 +11,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const { isCollapsed, isMobileOpen, closeMobileSidebar } = useSidebar();
 
   return (
-    <div className="min-h-screen flex bg-white text-[#121B2E]">
+    <div className="min-h-screen flex bg-white text-[#121B2E] overflow-x-clip">
       {/* Mobile Backdrop Overlay */}
       <div
         onClick={closeMobileSidebar}

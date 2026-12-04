@@ -123,11 +123,13 @@ test("CalendarModal exports PeriodRangeCalendarModal with month navigation and F
   assert.match(content, /onApply/);
 });
 
-test("SalesOverview period filter uses the original custom month range picker", () => {
-  const content = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
-  assert.match(content, /MonthRangePicker/);
-  assert.match(content, /monthNames\.map/);
-  assert.doesNotMatch(content, /CalendarPicker/);
+test("SalesOverview period filter uses the shared custom month range picker", () => {
+  const salesContent = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
+  const periodBarContent = fs.readFileSync("components/PeriodFilterBar.tsx", "utf8");
+  assert.match(salesContent, /QuickPeriodFilters/);
+  assert.match(periodBarContent, /MonthRangePicker/);
+  assert.match(periodBarContent, /monthNames\.map/);
+  assert.doesNotMatch(periodBarContent, /CalendarPicker/);
 });
 
 test("Uploaded documents pagination uses skeleton loader when loading", () => {
@@ -240,19 +242,19 @@ test("Loading skeletons and UploadForm pagination match default 10 items per pag
   assert.match(uploadForm, /const PAGE_SIZE = 10;/);
 });
 
-test("Operational pages use consistent max-w-[1800px] responsive layout from mobile to wide/TV", () => {
+test("Operational pages use fluid full-width responsive layout from mobile to zoom-out/TV", () => {
   const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
-  assert.match(sales, /max-w-\[1800px\]/);
+  assert.match(sales, /mx-auto w-full/);
   assert.doesNotMatch(sales, /mx-auto max-w-7xl/);
 
   const analytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
-  assert.match(analytics, /max-w-\[1800px\]/);
+  assert.match(analytics, /mx-auto w-full/);
 
   const uploads = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
-  assert.match(uploads, /max-w-\[1800px\]/);
+  assert.match(uploads, /mx-auto w-full/);
 
   const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
-  assert.match(detail, /max-w-\[1800px\]/);
+  assert.match(detail, /mx-auto flex w-full/);
 
   const landing = fs.readFileSync("components/landing/LandingPage.tsx", "utf8");
   assert.match(landing, /max-w-\[1600px\]/);
@@ -320,7 +322,7 @@ test("Header, Pagination, and CustomTable guard against mobile overflow", () => 
 test("SalesOverview and SalesOverviewExportModal adapt across mobile, 1220px, 1480px, and TV", () => {
   const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
   const exportModal = fs.readFileSync("components/Sales Overview/SalesOverviewExportModal.tsx", "utf8");
-  assert.match(sales, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(sales, /mx-auto w-full/);
   assert.match(sales, /sm:grid-cols-2 lg:grid-cols-4/);
   assert.match(sales, /min-w-0/);
   assert.match(exportModal, /overflow-y-auto md:overflow-hidden/);
@@ -329,7 +331,7 @@ test("SalesOverview and SalesOverviewExportModal adapt across mobile, 1220px, 14
 test("Upload Documents page and UploadForm adapt across mobile, 1220px, 1480px, and TV", () => {
   const uploads = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
   const uploadForm = fs.readFileSync("components/UploadForm/uploadform.tsx", "utf8");
-  assert.match(uploads, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(uploads, /mx-auto w-full/);
   assert.match(uploads, /lg:flex-row lg:items-center lg:justify-between/);
   assert.match(uploads, /w-full sm:w-\[180px\]/);
   assert.match(uploads, /w-full sm:w-\[150px\]/);
@@ -341,11 +343,11 @@ test("Customer Analytics list, breakdown, and PaymentTrendChart adapt across mob
   const kpi = fs.readFileSync("components/KpiSummaryCards.tsx", "utf8");
   const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
   const trendChart = fs.readFileSync("components/CustomerPaymentTrendChart.tsx", "utf8");
-  assert.match(analytics, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(analytics, /mx-auto w-full/);
   assert.match(analytics, /w-full sm:w-\[160px\]/);
   assert.doesNotMatch(analytics, /min-w-\[560px\]/);
   assert.match(kpi, /sm:grid-cols-2 lg:grid-cols-4/);
-  assert.match(detail, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(detail, /mx-auto flex w-full/);
   assert.match(detail, /w-full sm:w-80/);
   assert.match(detail, /sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5/);
   assert.match(trendChart, /height=\{260\}/);
@@ -355,7 +357,7 @@ test("Customer Analytics list, breakdown, and PaymentTrendChart adapt across mob
 test("OverdueAlertView and OverdueInvoicePreviewModal adapt across mobile, 1220px, 1480px, and TV", () => {
   const overdue = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
   const preview = fs.readFileSync("components/OverdueInvoicePreviewModal.tsx", "utf8");
-  assert.match(overdue, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(overdue, /mx-auto w-full/);
   assert.match(overdue, /sm:grid-cols-2 lg:grid-cols-4/);
   assert.match(overdue, /lg:flex-row lg:items-center lg:justify-between/);
   assert.match(preview, /max-w-3xl 2xl:max-w-4xl/);
@@ -365,8 +367,8 @@ test("OverdueAlertView and OverdueInvoicePreviewModal adapt across mobile, 1220p
 test("Add and Edit Follow-up Log views adapt across mobile, 1220px, 1480px, and TV", () => {
   const createView = fs.readFileSync("components/OverdueInvoiceCreateView.tsx", "utf8");
   const editView = fs.readFileSync("components/OverdueInvoiceEditView.tsx", "utf8");
-  assert.match(createView, /mx-auto w-full max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
-  assert.match(editView, /mx-auto w-full max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(createView, /mx-auto w-full/);
+  assert.match(editView, /mx-auto w-full/);
   assert.doesNotMatch(createView, /max-w-\[280px\]/);
   assert.doesNotMatch(editView, /max-w-\[220px\]/);
 });

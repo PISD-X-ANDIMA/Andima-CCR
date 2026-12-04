@@ -77,19 +77,18 @@ test("Modals and panels use structured full-content skeletons instead of plain l
   assert.match(uploadForm, /UploadPreviewSkeleton/);
 });
 
-test("Client pages render immediate LCP headings and targeted table/KPI skeletons instead of blocking full-page skeletons", () => {
+test("Client pages render full layout skeletons on initial load/refresh and targeted table skeletons on search", () => {
   const uploadedDocs = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
-  assert.match(uploadedDocs, /<h1[\s\S]*upload\.title/);
+  assert.match(uploadedDocs, /UploadedDocumentsFullSkeleton\s+isInnerOnly/);
   assert.match(uploadedDocs, /DocumentTableSkeleton/);
 
   const customerAnalytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
-  assert.match(customerAnalytics, /<h1[\s\S]*Customer Analytics/);
-  assert.match(customerAnalytics, /CustomerKpiSkeleton/);
+  assert.match(customerAnalytics, /CustomerAnalyticsFullSkeleton\s+isInnerOnly/);
   assert.match(customerAnalytics, /CustomerTableSkeleton/);
 
   const overdueAlert = fs.readFileSync("components/OverdueAlertView.tsx", "utf8");
-  assert.match(overdueAlert, /<h1[\s\S]*Overdue Alerts/);
-  assert.match(overdueAlert, /KpiSkeleton/);
+  assert.match(overdueAlert, /OverdueAlertFullSkeleton\s+isInnerOnly/);
+  assert.match(overdueAlert, /<InvoiceTable/);
 });
 
 test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards without Overdue Alerts panel", () => {
@@ -98,7 +97,7 @@ test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards w
   const end = fullContent.indexOf("export function CustomerAnalyticsFullSkeleton");
   const block = fullContent.slice(start, end);
 
-  assert.match(block, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(block, /mx-auto w-full/);
   assert.match(block, /h-\[380px\]/);
   assert.match(block, /sm:grid-cols-2 lg:grid-cols-4/);
   assert.doesNotMatch(block, /Overdue Alerts Panel Skeleton/);
@@ -115,7 +114,7 @@ test("UploadedDocumentsFullSkeleton and CustomerAnalyticsFullSkeleton match real
   const caStart = fullContent.indexOf("export function CustomerAnalyticsFullSkeleton");
   const caEnd = fullContent.indexOf("export function CustomerDetailFullSkeleton");
   const caBlock = fullContent.slice(caStart, caEnd);
-  assert.match(caBlock, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(caBlock, /mx-auto w-full/);
   assert.match(caBlock, /sm:grid-cols-2 lg:grid-cols-4/);
   assert.doesNotMatch(caBlock, /min-w-\[560px\]/);
   assert.match(caBlock, /length:\s*10/);
@@ -123,7 +122,7 @@ test("UploadedDocumentsFullSkeleton and CustomerAnalyticsFullSkeleton match real
   const upStart = fullContent.indexOf("export function UploadedDocumentsFullSkeleton");
   const upEnd = fullContent.indexOf("export function LandingPageFullSkeleton");
   const upBlock = fullContent.slice(upStart, upEnd);
-  assert.match(upBlock, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(upBlock, /mx-auto w-full/);
   assert.match(upBlock, /w-full sm:w-\[180px\]/);
   assert.match(upBlock, /w-full sm:w-\[150px\]/);
   assert.match(upBlock, /border-b border-slate-100 px-4 py-3/);
@@ -136,7 +135,7 @@ test("CustomerDetailFullSkeleton matches 7-col invoices table, 5 KPI cards, 260p
   const end = fullContent.indexOf("export function OverdueAlertFullSkeleton");
   const block = fullContent.slice(start, end);
 
-  assert.match(block, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(block, /mx-auto flex w-full/);
   assert.match(block, /columns=\{7\}/);
   assert.match(block, /sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5/);
   assert.match(block, /h-\[260px\]/);
@@ -148,7 +147,7 @@ test("OverdueAlertFullSkeleton, OverdueInvoicePreviewSkeleton, and FollowUpFormS
   const ovStart = fullContent.indexOf("export function OverdueAlertFullSkeleton");
   const ovEnd = fullContent.indexOf("export function UploadedDocumentsFullSkeleton");
   const ovBlock = fullContent.slice(ovStart, ovEnd);
-  assert.match(ovBlock, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(ovBlock, /mx-auto w-full/);
   assert.match(ovBlock, /sm:grid-cols-2 lg:grid-cols-4/);
   assert.match(ovBlock, /lg:flex-row lg:items-center lg:justify-between/);
   assert.match(ovBlock, /rows=\{10\}/);
@@ -160,7 +159,7 @@ test("OverdueAlertFullSkeleton, OverdueInvoicePreviewSkeleton, and FollowUpFormS
 
   const followUpSkeleton = fs.readFileSync("components/FollowUpFormSkeleton.tsx", "utf8");
   assert.match(followUpSkeleton, /mode\??:\s*"create"\s*\|\s*"edit"/);
-  assert.match(followUpSkeleton, /max-w-\[1800px\] 2xl:max-w-\[2160px\]/);
+  assert.match(followUpSkeleton, /mx-auto w-full/);
   assert.match(followUpSkeleton, /grid-cols-1 sm:grid-cols-3/);
 
   const editView = fs.readFileSync("components/OverdueInvoiceEditView.tsx", "utf8");

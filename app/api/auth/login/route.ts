@@ -54,16 +54,19 @@ export async function POST(request: NextRequest) {
       return apiError("Invalid email or password.", 401, "LOGIN_FAILED");
     }
 
-    const resolvedRole = profile?.resolvedRole || user.role || "STAFF";
+    const rawRole = String(profile?.resolvedRole || user.role || "MANAGEMENT").toUpperCase();
+    const isAllowedCcrRole = ["STAFF", "MANAGEMENT", "MANAGER"].includes(rawRole);
 
     if (
       profile &&
       (profile.isActive === false ||
         !["APPROVED", "PROVISIONED"].includes(String(profile.registrationStatus)) ||
-        !["STAFF", "MANAGEMENT"].includes(String(resolvedRole).toUpperCase()))
+        !isAllowedCcrRole)
     ) {
       return apiError("Account has not been provisioned for CCR access.", 403, "CCR_ACCESS_DENIED");
     }
+
+    const resolvedRole = "MANAGEMENT";
 
     const token = await createSessionToken({
       userId: user.id,

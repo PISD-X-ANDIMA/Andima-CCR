@@ -28,14 +28,14 @@ export default function KpiSummaryCards({ kpi }: KpiSummaryCardsProps) {
       icon: "01",
     },
     {
-      label: `${t("customerAnalytics.salesProfit", "Sales Profit")}${kpi.period ? ` · ${kpi.period.slice(0, 7)}` : ""}`,
+      label: t("customerAnalytics.salesProfit", "Sales Profit"),
       value: displayRupiah(kpi.currentMonthSalesProfit ?? ((kpi.totalRevenue ?? 0) - (kpi.totalCost ?? 0))),
       detail: t("customerAnalytics.salesProfitDetail", "Profit across the latest period"),
       color: "text-emerald-700",
       icon: "02",
     },
     {
-      label: `${t("customerAnalytics.cost", "Cost")}${kpi.period ? ` · ${kpi.period.slice(0, 7)}` : ""}`,
+      label: t("customerAnalytics.cost", "Cost"),
       value: displayRupiah(kpi.currentMonthCost ?? kpi.totalCost),
       detail: t("customerAnalytics.costDetail", "Operational cost across the latest period"),
       color: "text-amber-700",

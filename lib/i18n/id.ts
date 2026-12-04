@@ -123,6 +123,8 @@ export const id = {
   },
   "salesOverview": {
     "title": "Ringkasan Penjualan",
+    "subtitle": "Pantau pendapatan bulanan, biaya operasional, laba, dan piutang berjalan.",
+    "chartFilterLabel": "Filter seri grafik",
     "macroAnalytics": "Analisis Makro Bulanan",
     "salesProfit": "Laba",
     "salesProfitFormula": "Laba = Pendapatan - Biaya",
@@ -469,7 +471,7 @@ export const id = {
   },
   "customerAnalytics": {
     "title": "Analisis Pelanggan",
-    "subtitle": "Portofolio pelanggan dari data C1 tervalidasi.",
+    "subtitle": "Analisis pendapatan, biaya operasional, laba, dan piutang pelanggan.",
     "searchCustomer": "Cari nama perusahaan atau kode pelanggan...",
     "loadingCompanies": "Memuat data perusahaan...",
     "noCompaniesFound": "Tidak ada perusahaan yang sesuai dengan pencarian.",

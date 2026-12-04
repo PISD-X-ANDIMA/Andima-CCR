@@ -28,7 +28,7 @@ export async function GET() {
     const databaseStarted = performance.now();
     const rows = await prisma.b2Register.findMany({
       where: {
-        resolvedRole: "STAFF",
+        resolvedRole: { in: ["STAFF", "MANAGEMENT", "MANAGER"] },
         isActive: true,
         registrationStatus: { in: ["APPROVED", "PROVISIONED"] },
       },

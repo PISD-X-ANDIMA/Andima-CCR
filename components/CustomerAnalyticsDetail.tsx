@@ -11,6 +11,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DatePicker } from "@/components/CalendarModal";
 import { showSuccess, showError } from "@/lib/swal";
 import HeaderAccount from "@/components/headeraccount";
+import { useAccount } from "@/components/account-provider";
 import { useSidebar } from "@/components/sidebar-context";
 
 const CustomerCodeDetailModal = dynamic(() => import("@/components/CustomerCodeDetailModal"), { ssr: false });
@@ -33,10 +34,11 @@ function statusClass(status: string) { if (status === "PAID") return "border-eme
 
 export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props) {
   const { t, language } = useLanguage();
+  const { account } = useAccount();
   const [customer, setCustomer] = useState<CustomerAnalyticsItem | null>(null);
   const [invoices, setInvoices] = useState<CustomerInvoice[]>([]);
   const [allTransactions, setAllTransactions] = useState<CustomerTransactionItem[]>([]);
-  const [canRecordPayment, setCanRecordPayment] = useState(false);
+  const canRecordPayment = Boolean(account);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
@@ -68,22 +70,19 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
     setLoading(true); setError(null);
     try {
       const cacheBuster = Date.now();
-      const [analyticsResponse, invoicesResponse, allInvoicesResponse, accountResponse] = await Promise.all([
+      const [analyticsResponse, invoicesResponse, allInvoicesResponse] = await Promise.all([
         fetch(`/api/v1/customers/${encodeURIComponent(customerId)}/analytics?refresh=${cacheBuster}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } }),
         fetch(`/api/v1/customers/${encodeURIComponent(customerId)}/invoices?mode=overdue&refresh=${cacheBuster}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } }),
         fetch(`/api/v1/customers/${encodeURIComponent(customerId)}/invoices?mode=all&refresh=${cacheBuster}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } }),
-        fetch(`/api/v1/account/me?refresh=${cacheBuster}`, { cache: "no-store", headers: { "Cache-Control": "no-cache" } }),
       ]);
       const analyticsBody = (await readJsonResponse<{ data?: CustomerAnalyticsItem; error?: { message?: string }; message?: string }>(analyticsResponse)) ?? {};
       const invoicesBody = (await readJsonResponse<InvoiceResponse>(invoicesResponse)) ?? {};
       const allInvoicesBody = (await readJsonResponse<{ invoices?: CustomerTransactionItem[] }>(allInvoicesResponse)) ?? {};
-      const accountBody = (await readJsonResponse<{ data?: { app_role?: string | null } }>(accountResponse)) ?? {};
       if (!analyticsResponse.ok) throw new Error(responseMessage(analyticsBody, t("customerAnalytics.loadDetailError", "Failed to load company details.")));
       if (!invoicesResponse.ok) throw new Error(responseMessage(invoicesBody, t("customerAnalytics.loadOverdueError", "Failed to load overdue invoices.")));
       setCustomer(analyticsBody.data ?? null);
       setInvoices(invoicesBody.invoices ?? []);
       setAllTransactions(allInvoicesBody.invoices ?? []);
-      setCanRecordPayment(accountBody.data?.app_role === "STAFF");
     } catch (loadError) { setCustomer(null); setInvoices([]); setAllTransactions([]); setError(loadError instanceof Error ? loadError.message : t("customerAnalytics.loadDetailError", "Failed to load company details.")); }
     finally { setLoading(false); }
   }, [customerId, t]);
@@ -605,7 +604,7 @@ function DetailShell({ returnTo, loading = false, children }: { returnTo: string
             <HeaderAccount />
           </div>
         </header>
-        <main className="mx-auto flex w-full max-w-[1800px] 2xl:max-w-[2160px] flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto flex w-full flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

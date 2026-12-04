@@ -229,7 +229,16 @@ export default function UploadedDocumentsPage() {
     t("common.actions", "Actions"),
   ];
 
-  return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6 p-3.5 sm:p-6 lg:p-8">
+  if (loading && (!hasLoaded || isFullRefreshing)) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Header pageName="Upload Documents" />
+        <UploadedDocumentsFullSkeleton isInnerOnly />
+      </div>
+    );
+  }
+
+  return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full space-y-6 p-3.5 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-2xl font-bold text-slate-900 font-heading">{t("upload.title", "Upload Documents")}</h1><p className="mt-1 text-sm text-slate-600">{t("upload.subtitle", "Document history and validation results")}</p></div>
       <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void load(true)} disabled={loading} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}</button>{canManage && <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"><Plus className="size-4" />{t("upload.addDocument", "Add Document")}</button>}</div>

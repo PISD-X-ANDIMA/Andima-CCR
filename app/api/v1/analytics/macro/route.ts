@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
       series: result.series ?? [],
       alerts: result.alerts ?? [],
       branches: [],
-      meta: { source: "c1_staging", validation_status: "validated", can_upload: role === "STAFF" },
+      meta: { source: "c1_staging", validation_status: "validated", can_upload: role === "MANAGEMENT" },
     },
   });
   const mappingDuration = performance.now() - mappingStarted;

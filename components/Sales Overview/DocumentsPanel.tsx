@@ -6,6 +6,7 @@ import { Download, Eye, FileText, MoreVertical, X } from "lucide-react";
 import Pagination from "@/components/Pagination";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import type { DocumentPreview, RecentDocument } from "@/lib/salesOverviewDocuments";
+import { computeStagingRowTotals, isMonetaryStagingKey } from "@/lib/documentTotals";
 import { FriendlyErrorCard } from "@/components/UploadForm/uploadform";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DocumentPreviewBodySkeleton } from "@/components/skeletons/FullContentSkeletons";
@@ -331,6 +332,17 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
   const errorTotalPages = Math.max(1, Math.ceil((preview?.errors.length ?? 0) / errorPageSize));
   const pageRows = preview?.rows.slice((rowPage - 1) * rowPageSize, rowPage * rowPageSize) ?? [];
   const pageErrors = preview?.errors.slice((errorPage - 1) * errorPageSize, errorPage * errorPageSize) ?? [];
+  const visibleColumns = useMemo(
+    () =>
+      Object.keys(preview?.rows[0] ?? {}).filter(
+        (key) => key !== "id" && key !== "document_id" && key !== "c1_customer_id" && key !== "customer_id" && key !== "created_at"
+      ),
+    [preview?.rows]
+  );
+  const stagingTotals = useMemo(
+    () => computeStagingRowTotals(visibleColumns, (preview?.rows ?? []) as Array<Record<string, unknown>>),
+    [preview?.rows, visibleColumns]
+  );
 
   useEffect(() => {
     setRowPage(1);
@@ -432,9 +444,7 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
                   <table className="min-w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-600 font-semibold">
                       <tr>
-                        {Object.keys(preview.rows[0] ?? {})
-                          .filter((key) => key !== "id" && key !== "document_id" && key !== "c1_customer_id" && key !== "customer_id" && key !== "created_at")
-                          .map((key) => (
+                        {visibleColumns.map((key) => (
                             <th key={key} className="whitespace-nowrap px-3 py-2">
                               {formatDocumentStagingKey(key, isId)}
                             </th>
@@ -445,13 +455,9 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
                       {preview.rows.length ? (
                         pageRows.map((row, index) => (
                           <tr key={`${String(row.row_number ?? index)}-${index}`}>
-                            {Object.entries(row)
-                              .filter(([key]) => key !== "id" && key !== "document_id" && key !== "c1_customer_id" && key !== "customer_id" && key !== "created_at")
-                              .map(([key, value]) => {
-                                const isMoney = typeof value === "number" && (
-                                  key.includes("cost") || key.includes("revenue") || key.includes("amount") ||
-                                  key === "sub_total" || key === "vat" || key === "pph_23" || key === "others" || key === "dip_iata"
-                                );
+                            {visibleColumns.map((key) => {
+                                const value = (row as Record<string, unknown>)[key];
+                                const isMoney = typeof value === "number" && isMonetaryStagingKey(key);
                                 return (
                                   <td key={key} className="max-w-64 whitespace-nowrap px-3 py-2 text-slate-700">
                                     {isMoney ? numberFormatter.format(value as number) : String(value ?? "-")}
@@ -462,12 +468,30 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
                         ))
                       ) : (
                         <tr>
-                          <td className="px-3 py-8 text-center text-slate-500" colSpan={Math.max(1, Object.keys(preview.rows[0] ?? {}).filter((k) => k !== "id" && k !== "document_id" && k !== "c1_customer_id" && k !== "customer_id" && k !== "created_at").length)}>
+                          <td className="px-3 py-8 text-center text-slate-500" colSpan={Math.max(1, visibleColumns.length)}>
                             {t("upload.noStagingData", "No staging data available.")}
                           </td>
                         </tr>
                       )}
                     </tbody>
+                    {preview.rows.length > 0 && visibleColumns.length > 0 && (
+                      <tfoot className="border-t-2 border-slate-200 bg-slate-50/90 font-bold text-slate-900">
+                        <tr>
+                          {visibleColumns.map((key, idx) => {
+                            const total = stagingTotals[key];
+                            return (
+                              <td key={`total-${key}`} className="whitespace-nowrap px-3 py-2.5 font-mono text-slate-900">
+                                {idx === 0 && total === null
+                                  ? t("common.total", "Total")
+                                  : total === null || total === undefined
+                                    ? "-"
+                                    : numberFormatter.format(total)}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      </tfoot>
+                    )}
                   </table>
                 </div>
                 {preview.rows.length > 0 && (

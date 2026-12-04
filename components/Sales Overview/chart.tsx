@@ -12,10 +12,12 @@ import {
   AreaChart as RechartsAreaChart,
 } from "recharts";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import CustomDropdown from "@/components/CustomDropdown";
 import type { MacroPoint } from "./SalesOverview";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export type Metric = "revenue" | "cost" | "total_outstanding";
+export type ChartMetricFilter = "all" | Metric;
 
 const chartConfig: Record<Metric, { color: string; fill: string }> = {
   revenue: { color: "#2563eb", fill: "#60a5fa" },
@@ -109,6 +111,8 @@ export function ChartAreaStacked({
   endPeriod,
   loading,
   error,
+  selectedFilter = "all",
+  onFilterChange,
 }: {
   title: string;
   series: MacroPoint[];
@@ -117,6 +121,8 @@ export function ChartAreaStacked({
   endPeriod: string;
   loading: boolean;
   error: string | null;
+  selectedFilter?: ChartMetricFilter;
+  onFilterChange?: (filter: ChartMetricFilter) => void;
 }) {
   const { t, language } = useLanguage();
   const isId = language === "id";
@@ -165,8 +171,27 @@ export function ChartAreaStacked({
                 <CardTitle>{title}</CardTitle>
                 <CardDescription>{t("salesOverview.chartsSubtitle", "Monthly validated upload data")}</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
-                <Activity className="size-4 text-slate-400" aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-2.5">
+                {onFilterChange && (
+                  <div className="w-full sm:w-[170px]">
+                    <CustomDropdown
+                      id="sales-chart-series-filter"
+                      ariaLabel={t("salesOverview.chartFilterLabel", "Filter chart series")}
+                      categoryTitle={t("salesOverview.chartFilterLabel", "Filter chart series")}
+                      placeholder={t("common.all", "All")}
+                      items={[
+                        { id: "all", label: t("common.all", "All") },
+                        { id: "revenue", label: t("salesOverview.revenue", "Revenue") },
+                        { id: "cost", label: t("salesOverview.cost", "Cost") },
+                        { id: "total_outstanding", label: t("common.outstanding", "Outstanding") },
+                      ]}
+                      value={selectedFilter}
+                      onChange={(item) => onFilterChange(String(item.id) as ChartMetricFilter)}
+                      variant="pill"
+                    />
+                  </div>
+                )}
+                <Activity className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
               </div>
             </div>
             <ChartLegend metrics={metrics} />

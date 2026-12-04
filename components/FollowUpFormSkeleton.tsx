@@ -13,7 +13,7 @@ interface FollowUpFormSkeletonProps {
 export function FollowUpFormSkeleton({ isInnerOnly = false, mode = "create" }: FollowUpFormSkeletonProps) {
   const { t } = useLanguage();
   const innerContent = (
-    <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6" aria-label="Loading follow-up form" aria-busy="true">
+    <div className="mx-auto w-full space-y-6" aria-label="Loading follow-up form" aria-busy="true">
       {/* 1. Invoice Overview Card Skeleton */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs animate-pulse">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

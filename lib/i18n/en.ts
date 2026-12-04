@@ -123,6 +123,8 @@ export const en = {
   },
   "salesOverview": {
     "title": "Sales Overview",
+    "subtitle": "Monitor monthly revenue, operational costs, profit, and outstanding receivables.",
+    "chartFilterLabel": "Filter chart series",
     "macroAnalytics": "Monthly Macro Analytics",
     "salesProfit": "Profit",
     "salesProfitFormula": "Profit = Revenue - Cost",
@@ -469,7 +471,7 @@ export const en = {
   },
   "customerAnalytics": {
     "title": "Customer Analytics",
-    "subtitle": "Unique customer portfolio from validated C1 records.",
+    "subtitle": "Analyze customer revenue, operational costs, profit, and outstanding receivables.",
     "searchCustomer": "Search customer name or code...",
     "loadingCompanies": "Loading company data...",
     "noCompaniesFound": "No companies found matching search criteria.",

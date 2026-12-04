@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import HeaderAccount from "@/components/headeraccount";
+import { useAccount } from "@/components/account-provider";
 import { useSidebar } from "@/components/sidebar-context";
 import FollowUpFormSkeleton from "@/components/FollowUpFormSkeleton";
 import { DatePicker } from "@/components/CalendarModal";
@@ -77,6 +78,7 @@ function followUpStatusBadge(status: string) {
 
 export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEditViewProps) {
   const { t, language, setLanguage } = useLanguage();
+  const { account } = useAccount();
   const { toggleSidebar } = useSidebar();
   const router = useRouter();
   const cleanInvoiceId = useMemo(() => {
@@ -158,23 +160,16 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
         ok: res.ok,
         body: await readJsonResponse<{ data?: AssignmentRecord[]; error?: { message?: string } }>(res),
       })),
-      fetch(`/api/v1/account/me?refresh=${Date.now()}`, {
-        cache: "no-store",
-        headers: { "Cache-Control": "no-cache" },
-      }).then(async (res) => ({
-        ok: res.ok,
-        body: await readJsonResponse<{ data?: { id?: string; app_role?: string | null } }>(res),
-      })),
     ])
-      .then(([invoiceRes, staffRes, historyRes, accountRes]) => {
+      .then(([invoiceRes, staffRes, historyRes]) => {
         if (!invoiceRes.ok) {
           throw new Error(responseMessage(invoiceRes.body, "Failed to load overdue invoice data."));
         }
-        if (accountRes?.body?.data?.app_role) {
-          setUserRole(accountRes.body.data.app_role);
+        if (account?.app_role) {
+          setUserRole(account.app_role);
         }
-        if (accountRes?.body?.data?.id) {
-          setCurrentUserId(accountRes.body.data.id);
+        if (account?.id) {
+          setCurrentUserId(account.id);
         }
 
         const normalizedTarget = cleanInvoiceId.toLowerCase();
@@ -205,16 +200,15 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
   }, [cleanInvoiceId]);
 
   useEffect(() => {
+    if (account?.app_role) setUserRole(account.app_role);
+    if (account?.id) setCurrentUserId(account.id);
+  }, [account]);
+
+  useEffect(() => {
     loadData();
   }, [loadData]);
 
-  const isManagement = userRole === "MANAGEMENT" || canAssign;
-
   const openEditModal = (record: AssignmentRecord) => {
-    if (isManagement) {
-      showToast(t("overdue.managementCannotEdit", "Management role cannot edit follow-up logs. You can change the PIC above."));
-      return;
-    }
     if (!currentUserId || record.assigned_by !== currentUserId) {
       showToast(t("overdue.onlyAuthorCanEdit", "Anda hanya dapat mengedit log yang Anda buat sendiri."));
       return;
@@ -302,10 +296,6 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
 
   const executeDeleteLog = async (record: AssignmentRecord) => {
     if (!invoice || isDeleting) return;
-    if (isManagement) {
-      showToast(t("overdue.managementCannotDelete", "Management role cannot delete follow-up logs."));
-      return;
-    }
     if (!currentUserId || record.assigned_by !== currentUserId) {
       showToast(t("overdue.onlyAuthorCanDelete", "Anda hanya dapat menghapus log yang Anda buat sendiri."));
       return;
@@ -343,7 +333,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
       {/* Header bar matching A1 CRM Navbar */}
       <div className="sticky top-0 z-20">
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex h-[58px] w-full max-w-[1800px] 2xl:max-w-[2160px] items-center justify-between">
+          <div className="mx-auto flex h-[58px] w-full items-center justify-between">
             <div className="flex items-center h-full min-w-0">
               <div className="h-full px-3.5 flex items-center justify-center border-r border-[#F1F5F9] shrink-0">
                 <button
@@ -409,7 +399,7 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
 
       {/* Wide Container centered and bounded for ultrawide/TV */}
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">
-        <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
+        <div className="mx-auto w-full space-y-6">
           {loading ? (
             <FollowUpFormSkeleton isInnerOnly mode="edit" />
           ) : errorMessage || !invoice ? (
@@ -598,7 +588,6 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                                   year: "numeric",
                                 })}
                               </span>
-                              {isManagement ? null : (
                                 <div className="flex items-center gap-1.5">
                                   {!isAssignmentEvent && currentUserId && record.assigned_by === currentUserId ? (
                                     <>
@@ -629,7 +618,6 @@ export default function OverdueInvoiceEditView({ invoiceId }: OverdueInvoiceEdit
                                     <span className="text-[10px] text-slate-400 italic">{t("overdue.authorOnly", "Author only")}</span>
                                   )}
                                 </div>
-                              )}
                             </div>
                           </div>
                         </div>

@@ -56,7 +56,7 @@ export async function GET() {
       const normalizedTitle = position.title.trim().replace(/\s+/g, " ").toLowerCase();
       if (seenTitles.has(normalizedTitle)) continue;
       const role = await resolvePositionCcrRole(position.id, position.title);
-      if (role === "STAFF" || role === "MANAGEMENT") {
+      if (role === "MANAGEMENT") {
         eligible.push({
           id: position.id,
           code: position.code,

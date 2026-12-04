@@ -28,23 +28,22 @@ const MANAGEMENT_TITLES = new Set([
   "manager of customer success",
 ]);
 
-export function resolveCcrRoleFromTitle(title: string | null | undefined): "STAFF" | "MANAGEMENT" {
-  const normalized = (title ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-  return MANAGEMENT_TITLES.has(normalized) ? "MANAGEMENT" : "STAFF";
+export function resolveCcrRoleFromTitle(_title: string | null | undefined): "MANAGEMENT" {
+  return "MANAGEMENT";
 }
 
-export async function resolvePositionCcrRole(positionId: string, fallbackTitle?: string | null): Promise<"STAFF" | "MANAGEMENT" | null> {
+export async function resolvePositionCcrRole(positionId: string, fallbackTitle?: string | null): Promise<"MANAGEMENT" | null> {
   try {
     const rows = await prisma.$queryRawUnsafe<Array<{ role: string | null }>>(
       "SELECT public.ccr_role_for_position($1::uuid) AS role",
       positionId
     );
-    const role = rows?.[0]?.role;
-    if (role === "STAFF" || role === "MANAGEMENT") return role;
+    const role = rows?.[0]?.role?.toUpperCase();
+    if (role === "STAFF" || role === "MANAGEMENT" || role === "MANAGER") return "MANAGEMENT";
   } catch {
-    // Fallback to title-based role resolution if SQL routine is absent
+    // Fallback to single Manager role if SQL routine is absent
   }
-  return fallbackTitle ? resolveCcrRoleFromTitle(fallbackTitle) : null;
+  return fallbackTitle !== undefined ? "MANAGEMENT" : null;
 }
 
 export function validateRegistration(body: unknown): Registration | null {
@@ -100,7 +99,7 @@ export async function provisionRegistration(data: Registration) {
     throw new Error("Invalid position or department.");
   }
 
-  const resolvedRole = (await resolvePositionCcrRole(position.id, position.title)) ?? "STAFF";
+  const resolvedRole = (await resolvePositionCcrRole(position.id, position.title)) ?? "MANAGEMENT";
   const passwordHash = await hashPassword(data.password);
   const deptCode = (position.department?.code ?? "CCR").toUpperCase();
   const employeeId = `AND-${deptCode}-${Date.now().toString().slice(-6)}`;
@@ -129,7 +128,7 @@ export async function provisionRegistration(data: Registration) {
         registrationStatus: "APPROVED",
         resolvedRole,
         approvedAt: new Date(),
-        appRole: resolvedRole === "MANAGEMENT" ? "MANAGER" : "EMPLOYEE",
+        appRole: "MANAGER",
       },
     });
 

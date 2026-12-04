@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import HeaderAccount from "@/components/headeraccount";
+import { useAccount } from "@/components/account-provider";
 import { useSidebar } from "@/components/sidebar-context";
 import FollowUpFormSkeleton from "@/components/FollowUpFormSkeleton";
 import { DatePicker } from "@/components/CalendarModal";
@@ -87,6 +88,7 @@ function followUpStatusBadge(status: string) {
 
 export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCreateViewProps) {
   const { t, language, setLanguage } = useLanguage();
+  const { account } = useAccount();
   const { toggleSidebar } = useSidebar();
   const router = useRouter();
   const cleanInvoiceId = useMemo(() => {
@@ -184,20 +186,13 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
         ok: res.ok,
         body: await readJsonResponse<{ data?: StaffOption[]; error?: { message?: string } }>(res),
       })),
-      fetch(`/api/v1/account/me?refresh=${Date.now()}`, {
-        cache: "no-store",
-        headers: { "Cache-Control": "no-cache" },
-      }).then(async (res) => ({
-        ok: res.ok,
-        body: await readJsonResponse<{ data?: { app_role?: string | null } }>(res),
-      })),
     ])
-      .then(([invoiceRes, historyRes, staffRes, accountRes]) => {
+      .then(([invoiceRes, historyRes, staffRes]) => {
         if (!invoiceRes.ok) {
           throw new Error(responseMessage(invoiceRes.body, "Failed to load overdue invoice data."));
         }
-        if (accountRes?.body?.data?.app_role) {
-          setUserRole(accountRes.body.data.app_role);
+        if (account?.app_role) {
+          setUserRole(account.app_role);
         }
 
         const normalizedTarget = cleanInvoiceId.toLowerCase();
@@ -225,6 +220,12 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
   }, [cleanInvoiceId]);
 
   useEffect(() => {
+    if (account?.app_role) {
+      setUserRole(account.app_role);
+    }
+  }, [account]);
+
+  useEffect(() => {
     loadData();
   }, [loadData]);
 
@@ -237,10 +238,6 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
   const handleSubmitProgress = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invoice) return;
-
-    if (userRole === "MANAGEMENT") {
-      return;
-    }
 
     const errors: {
       notes?: string;
@@ -339,7 +336,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
       {/* Header bar matching A1 CRM Navbar */}
       <div className="sticky top-0 z-20">
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex h-[58px] w-full max-w-[1800px] 2xl:max-w-[2160px] items-center justify-between">
+          <div className="mx-auto flex h-[58px] w-full items-center justify-between">
             <div className="flex items-center h-full min-w-0">
               <div className="h-full px-3.5 flex items-center justify-center border-r border-[#F1F5F9] shrink-0">
                 <button
@@ -405,7 +402,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
 
       {/* Main Container centered and bounded for ultrawide/TV */}
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">
-        <div className="mx-auto w-full max-w-[1800px] 2xl:max-w-[2160px] space-y-6">
+        <div className="mx-auto w-full space-y-6">
           {loading ? (
             <FollowUpFormSkeleton isInnerOnly />
           ) : errorMessage || !invoice ? (
@@ -547,39 +544,6 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
               </section>
 
               {/* Form Section takes full width */}
-              {userRole === "MANAGEMENT" ? (
-                <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 shadow-xs space-y-4">
-                  <div className="flex items-start gap-3">
-                    <div className="rounded-xl bg-amber-100 p-2 text-amber-700">
-                      <UserCheck className="size-5" />
-                    </div>
-                    <div className="space-y-1">
-                      <h2 className="text-base font-bold text-amber-950 font-heading">
-                        {t("overdue.restrictedToStaffTitle", "Follow-up Creation Restricted to Staff")}
-                      </h2>
-                      <p className="text-xs text-amber-800 leading-relaxed">
-                        {t("overdue.restrictedToStaffDesc", "Management accounts have read-only access to follow-up logs. Staff members handle daily collection progress.")}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <Link
-                      href={`/overdue-alert/${encodeURIComponent(cleanInvoiceId)}/edit`}
-                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition"
-                    >
-                      <UserCheck className="size-4" />
-                      <span>{t("overdue.managePicAssignment", "Manage PIC Assignment")}</span>
-                    </Link>
-                    <Link
-                      href="/overdue-alert"
-                      className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-bold text-amber-900 shadow-xs hover:bg-amber-100 transition"
-                    >
-                      <ArrowLeft className="size-4" />
-                      <span>{t("overdue.backToOverdue", "Back to Overdue Alerts")}</span>
-                    </Link>
-                  </div>
-                </section>
-              ) : (
                 <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div>
@@ -814,12 +778,10 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                       </button>
                       <button
                         type="submit"
-                        disabled={submitting || userRole === "MANAGEMENT"}
+                        disabled={submitting}
                         className="flex-[2] inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer"
                       >
-                        {userRole === "MANAGEMENT" ? (
-                          <span>{t("overdue.staffOnlySubmitBtn", "Staff Only Can Submit Log")}</span>
-                        ) : submitting ? (
+                        {submitting ? (
                           <>
                             <RefreshCw className="size-4 animate-spin" />
                             <span>{t("overdue.savingProgress", "Saving Progress...")}</span>
@@ -834,7 +796,6 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                     </div>
                   </form>
                 </section>
-              )}
 
               {/* Activity & Follow-up History Section moved below the form */}
               <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">

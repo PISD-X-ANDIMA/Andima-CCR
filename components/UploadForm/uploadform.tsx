@@ -1,11 +1,12 @@
 "use client";
 
-import { DragEvent, useEffect, useRef, useState } from "react";
+import { DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, CheckCircle2, FileUp, UploadCloud, X } from "lucide-react";
 import Pagination from "@/components/Pagination";
 import { UploadPreviewSkeleton } from "@/components/skeletons/FullContentSkeletons";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { getFriendlyErrorReason } from "@/lib/documentUploadValidation";
+import { computeUploadReviewTotals } from "@/lib/documentTotals";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -113,7 +114,8 @@ export function FriendlyErrorCard({ issues, documentType }: { issues: UploadIssu
 }
 
 export default function UploadForm({ open, onClose, onCompleted }: Props) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const numberFormatter = useMemo(() => new Intl.NumberFormat(language === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 2 }), [language]);
   const inputRef = useRef<HTMLInputElement>(null);
   const [documentType, setDocumentType] = useState<DocumentType>("COMPANY_SALES_REPORT");
   const [file, setFile] = useState<File | null>(null);
@@ -145,6 +147,14 @@ export default function UploadForm({ open, onClose, onCompleted }: Props) {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [busy, onClose, open]);
+
+  const findings = review ? [...review.errors, ...review.warnings.map((warning) => ({ ...warning, code: "WARNING" }))] : [];
+  const rowTotalPages = Math.max(1, Math.ceil((review?.rows.length ?? 0) / PAGE_SIZE));
+  const visibleRows = review?.rows.slice((rowPage - 1) * PAGE_SIZE, rowPage * PAGE_SIZE) ?? [];
+  const reviewTotals = useMemo(
+    () => (review ? computeUploadReviewTotals(review.headers, review.rows) : {}),
+    [review]
+  );
 
   if (!open) return null;
 
@@ -251,10 +261,6 @@ export default function UploadForm({ open, onClose, onCompleted }: Props) {
     }
   }
 
-  const findings = review ? [...review.errors, ...review.warnings.map((warning) => ({ ...warning, code: "WARNING" }))] : [];
-  const rowTotalPages = Math.max(1, Math.ceil((review?.rows.length ?? 0) / PAGE_SIZE));
-  const visibleRows = review?.rows.slice((rowPage - 1) * PAGE_SIZE, rowPage * PAGE_SIZE) ?? [];
-
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-labelledby="upload-title">
     <div className="flex max-h-[92vh] w-full max-w-6xl 2xl:max-w-7xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
       <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
@@ -289,7 +295,7 @@ export default function UploadForm({ open, onClose, onCompleted }: Props) {
           )}
           <section aria-label="Extracted data">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold text-slate-900 font-heading">{t("upload.extractedData", "Extracted Data")}</h3><div className="flex flex-wrap gap-2 text-[11px]"><span className="rounded bg-teal-50 px-2 py-1 font-semibold text-teal-800">{t("upload.validRows", "Valid")} {review.rows.filter((row) => row.status === "valid").length}</span><span className="rounded bg-rose-50 px-2 py-1 font-semibold text-rose-800">{t("upload.errorRows", "Error")} {review.rows.filter((row) => row.status === "invalid").length}</span><span className="rounded bg-slate-100 px-2 py-1 font-semibold text-slate-700">{t("upload.ignoredRows", "Ignored")} {review.rows.filter((row) => row.status === "ignored").length}</span></div></div>
-            <div className="overflow-x-auto rounded-lg border border-slate-200"><table className="min-w-full text-left text-xs"><thead className="bg-slate-50 font-semibold text-slate-600"><tr><th className="whitespace-nowrap px-3 py-2">{t("common.status", "Status")}</th><th className="whitespace-nowrap px-3 py-2">{t("upload.row", "Row")}</th>{review.headers.map((header, index) => <th key={`${header}-${index}`} className="whitespace-nowrap px-3 py-2">{formatReviewHeader(header)}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{visibleRows.length ? visibleRows.map((row) => <tr key={row.row_number}><td className="whitespace-nowrap px-3 py-2"><span className={`rounded px-2 py-1 text-[10px] font-bold ${row.status === "valid" ? "bg-teal-50 text-teal-800" : row.status === "invalid" ? "bg-rose-50 text-rose-800" : "bg-slate-100 text-slate-700"}`}>{row.status === "valid" ? "VALID" : row.status === "invalid" ? "ERROR" : "IGNORED"}</span></td><td className="whitespace-nowrap px-3 py-2 text-slate-600">{row.row_number}</td>{review.headers.map((header, index) => <td key={`${header}-${index}`} className="max-w-64 whitespace-nowrap px-3 py-2 text-slate-700">{row.values[index] || "-"}</td>)}</tr>) : <tr><td colSpan={review.headers.length + 2} className="px-3 py-8 text-center text-slate-500">{t("upload.noExtractedRows", "No extracted data rows available.")}</td></tr>}</tbody></table></div>
+            <div className="overflow-x-auto rounded-lg border border-slate-200"><table className="min-w-full text-left text-xs"><thead className="bg-slate-50 font-semibold text-slate-600"><tr><th className="whitespace-nowrap px-3 py-2">{t("common.status", "Status")}</th><th className="whitespace-nowrap px-3 py-2">{t("upload.row", "Row")}</th>{review.headers.map((header, index) => <th key={`${header}-${index}`} className="whitespace-nowrap px-3 py-2">{formatReviewHeader(header)}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{visibleRows.length ? visibleRows.map((row) => <tr key={row.row_number}><td className="whitespace-nowrap px-3 py-2"><span className={`rounded px-2 py-1 text-[10px] font-bold ${row.status === "valid" ? "bg-teal-50 text-teal-800" : row.status === "invalid" ? "bg-rose-50 text-rose-800" : "bg-slate-100 text-slate-700"}`}>{row.status === "valid" ? "VALID" : row.status === "invalid" ? "ERROR" : "IGNORED"}</span></td><td className="whitespace-nowrap px-3 py-2 text-slate-600">{row.row_number}</td>{review.headers.map((header, index) => <td key={`${header}-${index}`} className="max-w-64 whitespace-nowrap px-3 py-2 text-slate-700">{row.values[index] || "-"}</td>)}</tr>) : <tr><td colSpan={review.headers.length + 2} className="px-3 py-8 text-center text-slate-500">{t("upload.noExtractedRows", "No extracted data rows available.")}</td></tr>}</tbody>{review.rows.length > 0 && (<tfoot className="border-t-2 border-slate-200 bg-slate-50/90 font-bold text-slate-900"><tr><td colSpan={2} className="whitespace-nowrap px-3 py-2.5 text-slate-700">{t("common.total", "Total")}</td>{review.headers.map((header, index) => { const total = reviewTotals[index]; return <td key={`total-${header}-${index}`} className="whitespace-nowrap px-3 py-2.5 font-mono text-slate-900">{total === null || total === undefined ? "-" : numberFormatter.format(total)}</td>; })}</tr></tfoot>)}</table></div>
             <div className="mt-3 flex flex-col gap-2 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between"><span>{review.rows.length} {t("common.rows", "rows")} · {t("common.page", "Page")} {rowPage} {t("common.of", "of")} {rowTotalPages} · {PAGE_SIZE} {t("common.perPage", "per page")}</span>{rowTotalPages > 1 && <Pagination currentPage={rowPage} totalPages={rowTotalPages} onPageChange={setRowPage} />}</div>
           </section>
           {findings.length ? issueTable(findings, issuePage, setIssuePage, "Upload", t) : <div className="flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm font-medium text-teal-800"><CheckCircle2 className="size-4" />{t("upload.validationSuccess", "Validation completed with no errors or warnings.")}</div>}
