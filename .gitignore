@@ -87,21 +87,41 @@ credential.*
 apikey*
 api-key*
 api_key*
+.neon
 .neon.*
 
-# AI tooling, agent configurations, skills, and plugins (Gemini, Antigravity, Claude, Cursor, etc.)
+# AI tooling, agent configurations, skills, superpowers, and plugins (Gemini, Antigravity, Claude, Cursor, etc.)
 .gemini
 .gemini/
 **/.gemini/**
+.superpowers
+.superpowers/
+**/.superpowers/**
+docs/superpowers/
 .antigravity
 .antigravity/
 **/.antigravity/**
+.agent
+.agent/
+**/.agent/**
 .agents
 .agents/
+**/.agents/**
 .claude/
+**/.claude/**
 .cursor/
+**/.cursor/**
 .codex/
+**/.codex/**
 .cline/
+**/.cline/**
+.windsurf/
+.devin/
+.aider*
+.continue/
+.copilot/
+skills/
+CLAUDE.local.md
 
 # vercel
 .vercel
