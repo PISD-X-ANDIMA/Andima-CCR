@@ -85,7 +85,7 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
             <table className="min-w-[680px] w-full text-left text-sm">
               <thead className="bg-slate-50">
                 <tr>
-                  {["w-6 mx-auto", "w-32", "w-16", "w-24", "w-20", "w-12", "w-8 ml-auto"].map((w, idx) => (
+                  {["w-6 mx-auto", "w-32", "w-20", "w-16", "w-24", "w-20", "w-12", "w-8 ml-auto"].map((w, idx) => (
                     <th key={idx} className="px-5 py-3">
                       <Skeleton className={`h-3 ${w}`} />
                     </th>
@@ -95,8 +95,8 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
               <tbody className="divide-y divide-slate-100">
                 <SkeletonTableRows
                   rows={5}
-                  columns={7}
-                  columnWidths={["w-6 mx-auto", "w-44", "w-20", "w-28", "w-20 rounded-full", "w-12", "w-8 ml-auto"]}
+                  columns={8}
+                  columnWidths={["w-6 mx-auto", "w-44", "w-24", "w-20", "w-28", "w-20 rounded-full", "w-12", "w-8 ml-auto"]}
                 />
               </tbody>
             </table>
@@ -119,19 +119,12 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
 export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
     <main className="mx-auto w-full flex-1 space-y-6 p-3.5 sm:p-6 lg:p-8" aria-label="Loading Customer Analytics" aria-busy="true">
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center animate-pulse">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center animate-pulse">
         <div className="space-y-2">
           <Skeleton className="h-7 w-52" />
           <Skeleton className="h-3.5 w-72 max-w-full bg-slate-100" />
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
-          <div className="flex w-full sm:w-auto items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1">
-            <Skeleton className="h-8 w-24 rounded-md" />
-            <Skeleton className="h-8 w-32 rounded-md bg-slate-100" />
-            <Skeleton className="h-8 w-24 rounded-md bg-slate-100" />
-          </div>
-          <Skeleton className="h-9 w-28 rounded-xl bg-blue-200" />
-        </div>
+        <Skeleton className="h-9 w-28 rounded-xl bg-blue-200" />
       </div>
 
       <SkeletonMetricGrid

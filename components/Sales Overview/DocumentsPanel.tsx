@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Download, Eye, FileText, MoreVertical, X } from "lucide-react";
 import Pagination from "@/components/Pagination";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
-import type { DocumentPreview, RecentDocument } from "@/lib/salesOverviewDocuments";
+import { formatDocumentPeriod, type DocumentPreview, type RecentDocument } from "@/lib/salesOverviewDocuments";
 import { computeStagingRowTotals, isMonetaryStagingKey } from "@/lib/documentTotals";
 import { FriendlyErrorCard } from "@/components/UploadForm/uploadform";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -155,6 +155,7 @@ export function RecentDocumentsPanel({
               <tr>
                 <th className="w-12 px-3.5 py-3 sm:px-5 text-center">{t("common.colNo", "No")}</th>
                 <th className="px-3.5 py-3 sm:px-5">{t("upload.colFile", "File")}</th>
+                <th className="px-3.5 py-3 sm:px-5">{t("upload.colDataPeriod", "Data Period")}</th>
                 <th className="px-3.5 py-3 sm:px-5">{t("upload.colType", "Type")}</th>
                 <th className="px-3.5 py-3 sm:px-5">{t("upload.colUploadDate", "Upload Date")}</th>
                 <th className="px-3.5 py-3 sm:px-5">{t("common.status", "Status")}</th>
@@ -173,6 +174,9 @@ export function RecentDocumentsPanel({
                       {document.file_name}
                     </span>
                     <span className="text-[11px] text-slate-400">{numberFormatter.format(document.file_size_bytes)} bytes</span>
+                  </td>
+                  <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs font-semibold text-slate-700">
+                    {formatDocumentPeriod(document.data_period_start, document.data_period_end, language)}
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs">{documentType(document.document_type, t)}</td>
                   <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs text-slate-500">{dateFormatter.format(new Date(document.uploaded_at))}</td>

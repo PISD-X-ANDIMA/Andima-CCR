@@ -22,22 +22,22 @@ export default function KpiSummaryCards({ kpi }: KpiSummaryCardsProps) {
   const cards = [
     {
       label: t("customerAnalytics.totalCustomer", "Total Customer"),
-      value: (kpi.totalActiveCustomers ?? kpi.totalCustomers ?? 0).toLocaleString(numberLocale),
-      detail: t("customerAnalytics.totalCustomerDetail", "Unique customers from validated C1 data"),
+      value: (kpi.totalCustomers ?? kpi.totalActiveCustomers ?? 0).toLocaleString(numberLocale),
+      detail: t("customerAnalytics.totalCustomerDetail", "All registered customers"),
       color: "text-blue-700",
       icon: "01",
     },
     {
       label: t("customerAnalytics.salesProfit", "Sales Profit"),
-      value: displayRupiah(kpi.currentMonthSalesProfit ?? ((kpi.totalRevenue ?? 0) - (kpi.totalCost ?? 0))),
-      detail: t("customerAnalytics.salesProfitDetail", "Profit across the latest period"),
+      value: displayRupiah((kpi.totalRevenue ?? 0) - (kpi.totalCost ?? 0)),
+      detail: t("customerAnalytics.salesProfitDetail", "Total profit across all records"),
       color: "text-emerald-700",
       icon: "02",
     },
     {
       label: t("customerAnalytics.cost", "Cost"),
-      value: displayRupiah(kpi.currentMonthCost ?? kpi.totalCost),
-      detail: t("customerAnalytics.costDetail", "Operational cost across the latest period"),
+      value: displayRupiah(kpi.totalCost ?? kpi.currentMonthCost),
+      detail: t("customerAnalytics.costDetail", "Total operational cost across all records"),
       color: "text-amber-700",
       icon: "03",
     },

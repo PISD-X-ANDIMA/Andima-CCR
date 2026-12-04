@@ -55,9 +55,58 @@ export async function GET(request: NextRequest) {
     console.error("Managed document listing failed", { code: error.code, message: error.message });
     return timed(NextResponse.json({ error: { code: "DATABASE_ERROR", message: "Unable to load documents. Please retry or contact support." } }, { status: 500 }), startedAt, { auth: authDuration, db: databaseDuration });
   }
-  const payload = result as { data?: unknown[]; pagination?: unknown; summary?: unknown } | null;
+  const payload = result as { data?: Array<Record<string, unknown>>; pagination?: unknown; summary?: unknown } | null;
+  const rows = payload?.data ?? [];
+  const docIds = rows.map((row) => String(row.id ?? "")).filter(Boolean);
+
+  const periodMap = new Map<string, { start: string | null; end: string | null }>();
+  if (docIds.length) {
+    const [salesRanges, outRanges] = await Promise.all([
+      prisma.c1CompanySalesStagingRow
+        .groupBy({
+          by: ["documentId"],
+          where: { documentId: { in: docIds } },
+          _min: { periodMonth: true },
+          _max: { periodMonth: true },
+        })
+        .catch(() => []),
+      prisma.c1OutstandingStagingRow
+        .groupBy({
+          by: ["documentId"],
+          where: { documentId: { in: docIds } },
+          _min: { dueDate: true, createDate: true },
+          _max: { dueDate: true, createDate: true },
+        })
+        .catch(() => []),
+    ]);
+
+    for (const r of salesRanges) {
+      const start = r._min.periodMonth ? r._min.periodMonth.toISOString().slice(0, 7) : null;
+      const end = r._max.periodMonth ? r._max.periodMonth.toISOString().slice(0, 7) : null;
+      periodMap.set(r.documentId, { start, end });
+    }
+    for (const r of outRanges) {
+      const minDate = r._min.createDate ?? r._min.dueDate;
+      const maxDate = r._max.createDate ?? r._max.dueDate;
+      const start = minDate ? minDate.toISOString().slice(0, 7) : null;
+      const end = maxDate ? maxDate.toISOString().slice(0, 7) : null;
+      if (!periodMap.has(r.documentId)) {
+        periodMap.set(r.documentId, { start, end });
+      }
+    }
+  }
+
+  const enrichedRows = rows.map((row) => {
+    const range = periodMap.get(String(row.id ?? ""));
+    return {
+      ...row,
+      data_period_start: range?.start ?? null,
+      data_period_end: range?.end ?? null,
+    };
+  });
+
   return timed(NextResponse.json({
-    data: payload?.data ?? [],
+    data: enrichedRows,
     pagination: payload?.pagination ?? { page, page_size: pageSize, total_items: 0, total_pages: 1 },
     summary: payload?.summary ?? { total: 0, validated: 0, rejected: 0 },
     permissions: { can_manage_documents: canUpload(profile) },

@@ -146,6 +146,10 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   }, [agingBucket, onlyOverdue30, searchQuery, selectedStatus, showToast]);
 
   useEffect(() => {
+    void import("@/components/OverdueInvoicePreviewModal");
+  }, []);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       const normalized = searchInput.trim();
       setSearchQuery((prev) => (prev === normalized ? prev : normalized));
@@ -229,15 +233,6 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
   const kpi = kpiSummary ?? EMPTY_KPI;
   const totalPages = Math.max(1, Math.ceil(invoices.length / pageSize));
   const paginatedInvoices = invoices.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  if (loading && (!hasLoaded || isFullRefreshing)) {
-    return (
-      <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-        <Header pageName="Overdue Alert" />
-        <OverdueAlertFullSkeleton isInnerOnly />
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">

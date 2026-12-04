@@ -16,7 +16,32 @@ export type RecentDocument = {
   uploader_name: string;
   uploader_email: string;
   file_type: string;
+  data_period_start?: string | null;
+  data_period_end?: string | null;
 };
+
+const monthNamesEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthNamesId = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+function formatMonthYear(ym: string, language: string): string {
+  const [year, month] = ym.split("-").map(Number);
+  if (!year || !month || month < 1 || month > 12) return ym;
+  const names = language === "id" ? monthNamesId : monthNamesEn;
+  return `${names[month - 1]} ${year}`;
+}
+
+export function formatDocumentPeriod(
+  start?: string | null,
+  end?: string | null,
+  language: string = "en"
+): string {
+  if (!start && !end) return "-";
+  const s = start ?? end ?? "";
+  const e = end ?? start ?? "";
+  if (!s) return "-";
+  if (s === e) return formatMonthYear(s, language);
+  return `${formatMonthYear(s, language)} - ${formatMonthYear(e, language)}`;
+}
 
 export type DocumentPreview = {
   document: RecentDocument & { storage_path: string };

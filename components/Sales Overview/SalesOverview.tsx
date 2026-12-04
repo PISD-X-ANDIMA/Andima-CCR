@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { AlertCircle, AlertTriangle, FileText, RefreshCw, Wallet, Receipt, PieChart, Activity, HelpCircle, X } from "lucide-react";
 import { ChartAreaStacked, type ChartMetricFilter, type Metric } from "./chart";
@@ -57,6 +57,11 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [chartFilter, setChartFilter] = useState<ChartMetricFilter>("all");
 
+  useEffect(() => {
+    void import("./DocumentsPanel");
+    void import("./SalesOverviewExportModal");
+  }, []);
+
   const activeChartMetrics: Metric[] = chartFilter === "all"
     ? ["revenue", "cost", "total_outstanding"]
     : [chartFilter];
@@ -67,10 +72,6 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
   function showRejectedDownload(message: string) {
     setDownloadError(message);
     window.setTimeout(() => setDownloadError((current) => current === message ? null : current), 5000);
-  }
-
-  if (isLoading) {
-    return <SalesOverviewFullSkeleton isInnerOnly />;
   }
 
   return (

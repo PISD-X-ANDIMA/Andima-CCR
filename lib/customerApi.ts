@@ -250,22 +250,37 @@ export async function fetchCustomerAnalytics(options: CustomerAnalyticsQuery = {
       };
     }
 
-    const rawRes = await prisma.$queryRawUnsafe<Array<{ data: unknown }>>(
-      "SELECT public.c1_get_customer_analytics($1, $2, $3, $4, $5, $6::integer, $7::integer) as data",
-      options.branch ?? null,
-      options.search ?? "",
-      options.paymentCycle ?? "",
-      options.sortBy ?? "sales_profit",
-      options.sortOrder ?? "desc",
-      options.page ?? 1,
-      options.limit ?? 5
-    );
+    const [rawRes, totalA1Customers] = await Promise.all([
+      prisma.$queryRawUnsafe<Array<{ data: unknown }>>(
+        "SELECT public.c1_get_customer_analytics($1, $2, $3, $4, $5, $6::integer, $7::integer) as data",
+        options.branch ?? null,
+        options.search ?? "",
+        options.paymentCycle ?? "",
+        options.sortBy ?? "sales_profit",
+        options.sortOrder ?? "desc",
+        options.page ?? 1,
+        options.limit ?? 5
+      ),
+      prisma.a1Customer.count().catch(() => 0),
+    ]);
     const data = rawRes?.[0]?.data;
     if (data && typeof data === "object" && Array.isArray((data as { customers?: unknown }).customers)) {
       const result = data as { customers: CustomerAnalyticsItem[]; kpi?: unknown; total_items?: number };
+      const normalizedKpi = normalizeCustomerAnalyticsKpi(result.kpi);
+      const totalRevenue = normalizedKpi.totalRevenue ?? 0;
+      const totalCost = normalizedKpi.totalCost ?? 0;
+      const resolvedCustomerCount = totalA1Customers > 0
+        ? totalA1Customers
+        : (normalizedKpi.totalCustomers ?? normalizedKpi.totalActiveCustomers ?? 0);
       return {
         customers: result.customers,
-        kpi: normalizeCustomerAnalyticsKpi(result.kpi),
+        kpi: {
+          ...normalizedKpi,
+          totalCustomers: resolvedCustomerCount,
+          totalActiveCustomers: resolvedCustomerCount,
+          currentMonthCost: totalCost,
+          currentMonthSalesProfit: totalRevenue - totalCost,
+        },
         totalItems: Number(result.total_items) || 0,
         fromDb: true,
       };

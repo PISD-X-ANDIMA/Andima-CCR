@@ -9,7 +9,7 @@ import Pagination from "@/components/Pagination";
 import { ConfirmDeleteModal } from "@/components/AlertModal";
 import StatusBanner from "@/components/StatusBanner";
 import CustomDropdown from "@/components/CustomDropdown";
-import type { RecentDocument } from "@/lib/salesOverviewDocuments";
+import { formatDocumentPeriod, type RecentDocument } from "@/lib/salesOverviewDocuments";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { showConfirm, showSuccess, showError, showToast } from "@/lib/swal";
@@ -218,9 +218,15 @@ export default function UploadedDocumentsPage() {
     finally { setRetrying(null); }
   }
 
+  useEffect(() => {
+    void import("@/components/UploadForm/uploadform");
+    void import("@/components/Sales Overview/DocumentsPanel");
+  }, []);
+
   const tableHeaders = [
     t("common.colNo", "No"),
     t("upload.colDocument", "Document"),
+    t("upload.colDataPeriod", "Data Period"),
     t("upload.colType", "Type"),
     t("upload.colFileType", "File type"),
     t("upload.colUploaded", "Uploaded"),
@@ -228,15 +234,6 @@ export default function UploadedDocumentsPage() {
     t("upload.colRows", "Rows"),
     t("common.actions", "Actions"),
   ];
-
-  if (loading && (!hasLoaded || isFullRefreshing)) {
-    return (
-      <div className="min-h-screen bg-slate-50">
-        <Header pageName="Upload Documents" />
-        <UploadedDocumentsFullSkeleton isInnerOnly />
-      </div>
-    );
-  }
 
   return <div className="min-h-screen bg-slate-50"><Header pageName="Upload Documents" /><main className="mx-auto w-full space-y-6 p-3.5 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
@@ -253,7 +250,7 @@ export default function UploadedDocumentsPage() {
       <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative min-w-0 flex-1 lg:max-w-lg"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={searchInput} onChange={(event) => { const val = event.target.value; setSearchInput(val); if (val === "") { setSearch(""); setPage(1); } }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); setSearch(searchInput); setPage(1); } }} placeholder={t("upload.searchPlaceholder", "Search file or uploader")} className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/20" /></div><div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2"><div className="w-full sm:w-[180px]"><CustomDropdown id="document-filter" ariaLabel={t("upload.docType", "Document type")} categoryTitle={t("upload.docType", "Document type")} placeholder={t("upload.allDocTypes", "All document types")} items={docTypeOptions} value={documentType} onChange={(item) => { setDocumentType(String(item.id)); setPage(1); }} variant="pill" /></div><div className="w-full sm:w-[150px]"><CustomDropdown id="file-filter" ariaLabel={t("upload.colFileType", "File type")} categoryTitle={t("upload.colFileType", "File type")} placeholder={t("upload.allFileTypes", "All file types")} items={fileTypeOptions} value={fileType} onChange={(item) => { setFileType(String(item.id)); setPage(1); }} variant="pill" /></div></div>
       </div>
-      <div className="overflow-x-auto"><table aria-label={loading ? "Loading uploaded documents" : "Uploaded documents"} aria-busy={loading} className="min-w-[1050px] w-full text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold text-slate-700"><tr>{tableHeaders.map((header, idx) => <th key={header} className={idx === 0 ? "w-12 px-4 py-3 text-center" : "px-4 py-3"}>{header}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{loading ? <DocumentTableSkeleton /> : rows.length === 0 ? <tr><td colSpan={8} className="px-4 py-12 text-center text-slate-500">{t("upload.noDocumentsMatch", "No documents match these filters.")}</td></tr> : rows.map((row, index) => <tr key={row.id} className="text-slate-700"><td className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-slate-500">{(page - 1) * pageSize + index + 1}</td><td className="max-w-xs px-4 py-3"><div className="flex items-start gap-2"><FileText className="mt-0.5 size-4 shrink-0 text-blue-700" /><div className="min-w-0"><p title={row.file_name} className="truncate font-semibold text-slate-900">{row.file_name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{t("upload.uploadedBy", "Uploaded by")} {row.uploader_name || row.uploader_email || t("common.unknown", "Unknown")}</p></div></div></td><td className="whitespace-nowrap px-4 py-3">{typeLabel(row.document_type, t)}</td><td className="whitespace-nowrap px-4 py-3">.{row.file_type || "-"}</td><td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{dateFormatter.format(new Date(row.uploaded_at))}</td><td className="whitespace-nowrap px-4 py-3"><span className={`rounded px-2 py-1 text-xs font-semibold ${row.validation_status === "validated" ? "bg-teal-100 text-teal-800" : row.validation_status === "rejected" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-900"}`}>{statusLabel(row.validation_status, t)}</span></td><td className="whitespace-nowrap px-4 py-3 text-xs">{integer.format(row.valid_row_count)}/{integer.format(row.row_count)}</td><td className="whitespace-nowrap px-4 py-3"><div className="flex items-center gap-1"><button type="button" onClick={() => setPreviewId(row.id)} title={t("common.preview", "Preview")} aria-label={`Preview ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"><Eye className="size-4" /></button><button type="button" onClick={() => void openOriginal(row)} title={t("upload.openOriginalFile", "Open original")} aria-label={`Open ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"><Download className="size-4" /></button>{canManage && row.validation_status !== "processing" && <button type="button" onClick={() => { setDeleteError(null); if (!UI_FEEDBACK_CONFIG.ENABLE_POPUP_ALERTS) { void executeDelete(row); } else { setDeleteTarget(row); } }} disabled={deleting === row.id} title={t("upload.deletePermanently", "Delete permanently")} aria-label={`Delete ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="size-4" /></button>}</div></td></tr>)}</tbody></table></div>
+      <div className="overflow-x-auto"><table aria-label={loading ? "Loading uploaded documents" : "Uploaded documents"} aria-busy={loading} className="min-w-[1050px] w-full text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold text-slate-700"><tr>{tableHeaders.map((header, idx) => <th key={header} className={idx === 0 ? "w-12 px-4 py-3 text-center" : "px-4 py-3"}>{header}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{loading ? <DocumentTableSkeleton /> : rows.length === 0 ? <tr><td colSpan={9} className="px-4 py-12 text-center text-slate-500">{t("upload.noDocumentsMatch", "No documents match these filters.")}</td></tr> : rows.map((row, index) => <tr key={row.id} className="text-slate-700"><td className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-slate-500">{(page - 1) * pageSize + index + 1}</td><td className="max-w-xs px-4 py-3"><div className="flex items-start gap-2"><FileText className="mt-0.5 size-4 shrink-0 text-blue-700" /><div className="min-w-0"><p title={row.file_name} className="truncate font-semibold text-slate-900">{row.file_name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{t("upload.uploadedBy", "Uploaded by")} {row.uploader_name || row.uploader_email || t("common.unknown", "Unknown")}</p></div></div></td><td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-700">{formatDocumentPeriod(row.data_period_start, row.data_period_end, language)}</td><td className="whitespace-nowrap px-4 py-3">{typeLabel(row.document_type, t)}</td><td className="whitespace-nowrap px-4 py-3">.{row.file_type || "-"}</td><td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{dateFormatter.format(new Date(row.uploaded_at))}</td><td className="whitespace-nowrap px-4 py-3"><span className={`rounded px-2 py-1 text-xs font-semibold ${row.validation_status === "validated" ? "bg-teal-100 text-teal-800" : row.validation_status === "rejected" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-900"}`}>{statusLabel(row.validation_status, t)}</span></td><td className="whitespace-nowrap px-4 py-3 text-xs">{integer.format(row.valid_row_count)}/{integer.format(row.row_count)}</td><td className="whitespace-nowrap px-4 py-3"><div className="flex items-center gap-1"><button type="button" onClick={() => setPreviewId(row.id)} title={t("common.preview", "Preview")} aria-label={`Preview ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"><Eye className="size-4" /></button><button type="button" onClick={() => void openOriginal(row)} title={t("upload.openOriginalFile", "Open original")} aria-label={`Open ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-slate-600 hover:bg-slate-100"><Download className="size-4" /></button>{canManage && row.validation_status !== "processing" && <button type="button" onClick={() => { setDeleteError(null); if (!UI_FEEDBACK_CONFIG.ENABLE_POPUP_ALERTS) { void executeDelete(row); } else { setDeleteTarget(row); } }} disabled={deleting === row.id} title={t("upload.deletePermanently", "Delete permanently")} aria-label={`Delete ${row.file_name}`} className="inline-flex size-8 items-center justify-center rounded text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="size-4" /></button>}</div></td></tr>)}</tbody></table></div>
       <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
         {loading ? (
           <div className="flex w-full items-center justify-between" aria-hidden="true">
@@ -371,6 +368,7 @@ function DocumentTableSkeleton() {
   return <>{Array.from({ length: 10 }, (_, index) => <tr key={index} aria-hidden="true" className="animate-pulse">{[
     <div key="no" className="mx-auto h-4 w-6 rounded bg-slate-100" />,
     <div key="document" className="space-y-2"><div className="h-4 w-44 max-w-full rounded bg-slate-200" /><div className="h-3 w-28 rounded bg-slate-100" /></div>,
+    <div key="data-period" className="h-4 w-24 rounded bg-slate-100" />,
     <div key="type" className="h-4 w-20 rounded bg-slate-100" />,
     <div key="file-type" className="h-4 w-12 rounded bg-slate-100" />,
     <div key="uploaded" className="h-4 w-28 rounded bg-slate-100" />,

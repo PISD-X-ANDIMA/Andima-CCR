@@ -268,16 +268,23 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
     finally { setSaving(false); }
   };
 
-  if (loading) return <DetailShell returnTo={returnTo} loading={loading}><DetailSkeleton /></DetailShell>;
-  if (error || !customer) return <DetailShell returnTo={returnTo}><div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-700">{error ?? t("customerAnalytics.companyNotFound", "Company not found.")}</div></DetailShell>;
-  const companyGroupId = customer.company_group_id ?? customer.customer_id ?? customer.id;
+  if (!loading && (error || !customer)) {
+    return (
+      <DetailShell returnTo={returnTo} loading={loading}>
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-700">
+          {error ?? t("customerAnalytics.companyNotFound", "Company not found.")}
+        </div>
+      </DetailShell>
+    );
+  }
+  const companyGroupId = customer?.company_group_id ?? customer?.customer_id ?? customer?.id ?? customerId;
 
   return <>
-    <DetailShell returnTo={returnTo}>
+    <DetailShell returnTo={returnTo} loading={loading}>
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
         <div>
           <p className="text-xs font-semibold text-slate-400 font-heading">{t("customerAnalytics.title", "Customer Analytics")}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 font-heading">{customer.customer_name}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 font-heading">{customer?.customer_name ?? t("customerAnalytics.title", "Customer Analytics")}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto lg:justify-end">
           <QuickPeriodFilters
@@ -289,7 +296,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
             anchorMonth={currentMonth}
           />
           <button type="button" onClick={() => void loadData()} disabled={loading} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#3B6FF5] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-600 disabled:opacity-60 cursor-pointer">
-            <RefreshCw className="h-4 w-4" />{t("common.refresh", "Refresh")}
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("common.refresh", "Refresh")}
           </button>
         </div>
       </div>
@@ -391,7 +398,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {isCodeSearching ? (
+                {loading || isCodeSearching ? (
                   Array.from({ length: 5 }).map((_, idx) => (
                     <tr key={`search-skel-${idx}`} className="animate-pulse">
                       <td className="px-4 py-3.5 text-center"><div className="mx-auto h-3.5 w-5 rounded bg-slate-200" /></td>
@@ -483,9 +490,9 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                 ))}
               </tbody>
             </table>
-            {!codeRows.length ? (
+            {!loading && !codeRows.length ? (
               <p className="p-6 text-center text-xs font-medium text-slate-400">{t("customerAnalytics.noCodesAvailable", "No customer codes available.")}</p>
-            ) : !filteredCodeRows.length ? (
+            ) : !loading && !filteredCodeRows.length ? (
               <p className="p-6 text-center text-xs font-medium text-slate-400">{t("customerAnalytics.noCodesFound", "No matching customer codes found.")}</p>
             ) : null}
           </div>
@@ -508,6 +515,16 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
         </div>
       </section>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+        {loading ? (
+          [1, 2, 3, 4, 5].map((item) => (
+            <div key={item} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="h-3 w-24 rounded bg-slate-200" />
+              <div className="mt-4 h-6 w-32 rounded bg-slate-200" />
+              <div className="mt-2 h-3 w-20 rounded bg-slate-100" />
+            </div>
+          ))
+        ) : (
+          <>
         {metrics.map(([label, value]) => (
           <section key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p className="text-xs font-semibold text-slate-500 font-heading">{label}</p>
@@ -540,13 +557,22 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
               : t("customerAnalytics.noOverdueInvoices", "No overdue invoices.")}
           </p>
         </section>
+          </>
+        )}
       </div>
       {/* Customer Payment Trend visualization (replaces static 3-Month Payment grid with dynamic monthly collection trend) */}
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs animate-pulse">
+          <div className="h-4 w-36 rounded bg-slate-200" />
+          <div className="mt-4 h-[260px] rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
+        </div>
+      ) : (
       <CustomerPaymentTrendChart
         data={filteredPaymentTrend}
         customerId={customerId}
-        customerName={customer.customer_name}
+        customerName={customer?.customer_name}
       />
+      )}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex items-center justify-between gap-4">
           <div>

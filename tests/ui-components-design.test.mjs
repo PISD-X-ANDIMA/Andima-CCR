@@ -185,7 +185,7 @@ test("i18n defines common.colNo in EN and ID without colliding with common.no, a
   const docs = fs.readFileSync("app/uploaded-documents/page.tsx", "utf8");
   assert.match(docs, /common\.colNo/);
   assert.match(docs, /\(page - 1\) \* pageSize \+ index \+ 1/);
-  assert.match(docs, /colSpan=\{8\}/);
+  assert.match(docs, /colSpan=\{9\}/);
 
   const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
   assert.match(detail, /common\.colNo/);

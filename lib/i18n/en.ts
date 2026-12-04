@@ -405,6 +405,7 @@ export const en = {
     "allFileTypes": "All file types",
     "colDocument": "Document",
     "colFile": "File",
+    "colDataPeriod": "Data Period",
     "colType": "Type",
     "colFileType": "File type",
     "colUploadDate": "Upload Date",

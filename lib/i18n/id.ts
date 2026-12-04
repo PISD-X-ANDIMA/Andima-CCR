@@ -405,6 +405,7 @@ export const id = {
     "allFileTypes": "Semua Format Berkas",
     "colDocument": "Dokumen",
     "colFile": "Berkas",
+    "colDataPeriod": "Periode Data",
     "colType": "Tipe",
     "colFileType": "Format",
     "colUploadDate": "Tanggal Unggah",
