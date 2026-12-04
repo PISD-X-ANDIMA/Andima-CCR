@@ -1,6 +1,6 @@
 import { api, query, type CustomerData } from "./c2-client";
 
-// Satu baris = satu perusahaan pada satu periode (kolom mengikuti vw_c2_company_monthly_summary, TR-1510-002)
+// Satu baris = satu perusahaan pada satu periode (sumber data C1 Upload Documents)
 export interface SummaryRow {
   customer_code: string;
   company_name: string;

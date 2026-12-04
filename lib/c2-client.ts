@@ -81,8 +81,8 @@ export function useApi<T>(path: string | null) {
   return {data: current ? result.data : undefined, error: current ? result.error : undefined, loading: Boolean(path) && !current, reload: useCallback(() => setRevision(value => value + 1), [])};
 }
 
-export function usePeriod() {
-  const periods = useApi<string[]>("/api/v1/cost-analytics/periods");
+export function usePeriod(source?: "c1" | "c2") {
+  const periods = useApi<string[]>(source === "c1" ? "/api/v1/cost-analytics/periods?source=c1" : "/api/v1/cost-analytics/periods");
   const [selection, setSelection] = useState<string | null>(null);
   useEffect(() => {
     const selected = new URLSearchParams(window.location.search).get("period");

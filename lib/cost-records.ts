@@ -1,7 +1,7 @@
 import { api, query, type CustomerData } from "./c2-client";
 import { num } from "./cost-summary";
 
-// Satu baris = satu job pada Company Sales Report (tabel c2_monthly_cost_records, TR-1510-001)
+// Satu baris = satu job pada Company Sales Report (sumber data C1 Upload Documents)
 export interface CostRecord {
   id: string;
   periode: string;

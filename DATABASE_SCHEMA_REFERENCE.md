@@ -7,7 +7,7 @@ This document provides the comprehensive architecture, entity dictionary, relati
 ### Key Architectural Tenets
 - **Single Source of Truth**: The C1 subsystem operates exclusively on Neon Serverless Postgres for relational persistence and Neon Object Storage (`c1-document-uploads`) for binary document storage.
 - **Transactional Consistency**: No split-brain writes or runtime fallbacks to legacy Supabase for C1 entities. If an operation fails, transaction rollback occurs with standard HTTP error codes (400, 404, 409, 422, 500).
-- **Module Isolation**: Non-C1 modules (`a1_*`, `b1_*`, `b2_*`, `d1_*` - `d4_*`) remain isolated on Supabase. Reference integrity across module boundaries (`a1_customers`, `b2_register`) is managed through decoupled resolution routines.
+- **C1 + C2 Merge Coverage**: Post-merge C2 features (`Sales Overview` tax/cost cards, `CustomerCostCharts`, `SalesOverviewExportModal`, and `/tax-tracing`) are served 100% by existing C1 tables (`c1_company_sales_staging_rows`, `c1_document_uploads`, `a1_customers`). Full `c2_*` table schemas are excluded from active runtime documentation as they are unused.
 - **UUID Column Defaults**: All C1 tables utilize PostgreSQL `DEFAULT gen_random_uuid()` to guarantee client-independent identity generation.
 
 ---
@@ -105,10 +105,10 @@ Parsed, validated rows from Company Sales Reports.
 | `customer_id` | `uuid` | Yes | `null` | Optional reference to legacy customer UUID. |
 | `c1_customer_id`| `uuid` | Yes | `null` | Resolved canonical foreign key to `a1_customers.id`. |
 | `revenue` | `numeric(18,2)`| No | - | Total billing revenue. |
-| `trucking_cost` | `numeric(18,2)`| No | `0` | Sub Total / Trucking cost. |
-| `handling_cost` | `numeric(18,2)`| No | `0` | VAT / Handling cost. |
-| `storage_cost` | `numeric(18,2)`| No | `0` | PPH 23 / Storage cost. |
-| `other_operational_cost`| `numeric(18,2)`| No | `0` | Others / DIP IATA / Operational cost. |
+| `trucking_cost` | `numeric(18,2)`| No | `0` | Sub Total / Tax Base (DPP) / Trucking cost. |
+| `handling_cost` | `numeric(18,2)`| No | `0` | VAT (11%) / PPN / Handling cost. |
+| `storage_cost` | `numeric(18,2)`| No | `0` | WHT PPh 23 (2%) / Storage cost. |
+| `other_operational_cost`| `numeric(18,2)`| No | `0` | Other Tax (`Others` + `DIP IATA`) / Operational cost. |
 | `total_cost` | `numeric(18,2)`| Yes | `0` | Aggregated cost sum. |
 | `created_at` | `timestamptz` | No | `now()` | Insertion timestamp. |
 
@@ -378,3 +378,25 @@ Powers the `/uploaded-documents` management table:
 - Provides filtered, paginated document listings.
 - Joins uploader user profile from `b2_register`.
 - Returns document counts summary (`total`, `validated`, `rejected`).
+
+---
+
+## 5. C1 + C2 Merge: Single Source of Truth Coverage
+
+Following the integration of C2 features into the C1 application (`Sales Overview` cost/tax cards, `CustomerCostCharts`, `SalesOverviewExportModal`, and `/tax-tracing` **Tax Component Tracing**), **no new tables were introduced for runtime operations**.
+
+> [!NOTE]
+> Dormant `c2_*` models that may remain in `prisma/schema.prisma` or historical Neon databases are **intentionally excluded** from this reference because they are already covered by C1 tables and are never queried at runtime (`tests/c1-single-source-of-truth.test.mjs`).
+
+### C1-to-Tax-Component Column Mapping (`c1_company_sales_staging_rows`)
+
+All cost and tax tracing metrics are computed directly from validated `COMPANY_SALES_REPORT` rows in `c1_company_sales_staging_rows` (joined with `c1_document_uploads` and `a1_customers`):
+
+| `c1_company_sales_staging_rows` Column | Sales Overview / Export Mapping | Tax Component Tracing (`/tax-tracing`) Mapping |
+| :--- | :--- | :--- |
+| `revenue` | `Total Revenue` | `Total Revenue` |
+| `trucking_cost` | `Tax Base (DPP)` | `Tax Base (DPP)` / `Sub Total` |
+| `handling_cost` | `VAT (11%)` | `VAT 11%` / `VAT / PPN` |
+| `storage_cost` | `WHT PPh 23 (2%)` | `WHT PPh 23` / `PPH 23` |
+| `other_operational_cost` | `Other Tax` | `Other Tax` (`Others` + `DIP IATA`) |
+| `total_cost` | `Total Cost` | Sum of cost/tax components |

@@ -1,27 +1,29 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
+  AlertCircle,
+  BadgeDollarSign,
+  Calculator,
   Eye,
+  FileSpreadsheet,
+  Landmark,
+  Percent,
+  Plane,
   RefreshCw,
   RotateCcw,
   Search,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
+import Header from "@/components/Header";
+import { CustomDropdown, type DropdownItem } from "@/components/CustomDropdown";
+import { Pagination } from "@/components/Pagination";
 import {
-  Workspace,
-  LoadState,
-  Card,
-  Modal,
-  Notice,
-  buttonClass,
-  secondaryClass,
-  fieldClass,
-  type Column,
-} from "@/components/c2-workspace";
+  Skeleton,
+  SkeletonMetricGrid,
+  SkeletonPaginationBar,
+  SkeletonTableRows,
+} from "@/components/ui/Skeleton";
 import {
   amount,
   money,
@@ -30,25 +32,13 @@ import {
   useApi,
   useFilter,
   usePeriod,
-  type TaxData,
-  type TaxSummary,
   type CustomerData,
   type SalesRecord,
+  type TaxData,
+  type TaxSummary,
 } from "@/lib/c2-client";
-import { formatPeriodLabel, useLang } from "@/lib/c2-i18n";
-
-type SummaryBucket = {
-  customer_code: string;
-  company_name: string;
-  job_count: number;
-  total_sub_total: number;
-  total_vat_11: number;
-  total_pph_23: number;
-  total_others: number;
-  total_others_only: number;
-  total_dip_iata: number;
-  total_cost: number;
-};
+import { formatPeriodLabel } from "@/lib/c2-i18n";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 type CompanyBreakdownRow = {
   customer_code: string;
@@ -64,7 +54,11 @@ type CompanyBreakdownRow = {
   share_pct: number;
 };
 
-type FilterErrorMap = Partial<Record<"period" | "company" | "dest", "empty" | "invalid">>;
+type ColumnDef<T> = {
+  label: string;
+  numeric?: boolean;
+  cell: (row: T) => ReactNode;
+};
 
 function readAmount(record: Record<string, unknown>, keys: string[]): number {
   for (const key of keys) {
@@ -78,30 +72,20 @@ function readAmount(record: Record<string, unknown>, keys: string[]): number {
   return 0;
 }
 
-function getPageItems(current: number, total: number): (number | "ellipsis")[] {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  if (current <= 4) {
-    return [1, 2, 3, 4, 5, "ellipsis", total];
-  }
-  if (current >= total - 3) {
-    return [1, "ellipsis", total - 4, total - 3, total - 2, total - 1, total];
-  }
-  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
-}
-
-function PaginatedTable<T>({
+function C1TableCard<T>({
+  title,
   rows,
   columns,
   rowKey,
-  isEn,
+  emptyLabel,
 }: {
+  title: string;
   rows: T[];
-  columns: Column<T>[];
+  columns: ColumnDef<T>[];
   rowKey: (row: T, index: number) => string;
-  isEn: boolean;
+  emptyLabel: string;
 }) {
+  const { t } = useLanguage();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -109,42 +93,56 @@ function PaginatedTable<T>({
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * pageSize;
   const visibleRows = rows.slice(startIndex, startIndex + pageSize);
-  const pageItems = getPageItems(safePage, totalPages);
 
   return (
-    <div className="space-y-4">
-      <div className="overflow-x-auto rounded-xl border border-slate-200/80">
-        <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 bg-[#f1f5f9] text-xs font-semibold text-slate-700">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
+        <h2 className="text-base font-bold text-slate-900 font-heading">{title}</h2>
+        <span className="text-xs font-medium text-slate-400 tabular-nums font-sans">
+          {rows.length} {t("common.items", "items")}
+        </span>
+      </div>
+
+      <div className="w-full overflow-x-auto">
+        <table className="min-w-[820px] w-full text-left text-sm font-sans">
+          <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
+            <tr>
+              <th className="w-12 px-4 py-3 text-center whitespace-nowrap">
+                {t("common.colNo", "No")}
+              </th>
               {columns.map((col) => (
                 <th
                   key={col.label}
-                  className={`whitespace-nowrap px-4 py-3 ${col.numeric ? "text-right" : "text-left"}`}
+                  className={`px-4 py-3 whitespace-nowrap ${
+                    col.numeric ? "text-right" : "text-left"
+                  }`}
                 >
                   {col.label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+          <tbody className="divide-y divide-slate-100 text-slate-700">
             {visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-8 text-center text-sm text-slate-500">
-                  {isEn ? "No matching records found." : "Tidak ada data yang sesuai."}
+                <td
+                  colSpan={columns.length + 1}
+                  className="px-4 py-10 text-center text-sm text-slate-400"
+                >
+                  {emptyLabel}
                 </td>
               </tr>
             ) : (
               visibleRows.map((row, idx) => (
-                <tr
-                  key={rowKey(row, startIndex + idx)}
-                  className="transition-colors hover:bg-slate-50/80"
-                >
+                <tr key={rowKey(row, startIndex + idx)} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="px-4 py-3 text-center text-xs font-medium text-slate-400 tabular-nums">
+                    {startIndex + idx + 1}
+                  </td>
                   {columns.map((col) => (
                     <td
                       key={col.label}
-                      className={`px-4 py-3 text-slate-700 ${
-                        col.numeric ? "whitespace-nowrap text-right tabular-nums" : ""
+                      className={`px-4 py-3 whitespace-nowrap ${
+                        col.numeric ? "text-right tabular-nums" : "text-left"
                       }`}
                     >
                       {col.cell(row)}
@@ -157,148 +155,76 @@ function PaginatedTable<T>({
         </table>
       </div>
 
-      {/* Bar Paginasi */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-500">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-medium text-slate-600">
-            {isEn ? `Page ${safePage} of ${totalPages}` : `Halaman ${safePage} dari ${totalPages}`}
-          </span>
-          <label className="inline-flex items-center gap-2">
-            <span>{isEn ? "per page" : "per halaman"}</span>
-            <select
-              value={pageSize}
-              onChange={(event) => {
-                setPageSize(Number(event.target.value));
-                setPage(1);
-              }}
-              aria-label={isEn ? "Rows per page" : "Baris per halaman"}
-              className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-2xs focus:border-[#087ebd] focus:outline-none"
-            >
-              {[10, 25, 50, 100].map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
+      {rows.length > 0 && (
+        <div className="border-t border-slate-100 px-4 py-3 sm:px-5">
+          <Pagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            pageSize={pageSize}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+          />
         </div>
-
-        <nav
-          aria-label={isEn ? "Table pagination" : "Navigasi halaman tabel"}
-          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 shadow-2xs"
-        >
-          <button
-            type="button"
-            disabled={safePage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            aria-label={isEn ? "Previous page" : "Halaman sebelumnya"}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeft size={14} />
-          </button>
-
-          {pageItems.map((item, idx) =>
-            item === "ellipsis" ? (
-              <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400">
-                …
-              </span>
-            ) : (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setPage(item)}
-                aria-current={item === safePage ? "page" : undefined}
-                className={`inline-flex h-7 min-w-[28px] cursor-pointer items-center justify-center rounded-full px-2 text-xs font-semibold transition-colors ${
-                  item === safePage
-                    ? "bg-[#087ebd] text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                {item}
-              </button>
-            )
-          )}
-
-          <button
-            type="button"
-            disabled={safePage >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            aria-label={isEn ? "Next page" : "Halaman berikutnya"}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronRight size={14} />
-          </button>
-        </nav>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }
 
-function TaxTracingFullSkeleton() {
-  const { isEn } = useLang();
+function TaxTracingSkeleton() {
+  const { language } = useLanguage();
+  const isEn = language !== "id";
+
   return (
     <div
       role="status"
       aria-busy="true"
       aria-label={isEn ? "Loading tax component tracing" : "Memuat rekapitulasi pajak"}
-      className="space-y-6 animate-[pulse_0.9s_ease-in-out_infinite]"
+      className="space-y-6 animate-pulse"
     >
-      {/* Skeleton Kartu Filter */}
-      <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-        <div className="mb-2.5 h-3.5 w-14 rounded bg-slate-200/80" />
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="h-9 w-32 rounded-lg bg-slate-200" />
-          <div className="h-7 w-32 rounded-full bg-slate-200/80" />
-          <div className="h-7 w-28 rounded-full bg-slate-200/80" />
-          <div className="h-7 w-32 rounded-full bg-slate-200/80" />
-          <div className="h-7 w-28 rounded-full bg-slate-200/70" />
+      <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <Skeleton className="h-10 w-52 rounded-lg" />
+          <Skeleton className="h-10 w-60 rounded-lg bg-slate-100" />
+          <Skeleton className="h-10 flex-1 min-w-[200px] rounded-lg bg-slate-100" />
+          <Skeleton className="h-10 w-28 rounded-lg bg-slate-100" />
         </div>
       </div>
 
-      {/* Skeleton 6 Kartu KPI (3 kolom x 2 baris) */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
-          >
-            <div className="h-3.5 w-36 rounded bg-slate-200/80" />
-            <div className="mt-3 h-7 w-40 rounded bg-slate-200" />
-            <div className="mt-2 h-3 w-28 rounded bg-slate-200/70" />
-          </div>
-        ))}
-      </div>
+      <SkeletonMetricGrid count={6} columnsClass="grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" />
 
-      {/* Skeleton 3 Tabel + Paginasi */}
-      {[48, 72, 80].map((titleWidth, tableIdx) => (
-        <div key={tableIdx} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div
-            className="mb-4 h-5 max-w-full rounded bg-slate-200"
-            style={{ width: `${titleWidth * 4}px` }}
-          />
-          <div className="overflow-hidden rounded-xl border border-slate-200/80">
-            <div className="grid grid-cols-8 gap-4 bg-slate-50 px-4 py-3">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-3.5 rounded bg-slate-200" />
-              ))}
-            </div>
-            <div className="divide-y divide-slate-100">
-              {Array.from({ length: 3 }).map((_, rowIdx) => (
-                <div key={rowIdx} className="grid grid-cols-8 items-center gap-4 px-4 py-3.5">
-                  <div className="space-y-1.5">
-                    <div className="h-3 w-16 rounded bg-slate-200/80" />
-                    <div className="h-3.5 w-32 rounded bg-slate-200" />
-                  </div>
-                  {Array.from({ length: 7 }).map((__, colIdx) => (
-                    <div key={colIdx} className="ml-auto h-3.5 w-20 rounded bg-slate-200/80" />
-                  ))}
-                </div>
-              ))}
-            </div>
+      {[1, 2].map((tbl) => (
+        <div key={tbl} className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <Skeleton className="h-5 w-56" />
+            <Skeleton className="h-4 w-16 bg-slate-100" />
           </div>
-          <div className="mt-4 flex items-center justify-between">
-            <div className="h-7 w-40 rounded bg-slate-200/70" />
-            <div className="h-8 w-44 rounded-full bg-slate-200/70" />
+          <div className="overflow-x-auto">
+            <table className="min-w-[820px] w-full text-left text-sm">
+              <thead className="bg-slate-50">
+                <tr>
+                  {["w-8 mx-auto", "w-36", "w-14", "w-24", "w-24", "w-24", "w-24", "w-24"].map(
+                    (w, i) => (
+                      <th key={i} className="px-4 py-3">
+                        <Skeleton className={`h-3 ${w}`} />
+                      </th>
+                    )
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <SkeletonTableRows
+                  rows={5}
+                  columns={8}
+                  columnWidths={["w-8 mx-auto", "w-44", "w-12", "w-24", "w-24", "w-24", "w-24", "w-20"]}
+                />
+              </tbody>
+            </table>
+          </div>
+          <div className="border-t border-slate-100 px-5 py-3">
+            <SkeletonPaginationBar />
           </div>
         </div>
       ))}
@@ -306,175 +232,15 @@ function TaxTracingFullSkeleton() {
   );
 }
 
-function ModalSearchField({
-  label,
-  value,
-  allLabel,
-  options,
-  errorMessage,
-  onChange,
-  onClearError,
-}: {
-  label: string;
-  value: string;
-  allLabel: string;
-  options: { value: string; label: string; badge?: string }[];
-  errorMessage?: string;
-  onChange: (next: string) => void;
-  onClearError: () => void;
-}) {
-  const { isEn } = useLang();
-  const inputId = useId();
-  const errorId = useId();
-  const fieldName = label.toLowerCase().replace(/[^a-z0-9]+/g, "_") || "filter_field";
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    function handleOutside(event: MouseEvent) {
-      if (boxRef.current && !boxRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, []);
-
-  const hasError = Boolean(errorMessage);
-  const isAllSelected = value.trim().toLowerCase() === allLabel.toLowerCase();
-  const keyword = isAllSelected ? "" : value.trim().toLowerCase();
-  const filtered = keyword
-    ? options.filter(
-        (item) =>
-          item.label.toLowerCase().includes(keyword) ||
-          (item.badge && item.badge.toLowerCase().includes(keyword))
-      )
-    : options;
-
-  return (
-    <div ref={boxRef} className="relative">
-      <label
-        htmlFor={inputId}
-        className={`mb-1.5 block text-xs font-semibold ${hasError ? "text-red-600" : "text-slate-700"}`}
-      >
-        {label}
-      </label>
-      <div className="relative flex items-center">
-        <Search
-          size={15}
-          className={`pointer-events-none absolute left-3 ${hasError ? "text-red-400" : "text-slate-400"}`}
-        />
-        <input
-          id={inputId}
-          name={fieldName}
-          type="text"
-          role="combobox"
-          aria-expanded={open}
-          aria-invalid={hasError}
-          aria-describedby={hasError ? errorId : undefined}
-          placeholder={isEn ? "Search" : "Cari"}
-          value={value}
-          onFocus={() => {
-            setOpen(true);
-            onClearError();
-          }}
-          onChange={(event) => {
-            onChange(event.target.value);
-            onClearError();
-            setOpen(true);
-          }}
-          className={`${fieldClass} h-[42px] pl-9 ${value ? "pr-9" : ""} ${
-            hasError ? "border-red-400 bg-red-50/30 focus:outline-red-500" : ""
-          }`}
-        />
-        {value && (
-          <button
-            type="button"
-            aria-label={isEn ? `Clear ${label}` : `Hapus ${label}`}
-            onClick={() => {
-              onChange("");
-              onClearError();
-              setOpen(false);
-            }}
-            className="absolute right-2.5 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X size={14} />
-          </button>
-        )}
-      </div>
-
-      {errorMessage && (
-        <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-red-600">
-          {errorMessage}
-        </p>
-      )}
-
-      {open && (
-        <div className="absolute left-0 right-0 z-40 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-          <button
-            type="button"
-            onClick={() => {
-              onChange(allLabel);
-              onClearError();
-              setOpen(false);
-            }}
-            className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-sm transition-colors hover:bg-sky-50 ${
-              isAllSelected ? "bg-sky-50 font-semibold text-sky-700" : "text-slate-700"
-            }`}
-          >
-            <span>{allLabel}</span>
-            <span className="text-xs text-slate-400">{options.length}</span>
-          </button>
-
-          {filtered.map((item) => {
-            const selected = value.toLowerCase() === item.value.toLowerCase();
-            return (
-              <button
-                type="button"
-                key={item.value}
-                onClick={() => {
-                  onChange(item.value);
-                  onClearError();
-                  setOpen(false);
-                }}
-                className={`flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-sm transition-colors hover:bg-sky-50 ${
-                  selected ? "bg-sky-50 font-semibold text-sky-700" : "text-slate-700"
-                }`}
-              >
-                <span className="truncate">{item.label}</span>
-                {item.badge && (
-                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-
-          {filtered.length === 0 && (
-            <p className="px-3.5 py-2.5 text-center text-xs text-slate-500">
-              {isEn ? "No matching options found." : "Pilihan tidak ditemukan."}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function TaxTracingPage() {
-  const { lang, isEn } = useLang();
-  const filter = usePeriod();
+  const { language, t } = useLanguage();
+  const lang = language === "id" ? "id" : "en";
+  const isEn = lang === "en";
+
+  const filter = usePeriod("c1");
   const [company, setCompany] = useFilter("company");
-  const [dest, setDest] = useFilter("dest");
+  const [searchQuery, setSearchQuery] = useState("");
   const [detail, setDetail] = useState<string | null>(null);
-
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [draftPeriod, setDraftPeriod] = useState("");
-  const [draftCompany, setDraftCompany] = useState("");
-  const [draftDest, setDraftDest] = useState("");
-  const [filterErrors, setFilterErrors] = useState<FilterErrorMap>({});
-
   const [isManualSpinning, setIsManualSpinning] = useState(false);
   const spinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -484,16 +250,12 @@ export default function TaxTracingPage() {
     };
   }, []);
 
-  const allCompaniesLabel = isEn ? "All companies" : "Semua perusahaan";
-  const allDestsLabel = isEn ? "All destinations" : "Semua destinasi";
-
-  const activeOptionsPeriod = filterOpen && draftPeriod ? draftPeriod : filter.period;
-
   const options = useApi<CustomerData>(
-    activeOptionsPeriod
+    filter.period
       ? query("/api/v1/cost-analytics/customers", {
-          period: activeOptionsPeriod,
+          period: filter.period,
           company: "ALL",
+          source: "c1",
         })
       : null
   );
@@ -504,106 +266,63 @@ export default function TaxTracingPage() {
           period: filter.period,
           company,
           dest: "ALL",
+          source: "c1",
         })
       : null
   );
 
-  const data = useMemo<TaxData | undefined>(() => {
-    const rawData = result.data;
-    if (!rawData) return undefined;
-    if (dest === "ALL") return rawData;
-
-    const targetDest = dest.trim().toLowerCase();
-    const filteredRecords = (rawData.records ?? []).filter(
-      (row) => (row.dest ?? "").trim().toLowerCase() === targetDest
-    );
-
-    const companyCodeMap = new Map(
-      (rawData.companies ?? []).map((item) => [item.company_name, item.customer_code])
-    );
-
-    const summaryMap = new Map<string, SummaryBucket>();
-
-    for (const row of filteredRecords) {
-      const r = row as unknown as Record<string, unknown>;
-      const companyName = row.company_name;
-      const customerCode =
-        (typeof r.customer_code === "string" && r.customer_code) ||
-        companyCodeMap.get(companyName) ||
-        companyName;
-
-      const subTotal = readAmount(r, ["sub_total", "total_sub_total", "dpp"]);
-      const vat11 = readAmount(r, ["vat_11", "vat_amount", "total_vat_11", "vat", "ppn"]);
-      const pph23 = readAmount(r, ["pph_23", "pph23_amount", "total_pph_23", "pph23"]);
-      const othersOnly = readAmount(r, ["others_only", "others_cost", "total_others_only", "others"]);
-      const dipIata = readAmount(r, ["dip_iata", "dip_iata_cost", "total_dip_iata"]);
-      const totalOthers = readAmount(r, ["total_others", "others"]) || othersOnly + dipIata;
-      const totalCost = readAmount(r, ["total_cost", "total"]);
-
-      const existing = summaryMap.get(companyName);
-      if (existing) {
-        existing.job_count += 1;
-        existing.total_sub_total += subTotal;
-        existing.total_vat_11 += vat11;
-        existing.total_pph_23 += pph23;
-        existing.total_others += totalOthers;
-        existing.total_others_only += othersOnly;
-        existing.total_dip_iata += dipIata;
-        existing.total_cost += totalCost;
-      } else {
-        summaryMap.set(companyName, {
-          customer_code: customerCode,
-          company_name: companyName,
-          job_count: 1,
-          total_sub_total: subTotal,
-          total_vat_11: vat11,
-          total_pph_23: pph23,
-          total_others: totalOthers,
-          total_others_only: othersOnly,
-          total_dip_iata: dipIata,
-          total_cost: totalCost,
-        });
-      }
-    }
-
-    const filteredCompanies = [...summaryMap.values()];
-    const filteredTotals = filteredCompanies.reduce(
-      (acc, item) => ({
-        sub_total: acc.sub_total + item.total_sub_total,
-        vat_amount: acc.vat_amount + item.total_vat_11,
-        pph23_amount: acc.pph23_amount + item.total_pph_23,
-        others_cost: acc.others_cost + item.total_others_only,
-        dip_iata_cost: acc.dip_iata_cost + item.total_dip_iata,
-        total_cost: acc.total_cost + item.total_cost,
-      }),
-      {
-        sub_total: 0,
-        vat_amount: 0,
-        pph23_amount: 0,
-        others_cost: 0,
-        dip_iata_cost: 0,
-        total_cost: 0,
-      }
-    );
-
-    return {
-      ...rawData,
-      records: filteredRecords,
-      companies: filteredCompanies,
-      totals: {
-        ...rawData.totals,
-        ...filteredTotals,
-      },
-    };
-  }, [result.data, dest]);
-
-  // Skeleton hanya menunggu period saat awal (belum ada period) atau saat query utama berjalan
+  const data = result.data;
   const showSkeleton = (!filter.period && filter.loading) || result.loading;
   const isSpinning = showSkeleton || options.loading || isManualSpinning;
   const loadError = filter.error || result.error || options.error;
 
+  const periodItems = useMemo<DropdownItem[]>(() => {
+    const periodsList = [...new Set([filter.period, ...filter.periods].filter(Boolean))];
+    return periodsList.map((p) => ({
+      id: p,
+      label: formatPeriodLabel(p, lang),
+    }));
+  }, [filter.period, filter.periods, lang]);
+
+  const companyItems = useMemo<DropdownItem[]>(() => {
+    const unique = [
+      ...new Map((options.data?.companies ?? []).map((row) => [row.company_name, row])).values(),
+    ];
+    return [
+      { id: "ALL", label: isEn ? "All Companies" : "Semua Perusahaan" },
+      ...unique.map((row) => ({
+        id: row.company_name,
+        label: row.company_name,
+        subLabel: row.customer_code,
+      })),
+    ];
+  }, [options.data?.companies, isEn]);
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+
+  const filteredRecords = useMemo(() => {
+    const rows = data?.records ?? [];
+    if (!normalizedSearch) return rows;
+    return rows.filter(
+      (row) =>
+        row.company_name.toLowerCase().includes(normalizedSearch) ||
+        row.job_number.toLowerCase().includes(normalizedSearch) ||
+        (row.customer_code ?? "").toLowerCase().includes(normalizedSearch)
+    );
+  }, [data?.records, normalizedSearch]);
+
+  const filteredCompanies = useMemo(() => {
+    const rows = data?.companies ?? [];
+    if (!normalizedSearch) return rows;
+    return rows.filter(
+      (row) =>
+        row.company_name.toLowerCase().includes(normalizedSearch) ||
+        row.customer_code.toLowerCase().includes(normalizedSearch)
+    );
+  }, [data?.companies, normalizedSearch]);
+
   const companyBreakdownRows = useMemo<CompanyBreakdownRow[]>(() => {
-    const records = data?.records ?? [];
+    const records = filteredRecords;
     if (!records.length) return [];
 
     const companyCodeMap = new Map(
@@ -673,154 +392,7 @@ export default function TaxTracingPage() {
             : 0,
       }))
       .sort((a, b) => a.customer_code.localeCompare(b.customer_code));
-  }, [data?.records, data?.companies, options.data?.records]);
-
-  const periodOptions = useMemo(
-    () => [...new Set([filter.period, ...filter.periods].filter(Boolean))],
-    [filter.period, filter.periods]
-  );
-
-  const companyOptions = useMemo(
-    () =>
-      [...new Map((options.data?.companies ?? []).map((row) => [row.company_name, row])).values()].map((row) => ({
-        value: row.company_name,
-        label: row.company_name,
-        badge: row.customer_code,
-      })),
-    [options.data?.companies]
-  );
-
-  const destOptions = useMemo(() => {
-    const records = options.data?.records ?? [];
-    const companyInput = draftCompany.trim().toLowerCase();
-    const isAllCompany =
-      !companyInput ||
-      companyInput === "all" ||
-      companyInput === allCompaniesLabel.toLowerCase();
-
-    const matchedCompanyNames = !isAllCompany
-      ? new Set(
-          companyOptions
-            .filter(
-              (item) =>
-                item.value.toLowerCase().includes(companyInput) ||
-                (item.badge && item.badge.toLowerCase().includes(companyInput))
-            )
-            .map((item) => item.value.toLowerCase())
-        )
-      : null;
-
-    const matchedRecords = matchedCompanyNames
-      ? records.filter((row) => matchedCompanyNames.has(row.company_name.toLowerCase()))
-      : records;
-
-    return [...new Set(matchedRecords.map((row) => row.dest))]
-      .filter(Boolean)
-      .map((value) => ({ value, label: value }));
-  }, [options.data?.records, companyOptions, draftCompany, allCompaniesLabel]);
-
-  function openFilterModal() {
-    setDraftPeriod(filter.period);
-    setDraftCompany(company === "ALL" ? "" : company);
-    setDraftDest(dest === "ALL" ? "" : dest);
-    setFilterErrors({});
-    setFilterOpen(true);
-  }
-
-  function clearFieldError(key: "period" | "company" | "dest") {
-    setFilterErrors((prev) => {
-      if (!prev[key]) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-  }
-
-  function getFieldErrorMessage(key: "period" | "company" | "dest"): string | undefined {
-    const err = filterErrors[key];
-    if (!err) return undefined;
-    if (key === "period") {
-      return isEn ? "Please select a period." : "Mohon pilih periode terlebih dahulu.";
-    }
-    if (key === "company") {
-      return err === "empty"
-        ? isEn
-          ? "Please select a company."
-          : "Mohon pilih perusahaan terlebih dahulu."
-        : isEn
-        ? "Company not found. Please select from the list."
-        : "Perusahaan tidak ditemukan. Pilih dari daftar.";
-    }
-    return err === "empty"
-      ? isEn
-        ? "Please select a city or destination."
-        : "Mohon pilih kota atau destinasi terlebih dahulu."
-      : isEn
-      ? "Destination not found. Please select from the list."
-      : "Destinasi tidak ditemukan. Pilih dari daftar.";
-  }
-
-  function applyFilter() {
-    const nextErrors: FilterErrorMap = {};
-
-    if (!draftPeriod.trim()) {
-      nextErrors.period = "empty";
-    }
-
-    let resolvedCompany = "ALL";
-    const companyInput = draftCompany.trim().toLowerCase();
-    if (!companyInput) {
-      nextErrors.company = "empty";
-    } else if (companyInput === "all" || companyInput === allCompaniesLabel.toLowerCase()) {
-      resolvedCompany = "ALL";
-    } else {
-      const exact = companyOptions.find(
-        (item) =>
-          item.value.toLowerCase() === companyInput ||
-          (item.badge && item.badge.toLowerCase() === companyInput)
-      );
-      const partial =
-        exact ??
-        companyOptions.find(
-          (item) =>
-            item.value.toLowerCase().includes(companyInput) ||
-            (item.badge && item.badge.toLowerCase().includes(companyInput))
-        );
-      if (partial) {
-        resolvedCompany = partial.value;
-      } else {
-        nextErrors.company = "invalid";
-      }
-    }
-
-    let resolvedDest = "ALL";
-    const destInput = draftDest.trim().toLowerCase();
-    if (!destInput) {
-      nextErrors.dest = "empty";
-    } else if (destInput === "all" || destInput === allDestsLabel.toLowerCase()) {
-      resolvedDest = "ALL";
-    } else {
-      const exact = destOptions.find((item) => item.value.toLowerCase() === destInput);
-      const partial = exact ?? destOptions.find((item) => item.value.toLowerCase().includes(destInput));
-      if (partial) {
-        resolvedDest = partial.value;
-      } else {
-        nextErrors.dest = "invalid";
-      }
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setFilterErrors(nextErrors);
-      return;
-    }
-
-    filter.setPeriod(draftPeriod);
-    setCompany(resolvedCompany);
-    setDest(resolvedDest);
-    setDetail(null);
-    setFilterErrors({});
-    setFilterOpen(false);
-  }
+  }, [filteredRecords, data?.companies, options.data?.records]);
 
   function handleRefresh() {
     setIsManualSpinning(true);
@@ -834,26 +406,26 @@ export default function TaxTracingPage() {
     options.reload();
   }
 
-  const companyBreakdownColumns: Column<CompanyBreakdownRow>[] = [
+  const companyBreakdownColumns: ColumnDef<CompanyBreakdownRow>[] = [
     {
       label: isEn ? "Company" : "Perusahaan",
       cell: (row) => (
-        <>
-          <p className="text-xs font-semibold text-sky-700">{row.customer_code}</p>
-          <span className="font-medium text-slate-800">{row.company_name}</span>
-        </>
+        <div>
+          <p className="text-xs font-semibold text-blue-600">{row.customer_code}</p>
+          <p className="font-medium text-slate-900">{row.company_name}</p>
+        </div>
       ),
     },
-    { label: isEn ? "Job" : "Pekerjaan", cell: (row) => number(row.job_count), numeric: true },
+    { label: isEn ? "Rows" : "Baris", cell: (row) => number(row.job_count), numeric: true },
     { label: isEn ? "Invoice Nominal" : "Nominal Faktur", cell: (row) => money(row.invoice_nominal), numeric: true },
-    { label: isEn ? "Sub Total" : "DPP", cell: (row) => money(row.sub_total), numeric: true },
-    { label: isEn ? "VAT (11% + 1.1%)" : "PPN (11% + 1,1%)", cell: (row) => money(row.vat_amount), numeric: true },
+    { label: isEn ? "Tax Base (DPP)" : "DPP", cell: (row) => money(row.sub_total), numeric: true },
+    { label: isEn ? "VAT (11%)" : "PPN (11%)", cell: (row) => money(row.vat_amount), numeric: true },
     { label: isEn ? "WHT PPh 23" : "PPh 23", cell: (row) => money(row.pph23_amount), numeric: true },
     { label: isEn ? "Others Tax" : "Pajak Lainnya", cell: (row) => money(row.others_cost), numeric: true },
     { label: "DIP IATA", cell: (row) => money(row.dip_iata_cost), numeric: true },
     {
       label: isEn ? "Total Cost" : "Total Biaya",
-      cell: (row) => <strong>{money(row.total_cost)}</strong>,
+      cell: (row) => <strong className="font-bold text-slate-900">{money(row.total_cost)}</strong>,
       numeric: true,
     },
     {
@@ -863,41 +435,38 @@ export default function TaxTracingPage() {
     },
   ];
 
-  const transactionColumns: Column<SalesRecord>[] = [
-    { label: isEn ? "Job Number" : "Nomor Pekerjaan", cell: (row) => row.job_number },
-    { label: isEn ? "Company" : "Perusahaan", cell: (row) => row.company_name },
-    { label: isEn ? "MAWB No." : "No. MAWB", cell: (row) => row.mawb_no },
-    { label: "CW", cell: (row) => number(row.cw), numeric: true },
-    { label: isEn ? "Destination" : "Destinasi", cell: (row) => row.dest },
+  const transactionColumns: ColumnDef<SalesRecord>[] = [
+    { label: isEn ? "Row Ref" : "Ref Baris", cell: (row) => <span className="text-xs font-semibold text-slate-500">{row.job_number}</span> },
+    { label: isEn ? "Company" : "Perusahaan", cell: (row) => <span className="font-medium text-slate-900">{row.company_name}</span> },
     {
       label: isEn ? "Invoice Nominal" : "Nominal Faktur",
       cell: (row) => money(readAmount(row as unknown as Record<string, unknown>, ["invoice_nominal"])),
       numeric: true,
     },
-    { label: isEn ? "Sub Total" : "DPP", cell: (row) => money(row.sub_total), numeric: true },
-    { label: isEn ? "VAT (11% + 1.1%)" : "PPN (11% + 1,1%)", cell: (row) => money(row.vat_amount), numeric: true },
-    { label: isEn ? "Cost PPh 23" : "Biaya PPh 23", cell: (row) => money(row.pph23_amount), numeric: true },
+    { label: isEn ? "Tax Base (DPP)" : "DPP", cell: (row) => money(row.sub_total), numeric: true },
+    { label: isEn ? "VAT (11%)" : "PPN (11%)", cell: (row) => money(row.vat_amount), numeric: true },
+    { label: isEn ? "WHT PPh 23" : "PPh 23", cell: (row) => money(row.pph23_amount), numeric: true },
     { label: isEn ? "Others Tax" : "Pajak Lainnya", cell: (row) => money(row.others_cost), numeric: true },
     { label: "DIP IATA", cell: (row) => money(row.dip_iata_cost), numeric: true },
-    { label: isEn ? "Total Cost" : "Total Biaya", cell: (row) => <strong>{money(row.total_cost)}</strong>, numeric: true },
+    { label: isEn ? "Total Cost" : "Total Biaya", cell: (row) => <strong className="font-bold text-slate-900">{money(row.total_cost)}</strong>, numeric: true },
   ];
 
-  const aggregationColumns: Column<TaxSummary>[] = [
+  const aggregationColumns: ColumnDef<TaxSummary>[] = [
     {
       label: isEn ? "Company" : "Perusahaan",
       cell: (row) => (
-        <>
-          <p className="text-xs font-semibold text-sky-700">{row.customer_code}</p>
-          <span className="font-medium text-slate-800">{row.company_name}</span>
-        </>
+        <div>
+          <p className="text-xs font-semibold text-blue-600">{row.customer_code}</p>
+          <p className="font-medium text-slate-900">{row.company_name}</p>
+        </div>
       ),
     },
-    { label: isEn ? "Job" : "Pekerjaan", cell: (row) => number(row.job_count), numeric: true },
-    { label: isEn ? "Sub Total" : "DPP", cell: (row) => money(row.total_sub_total), numeric: true },
-    { label: isEn ? "VAT (11% + 1.1%)" : "PPN (11% + 1,1%)", cell: (row) => money(row.total_vat_11), numeric: true },
-    { label: isEn ? "Cost PPh 23" : "Biaya PPh 23", cell: (row) => money(row.total_pph_23), numeric: true },
+    { label: isEn ? "Rows" : "Baris", cell: (row) => number(row.job_count), numeric: true },
+    { label: isEn ? "Tax Base (DPP)" : "DPP", cell: (row) => money(row.total_sub_total), numeric: true },
+    { label: isEn ? "VAT (11%)" : "PPN (11%)", cell: (row) => money(row.total_vat_11), numeric: true },
+    { label: isEn ? "WHT PPh 23" : "PPh 23", cell: (row) => money(row.total_pph_23), numeric: true },
     { label: isEn ? "Others Tax / DIP IATA" : "Pajak Lainnya / DIP IATA", cell: (row) => money(row.total_others), numeric: true },
-    { label: isEn ? "Total Cost" : "Total Biaya", cell: (row) => <strong>{money(row.total_cost)}</strong>, numeric: true },
+    { label: isEn ? "Total Cost" : "Total Biaya", cell: (row) => <strong className="font-bold text-slate-900">{money(row.total_cost)}</strong>, numeric: true },
     {
       label: isEn ? "Details" : "Rincian",
       cell: (row) => (
@@ -906,9 +475,9 @@ export default function TaxTracingPage() {
           title={isEn ? "View details" : "Lihat rincian"}
           aria-label={isEn ? `View details for ${row.company_name}` : `Lihat rincian ${row.company_name}`}
           onClick={() => setDetail(row.company_name)}
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-sky-50 hover:text-sky-700"
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
         >
-          <Eye size={16} />
+          <Eye className="size-4" />
         </button>
       ),
     },
@@ -925,318 +494,283 @@ export default function TaxTracingPage() {
   const kpiItems = data
     ? [
         {
-          label: isEn ? "Tax Base (DPP)" : "DPP (Dasar Pengenaan Pajak)",
+          label: t("salesOverview.taxBaseDpp", "Tax Base (DPP)"),
           value: money(data.totals.sub_total),
-          detail: isEn ? "Tax calculation basis" : "Basis perhitungan pajak",
+          detail: t("salesOverview.taxBaseDppDetail", "Tax calculation basis"),
+          icon: <Calculator className="size-4" />,
         },
         {
-          label: isEn ? "VAT (11% + 1.1%)" : "PPN (11% + 1,1%)",
+          label: t("salesOverview.vat11", "VAT (11%)"),
           value: money(vatTotal + vat1_1Total),
-          detail: isEn ? "Value-Added Tax" : "Pajak Pertambahan Nilai",
+          detail: t("salesOverview.vat11Detail", "Value-Added Tax"),
+          icon: <Percent className="size-4" />,
         },
         {
-          label: isEn ? "WHT PPh 23 (2%)" : "PPh 23 (2%)",
+          label: t("salesOverview.whtPph23", "WHT PPh 23 (2%)"),
           value: money(pph23Total),
-          detail: isEn ? "Withheld by customer" : "Dipungut oleh pelanggan",
+          detail: t("salesOverview.whtPph23Detail", "Withheld by Customer"),
+          icon: <FileSpreadsheet className="size-4" />,
         },
         {
-          label: isEn ? "Others Tax" : "Pajak Lainnya",
+          label: t("salesOverview.otherTax", "Other Tax"),
           value: money(othersTaxTotal),
-          detail: isEn ? "PPh 22 / PPh 26 / other taxes" : "PPh 22 / PPh 26 / pajak lainnya",
+          detail: t("salesOverview.otherTaxDetail", "PPh 22 / PPh 26 / Other Taxes"),
+          icon: <Landmark className="size-4" />,
         },
         {
-          label: "DIP IATA",
+          label: t("salesOverview.dipIata", "DIP IATA"),
           value: money(data.totals.dip_iata_cost),
-          detail: isEn ? "IATA organization fees" : "Biaya organisasi IATA",
+          detail: t("salesOverview.dipIataDetail", "IATA Organization"),
+          icon: <Plane className="size-4" />,
         },
         {
-          label: isEn ? "Total Tax Paid" : "Total Pajak Dibayar",
+          label: t("salesOverview.totalTaxPaid", "Total Tax Paid"),
           value: money(totalTaxPaid),
-          detail: isEn
-            ? "VAT 11% + VAT 1.1% + WHT + Others Tax"
-            : "PPN 11% + PPN 1,1% + PPh 23 + Pajak Lainnya",
+          detail: t("salesOverview.totalTaxPaidDetail", "VAT 11% + VAT 1.1% + WHT + Others Tax"),
+          icon: <BadgeDollarSign className="size-4" />,
         },
       ]
     : [];
 
-  const periodError = getFieldErrorMessage("period");
-
   return (
-    <Workspace title="" description="">
-      {/* Header: Judul + Tombol Refresh sejajar kanan atas (tidak ikut skeleton) */}
-      <div className="-mt-4 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">
-            {isEn ? "Tax Component Tracing" : "Rekapitulasi Pajak"}
-          </h1>
-          <p className="mt-1 text-sm font-medium text-slate-600">
-            {isEn
-              ? "Preview and verification of transaction evidence"
-              : "Pratinjau dan verifikasi bukti transaksi"}
-          </p>
+    <>
+      <Header pageName={t("nav.taxTracing", "Tax Component Tracing")} />
+      <main className="min-h-screen min-w-0 overflow-x-clip bg-slate-50 p-3.5 font-sans text-slate-800 sm:p-6 lg:p-8">
+        <div className="mx-auto w-full space-y-6">
+          {/* Header: Matching Sales Overview, Upload Documents, Customer Analytics & Overdue Alert */}
+          <header className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 font-heading">
+                {t("nav.taxTracing", "Tax Component Tracing")}
+              </h1>
+              <p className="mt-1 text-xs text-slate-500">
+                {isEn
+                  ? "Track and verify Tax Base (DPP), VAT, WHT PPh 23, and other tax components per customer."
+                  : "Lacak dan verifikasi DPP, PPN, PPh 23, dan komponen pajak lainnya per pelanggan."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isSpinning}
+                className="inline-flex items-center gap-2 rounded-md bg-[#3B6FF5] px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className={isSpinning ? "size-4 animate-spin" : "size-4"} />
+                {t("common.refresh", "Refresh")}
+              </button>
+            </div>
+          </header>
+
+          {loadError && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-700">
+              <AlertCircle className="mx-auto mb-2 size-5" />
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className="ml-2 inline-flex items-center gap-1 font-bold underline cursor-pointer"
+              >
+                <RefreshCw className="size-3" />
+                {t("common.retry", "Retry")}
+              </button>
+            </div>
+          )}
+
+          {showSkeleton && !loadError ? (
+            <TaxTracingSkeleton />
+          ) : (
+            <>
+              {/* C1 Inline Filter Bar with CustomDropdown & Search */}
+              <section
+                aria-label={isEn ? "Filter controls" : "Kontrol penyaring"}
+                className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-center">
+                  <div className="lg:col-span-3">
+                    <CustomDropdown
+                      id="tax-tracing-period-filter"
+                      ariaLabel={isEn ? "Select period" : "Pilih periode"}
+                      categoryTitle={isEn ? "Period" : "Periode"}
+                      placeholder={isEn ? "Select Period" : "Pilih Periode"}
+                      items={periodItems}
+                      value={filter.period}
+                      onChange={(item) => {
+                        filter.setPeriod(String(item.id));
+                        setDetail(null);
+                      }}
+                    />
+                  </div>
+                  <div className="lg:col-span-4">
+                    <CustomDropdown
+                      id="tax-tracing-company-filter"
+                      ariaLabel={isEn ? "Select company" : "Pilih perusahaan"}
+                      categoryTitle={isEn ? "Company" : "Perusahaan"}
+                      placeholder={isEn ? "All Companies" : "Semua Perusahaan"}
+                      items={companyItems}
+                      value={company}
+                      onChange={(item) => {
+                        setCompany(String(item.id));
+                        setDetail(null);
+                      }}
+                    />
+                  </div>
+                  <div className="relative lg:col-span-4">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={isEn ? "Search company or code..." : "Cari perusahaan atau kode..."}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-8 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#3B6FF5] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        aria-label={isEn ? "Clear search" : "Hapus pencarian"}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="lg:col-span-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCompany("ALL");
+                        setSearchQuery("");
+                        setDetail(null);
+                      }}
+                      className="inline-flex w-full lg:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <RotateCcw className="size-3.5" />
+                      <span>{t("common.reset", "Reset")}</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {!filter.period && !loadError && (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
+                  {isEn ? "No validated C1 monthly tax data available yet." : "Belum ada data pajak bulanan dari dokumen C1 tervalidasi."}
+                </div>
+              )}
+
+              {!loadError && data && (
+                <>
+                  {/* 6 C1-styled KPI Cards */}
+                  <section aria-label={isEn ? "Tax summary cards" : "Kartu ringkasan pajak"}>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {kpiItems.map((item) => (
+                        <article
+                          key={item.label}
+                          className="flex min-w-0 min-h-32 flex-col justify-between rounded-xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="truncate text-sm font-semibold text-slate-700 font-heading">
+                                {item.label}
+                              </h3>
+                              <p className="mt-0.5 text-[12px] text-slate-400">{item.detail}</p>
+                            </div>
+                            <span className="shrink-0 rounded bg-blue-50 p-1.5 text-blue-600">
+                              {item.icon}
+                            </span>
+                          </div>
+                          <p className="mt-3 text-xl sm:text-2xl font-bold tracking-tight tabular-nums font-sans text-slate-900">
+                            {item.value}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+
+                  <C1TableCard
+                    title={isEn ? "Breakdown per Company" : "Rincian per Perusahaan"}
+                    rows={companyBreakdownRows}
+                    columns={companyBreakdownColumns}
+                    rowKey={(row) => row.customer_code}
+                    emptyLabel={isEn ? "No company tax data for this filter." : "Tidak ada data pajak perusahaan untuk filter ini."}
+                  />
+
+                  <C1TableCard
+                    title={
+                      isEn
+                        ? "Company Sales Report Transaction Details"
+                        : "Rincian Transaksi Laporan Penjualan Perusahaan"
+                    }
+                    rows={filteredRecords}
+                    columns={transactionColumns}
+                    rowKey={(row, index) => row.record_id ?? `${row.job_number}-${index}`}
+                    emptyLabel={isEn ? "No transaction records found." : "Tidak ada rincian transaksi."}
+                  />
+
+                  <C1TableCard
+                    title={
+                      isEn
+                        ? "Tax Base, VAT, WHT PPh 23, Others Tax, and DIP IATA Aggregation per Company"
+                        : "Agregasi DPP, Pajak, Pajak Lainnya, dan DIP IATA per Perusahaan"
+                    }
+                    rows={filteredCompanies}
+                    columns={aggregationColumns}
+                    rowKey={(row) => row.customer_code}
+                    emptyLabel={isEn ? "No aggregated company rows found." : "Tidak ada data agregasi perusahaan."}
+                  />
+                </>
+              )}
+            </>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={isSpinning}
-          aria-label={isEn ? "Refresh data" : "Muat ulang data"}
-          className="mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98] disabled:cursor-wait disabled:opacity-80"
-        >
-          <RefreshCw size={14} className={isSpinning ? "animate-spin text-[#087ebd]" : ""} />
-          <span>{isEn ? "Refresh" : "Muat Ulang"}</span>
-        </button>
-      </div>
-
-      {loadError && <LoadState loading={false} error={loadError} onRetry={result.reload} />}
-
-      {showSkeleton && !loadError ? (
-        <TaxTracingFullSkeleton />
-      ) : (
-        <>
-          <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-            <p className="mb-2.5 text-xs font-semibold text-slate-500">
-              {isEn ? "Filter" : "Penyaring"}
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button type="button" onClick={openFilterModal} className={buttonClass}>
-                <SlidersHorizontal size={15} />
-                {isEn ? "Apply Filter" : "Terapkan Filter"}
-              </button>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                {filter.period && (
-                  <span className="rounded-full bg-[#e9f1f8] px-3.5 py-1.5 font-medium text-slate-700">
-                    {isEn ? "Period" : "Periode"}:{" "}
-                    <strong className="text-slate-900">{formatPeriodLabel(filter.period, lang)}</strong>
-                  </span>
-                )}
-                <span className="rounded-full bg-[#e9f1f8] px-3.5 py-1.5 font-medium text-slate-700">
-                  {isEn ? "Company" : "Perusahaan"}:{" "}
-                  <strong className="text-slate-900">
-                    {company === "ALL" ? (isEn ? "All" : "Semua") : company}
-                  </strong>
-                </span>
-                <span className="rounded-full bg-[#e9f1f8] px-3.5 py-1.5 font-medium text-slate-700">
-                  {isEn ? "Destination" : "Destinasi"}:{" "}
-                  <strong className="text-slate-900">
-                    {dest === "ALL" ? (isEn ? "All" : "Semua") : dest}
-                  </strong>
-                </span>
-
+        {/* Company Detail Modal (C1 Modal Styling) */}
+        {detail && data && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tax-detail-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+            onClick={() => setDetail(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-6 py-4">
+                <div>
+                  <h2
+                    id="tax-detail-modal-title"
+                    className="text-xl font-bold text-slate-900 font-heading"
+                  >
+                    {isEn ? `Transaction Details — ${detail}` : `Rincian Transaksi — ${detail}`}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {formatPeriodLabel(filter.period, lang)}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setCompany("ALL");
-                    setDest("ALL");
-                    setDetail(null);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98]"
+                  onClick={() => setDetail(null)}
+                  aria-label={t("common.close", "Close")}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
                 >
-                  <RotateCcw size={13} />
-                  <span>Reset Filter</span>
+                  <X className="size-5" />
                 </button>
+              </div>
+              <div className="overflow-y-auto p-6">
+                <C1TableCard
+                  title={isEn ? "Validated C1 Line Items" : "Baris Data C1 Tervalidasi"}
+                  rows={data.records.filter((row) => row.company_name === detail)}
+                  columns={transactionColumns}
+                  rowKey={(row, index) => row.record_id ?? `${row.job_number}-${index}`}
+                  emptyLabel={isEn ? "No records for this company." : "Tidak ada rincian untuk perusahaan ini."}
+                />
               </div>
             </div>
           </div>
-
-          {!filter.period && !loadError && (
-            <Notice>{isEn ? "No monthly tax data available yet." : "Belum ada data pajak bulanan."}</Notice>
-          )}
-
-          {!loadError && data && (
-            <>
-              {/* 6 Kartu KPI (3 kolom x 2 baris) */}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {kpiItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[0_4px_14px_rgba(15,23,42,0.08)]"
-                  >
-                    <p className="text-xs font-medium text-slate-500">{item.label}</p>
-                    <p className="mt-2 text-xl font-bold tracking-tight text-[#102846] sm:text-2xl">
-                      {item.value}
-                    </p>
-                    <p className="mt-1.5 text-[12px] text-slate-400">{item.detail}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Tabel 1: Rincian per Perusahaan */}
-              <Card title={isEn ? "Breakdown per Company" : "Rincian per Perusahaan"}>
-                <PaginatedTable
-                  rows={companyBreakdownRows}
-                  columns={companyBreakdownColumns}
-                  rowKey={(row) => row.customer_code}
-                  isEn={isEn}
-                />
-              </Card>
-
-              {/* Tabel 2: Rincian Transaksi Laporan Penjualan Perusahaan */}
-              <Card
-                title={
-                  isEn
-                    ? "Company Sales Report Transaction Details"
-                    : "Rincian Transaksi Laporan Penjualan Perusahaan"
-                }
-              >
-                <PaginatedTable
-                  rows={data.records}
-                  columns={transactionColumns}
-                  rowKey={(row, index) => row.record_id ?? `${row.job_number}-${index}`}
-                  isEn={isEn}
-                />
-              </Card>
-
-              {/* Tabel 3: Agregasi DPP, Pajak, Pajak Lainnya, dan DIP IATA per Perusahaan */}
-              <Card
-                title={
-                  isEn
-                    ? "Tax Base, VAT, WHT PPh 23, Others Tax, and DIP IATA Aggregation per Company"
-                    : "Agregasi DPP, Pajak, Pajak Lainnya, dan DIP IATA per Perusahaan"
-                }
-              >
-                <PaginatedTable
-                  rows={data.companies}
-                  columns={aggregationColumns}
-                  rowKey={(row) => row.customer_code}
-                  isEn={isEn}
-                />
-              </Card>
-            </>
-          )}
-        </>
-      )}
-
-      {filterOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
-          onClick={() => setFilterOpen(false)}
-        >
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="tax-filter-title"
-            onClick={(event) => event.stopPropagation()}
-            onSubmit={(event) => {
-              event.preventDefault();
-              applyFilter();
-            }}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-          >
-            <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-[#087ebd]">
-                  <SlidersHorizontal size={18} />
-                </div>
-                <h2 id="tax-filter-title" className="text-base font-bold text-[#102846]">
-                  {isEn ? "Apply Filter" : "Terapkan Filter"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFilterOpen(false)}
-                aria-label={isEn ? "Close" : "Tutup"}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="modal-filter-period"
-                  className={`mb-1.5 block text-xs font-semibold ${
-                    periodError ? "text-red-600" : "text-slate-700"
-                  }`}
-                >
-                  {isEn ? "Period" : "Periode"}
-                </label>
-                <select
-                  id="modal-filter-period"
-                  name="period"
-                  aria-invalid={Boolean(periodError)}
-                  value={draftPeriod}
-                  onChange={(event) => {
-                    setDraftPeriod(event.target.value);
-                    setDraftCompany("");
-                    setDraftDest("");
-                    clearFieldError("period");
-                  }}
-                  className={`${fieldClass} h-[42px] ${
-                    periodError ? "border-red-400 bg-red-50/30 focus:outline-red-500" : ""
-                  }`}
-                >
-                  <option value="">{isEn ? "Select period" : "Pilih periode"}</option>
-                  {periodOptions.map((value) => (
-                    <option key={value} value={value}>
-                      {formatPeriodLabel(value, lang)}
-                    </option>
-                  ))}
-                </select>
-                {periodError && (
-                  <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
-                    {periodError}
-                  </p>
-                )}
-              </div>
-
-              <ModalSearchField
-                label={isEn ? "Company" : "Perusahaan"}
-                value={draftCompany}
-                allLabel={allCompaniesLabel}
-                options={companyOptions}
-                errorMessage={getFieldErrorMessage("company")}
-                onChange={(next) => {
-                  setDraftCompany(next);
-                  setDraftDest("");
-                }}
-                onClearError={() => clearFieldError("company")}
-              />
-
-              <ModalSearchField
-                label={isEn ? "City / Destination" : "Kota / Destinasi"}
-                value={draftDest}
-                allLabel={allDestsLabel}
-                options={destOptions}
-                errorMessage={getFieldErrorMessage("dest")}
-                onChange={setDraftDest}
-                onClearError={() => clearFieldError("dest")}
-              />
-            </div>
-
-            <div className="mt-6 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setFilterOpen(false)}
-                className={secondaryClass}
-              >
-                {isEn ? "Cancel" : "Batal"}
-              </button>
-              <button type="submit" className={buttonClass}>
-                {isEn ? "Apply" : "Terapkan"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {detail && data && (
-        <Modal
-          title={`${detail} · ${formatPeriodLabel(filter.period, lang)} · ${
-            dest === "ALL" ? allDestsLabel : dest
-          }`}
-          onClose={() => setDetail(null)}
-        >
-          <PaginatedTable
-            rows={data.records.filter((row) => row.company_name === detail)}
-            columns={transactionColumns}
-            rowKey={(row, index) => row.record_id ?? `${row.job_number}-${index}`}
-            isEn={isEn}
-          />
-        </Modal>
-      )}
-    </Workspace>
+        )}
+      </main>
+    </>
   );
 }

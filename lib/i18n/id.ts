@@ -5,6 +5,7 @@ export const id = {
     "uploadedDocuments": "Unggah Dokumen",
     "customerAnalytics": "Analisis Pelanggan",
     "overdueAlert": "Peringatan Jatuh Tempo",
+    "taxTracing": "Rekapitulasi Pajak",
     "notifications": "Notifikasi",
     "filters": "Filter",
     "profile": "Profil Akun",

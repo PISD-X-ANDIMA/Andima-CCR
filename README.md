@@ -35,7 +35,7 @@
 
 ## Tentang Sistem CCR
 
-**Andima-CCR** (Modul C1 pada repository `Andima-POS`) adalah aplikasi web berbasis **Next.js App Router** untuk mengelola siklus *order-to-cash* dan pengendalian piutang (**Customer Credit Risk**) di **PT Andima Transportindo**. Sistem ini menghubungkan proses pengunggahan dan validasi laporan penjualan (*Company Sales Report*) serta laporan piutang (*Outstanding Report*) dengan analitik makro penjualan, profil kredit tiap pelanggan, tindak lanjut faktur jatuh tempo, hingga eskalasi isu ke **MID (Management Information Dashboard)**.
+**Andima-CCR** (hasil integrasi modul **C1 Customer Credit Risk** dan fitur analitik biaya/pajak **C2** pada repository `Andima-POS`) adalah aplikasi web berbasis **Next.js App Router** untuk mengelola siklus *order-to-cash*, pengendalian piutang (**Customer Credit Risk**), serta pelacakan komponen biaya dan pajak di **PT Andima Transportindo**. Sistem ini menghubungkan proses pengunggahan dan validasi laporan penjualan (*Company Sales Report*) serta laporan piutang (*Outstanding Report*) dengan analitik makro penjualan, rincian biaya/pajak per pelanggan, **Tax Component Tracing** (`/tax-tracing`), profil kredit tiap pelanggan, tindak lanjut faktur jatuh tempo, hingga eskalasi isu ke **MID (Management Information Dashboard)** — semuanya menggunakan **tabel C1 di Neon Serverless Postgres sebagai Single Source of Truth**.
 
 ---
 
@@ -43,9 +43,10 @@
 
 ### 1. Sales Overview & Ekspor Laporan Eksekutif
 - **Grafik Sales & Cost Performance Trend** penuh lebar (`380px` tinggi tetap) yang menampilkan tren bulanan *Revenue*, *Cost*, dan *Outstanding* berdasarkan data tervalidasi.
-- **4 Kartu Metrik Makro** di bawah grafik: **Revenue**, **Cost**, **Profit** (`Revenue - Cost`), dan **Outstanding**, lengkap dengan filter rentang bulan kustom dan filter cepat.
+- **Grafik Customer Cost Breakdown (`CustomerCostCharts`)**: Menampilkan **Company Cost Share (%)** dalam bentuk *donut chart* dan **Cost Comparison per Customer** dalam bentuk *stacked/grouped bar chart* yang dibaca langsung dari data C1.
+- **Grid 10 Kartu Metrik Makro & Komponen Pajak (`2×5`)**: **Total Revenue**, **Total Cost**, **Sales Profit** (`Revenue - Cost`), **Total Outstanding**, **Tax Base (DPP)**, **VAT (11%)**, **WHT PPh 23 (2%)**, **Other Tax**, **Avg Tax Rate**, dan **Active Customers**, lengkap dengan filter rentang bulan kustom dan filter cepat.
 - **Panel Dokumen Terbaru**: Menampilkan 5 berkas unggahan terbaru beserta pratinjau validasi dan tautan langsung ke file asli.
-- **Ekspor Laporan (`SalesOverviewExportModal`)**: Mendukung ekspor **PDF** (`jspdf`), **Excel** (`exceljs`), dan **CSV** yang dimuat secara dinamis (*lazy-load*) saat tombol ekspor digunakan.
+- **Ekspor Laporan (`SalesOverviewExportModal`)**: Mendukung **Live Preview** dan ekspor **PDF** (`jspdf`), **Excel** (`exceljs`), serta **CSV** yang dimuat secara dinamis (*lazy-load*) dengan **14 item checklist** (10 metrik makro/pajak, grafik tren, *Customer Cost Breakdown*, dokumen terbaru, dan *insights*).
 
 ### 2. Upload Documents & Validasi Otomatis
 - Mendukung unggah berkas **`.xlsx`**, **`.xls`**, dan **`.pdf`** (maksimal `5 MB`) untuk tipe **Company Sales Report** dan **Outstanding Report Data**.
@@ -96,8 +97,14 @@ File dengan header wajib yang hilang, angka negatif atau tidak valid, periode at
 - **Preview Modal (`OverdueInvoicePreviewModal`)**: Ringkasan nilai tunggakan, tombol cepat *Chat WhatsApp* / *Email*, serta riwayat aktivitas tindak lanjut.
 - **Add & Edit Follow-up Log (`/overdue-alert/[invoiceId]/create` & `/edit`)**: Pencatatan progres penagihan (*In Progress*, *Promise to Pay*, *Completed*), kanal kontak (*Direct Visit*, *Chat*, *Online Meeting*), unggah bukti pembayaran, dan sinkronisasi otomatis ke tabel eskalasi MID.
 
-### 5. Responsivitas Multi-Layar, Bilingual (EN/ID), & Performa
+### 5. Tax Component Tracing (`/tax-tracing`)
+- Halaman pelacakan komponen pajak hasil penggabungan modul C2 yang telah diselaraskan sepenuhnya dengan **C1 Design System** (`Header`, `Sidebar`, `CustomDropdown`, `Pagination`, `Skeleton`, tata letak `bg-slate-50`) dan membaca langsung dari tabel C1 `c1_company_sales_staging_rows` (tanpa query ke tabel `c2_*`).
+- **6 Kartu KPI Pajak**: `Total Revenue`, `Tax Base (DPP)`, `VAT (11%)`, `WHT PPh 23 (2%)`, `Other Tax`, dan `Avg Effective Tax`.
+- **Filter & 3 Tabel Paginasi**: Pencarian pelanggan, filter pelanggan dan periode bulan, serta 3 tabel terpisah (**Per-Customer Tax Breakdown**, **Detailed Row-Level Tax Breakdown**, dan **Monthly Tax Aggregation**).
+
+### 6. Responsivitas Multi-Layar, Design System, Bilingual (EN/ID), & Performa
 - Tata letak responsif mulai dari **mobile (`360px+`)**, **tablet (`768px+`)**, **laptop (`1220px`)**, **desktop (`1480px`)**, hingga **TV / ultrawide (`2160px`)**.
+- **Design System Terpadu**: Tipografi `Poppins` (heading/judul) dan `Inter` (body, label, serta angka tabular pada skala `12/14/16/20/24/32/36px`) dengan palet `#0B56C3` (primary) dan `#1E3A8A` (accent).
 - Dukungan penuh bahasa **English (EN)** dan **Indonesia (ID)** melalui `LanguageContext`.
 - Optimasi LCP melalui *code-splitting* `jsPDF`/`ExcelJS`, `next/dynamic` untuk seluruh modal dan sub-chart berat, *skeleton screen* yang selaras dengan tata letak halaman aktual, serta `optimizePackageImports` untuk `lucide-react` dan `recharts`.
 
@@ -144,7 +151,8 @@ Andima-POS/
 │   │   ├── auth/                              # login, logout, register, forgot-password
 │   │   └── v1/
 │   │       ├── account/me/                    # Profil pengguna aktif
-│   │       ├── analytics/macro/               # Data makro Sales Overview & export
+│   │       ├── analytics/macro/               # Data makro Sales Overview, tax cards, customer cost, & export
+│   │       ├── c2/                            # Adapter endpoint C2 (summary, tax-tracing, costs) berbasis C1
 │   │       ├── customers/                     # Daftar analitik pelanggan, detail, invoice, & pembayaran
 │   │       ├── documents/                     # Upload, preflight preview, download, delete, cleanup
 │   │       ├── overdue/                       # Daftar overdue, evaluasi, assign PIC, & progress log
@@ -154,11 +162,12 @@ Andima-POS/
 │   ├── uploaded-documents/                    # Halaman Upload Documents + loading.tsx
 │   ├── customer-analytics/                    # Daftar Customer Analytics & detail [customerId]
 │   ├── overdue-alert/                         # Monitoring Overdue Alert & form create/edit [invoiceId]
+│   ├── tax-tracing/                           # Halaman Tax Component Tracing (UI C1 + sumber data C1)
 │   ├── login/, register/, forgot-password/    # Halaman autentikasi pengguna
 │   ├── globals.css                            # Konfigurasi Tailwind CSS v4 & token font
 │   └── layout.tsx                             # Root layout (Poppins, Inter, AppShell)
 ├── components/                                # Komponen UI & modul fitur
-│   ├── Sales Overview/                        # SalesOverview, chart, DocumentsPanel, SalesOverviewExportModal
+│   ├── Sales Overview/                        # SalesOverview, CustomerCostCharts, DocumentsPanel, ExportModal
 │   ├── UploadForm/                            # Wizard unggah & pratinjau validasi dokumen
 │   ├── skeletons/                             # FullContentSkeletons.tsx untuk seluruh halaman & modal
 │   ├── landing/                               # Halaman landing utama & tombol logout
@@ -171,13 +180,17 @@ Andima-POS/
 │   ├── FollowUpFormSkeleton.tsx               # Skeleton untuk halaman Add (create) dan Edit (edit)
 │   └── OverdueInvoicePreviewSkeleton.tsx      # Skeleton modal pratinjau overdue
 ├── lib/                                       # Logika bisnis, helper HTTP, i18n, & koneksi DB
+│   ├── c2/                                    # server.ts: agregasi summary & tax-tracing dari tabel C1
 │   ├── i18n/                                  # Kamus EN/ID (en.ts, id.ts, LanguageContext.tsx)
-│   ├── server/                                # auth, authorization, neonStorage, midSalesOverviewApi, dll.
+│   ├── server/                                # auth, authorization (Manager RBAC), neonStorage, midSalesOverviewApi
+│   ├── cost-records.ts                        # Normalisasi & pembacaan baris biaya/pajak dari C1 staging
+│   ├── cost-summary.ts                        # Agregasi total biaya & pajak per perusahaan/periode dari C1
 │   ├── prisma.ts                              # Singleton PrismaClient + normalizer pooler Neon
 │   ├── customerApi.ts                         # Layanan analitik customer, invoice, & pembayaran via Prisma/Neon
 │   ├── midApi.ts                              # Layanan baca eskalasi & overdue+logs untuk MID via Prisma/Neon
 │   ├── overdueApi.ts                          # Layanan evaluasi, penugasan, & follow-up overdue via Prisma/Neon
 │   └── swal.ts                                # Wrapper SweetAlert2 selaras Design System
+├── proxy.ts                                   # Middleware sesi JWT & RBAC Manager-only CCR
 ├── prisma/
 │   └── schema.prisma                          # Skema Prisma v6 (Neon PostgreSQL + 11 model aktif C1)
 ├── scripts/                                   # Skrip operasional database & benchmark
@@ -223,7 +236,11 @@ Dideploy melalui `scripts/deploy-neon-c1-routines.mjs`:
 
 ### 3. Object Storage, Auth & Tabel Master di Neon
 - **Neon Object Storage:** Seluruh file biner unggahan dan lampiran tindak lanjut disimpan di bucket privat **`c1-document-uploads`** yang dikonfigurasi pada `neon.ts` dan diakses melalui `lib/server/neonStorage.ts`.
-- **Auth & Master Data:** Tabel `users`, `b2_register`, `d3_positions`, `d3_departments`, `a1_customers`, dan seluruh tabel modul lainnya berada di database Neon Postgres yang sama melalui Prisma Client, dengan autentikasi cookie JWT `HS256` (`jose` + `bcryptjs`).
+- **Auth & Master Data:** Tabel `users`, `b2_register`, `d3_positions`, `d3_departments`, `a1_customers`, dan seluruh tabel modul lainnya berada di database Neon Postgres yang sama melalui Prisma Client, dengan autentikasi cookie JWT `HS256` (`jose` + `bcryptjs`) dan pembatasan akses **Manager-only CCR RBAC** (`proxy.ts` & `lib/server/authorization.ts`).
+
+### 4. C1 Single Source of Truth Pasca-Merge C1 & C2
+- **Tanpa Tabel Runtime C2**: Fitur *Customer Cost Breakdown*, 6 kartu metrik pajak pada *Sales Overview*, serta seluruh halaman **Tax Component Tracing** (`/tax-tracing`) membaca data langsung dari `c1_company_sales_staging_rows` dan `c1_document_uploads`.
+- **Pemetaan Kolom C1 ke Komponen Pajak**: `trucking_cost` → **Tax Base (DPP)**, `handling_cost` → **VAT (11%)**, `storage_cost` → **WHT PPh 23 (2%)**, dan `other_operational_cost` → **Other Tax**. Model `c2_*` yang masih ada di `prisma/schema.prisma` bersifat pasif (*dormant*) dan tidak pernah di-query saat runtime (dijaga oleh `tests/c1-single-source-of-truth.test.mjs`).
 
 ---
 
@@ -347,13 +364,16 @@ pnpm run start
 
 ```bash
 # Pemeriksaan tipe TypeScript
-pnpm run typecheck
+npm run typecheck
 
 # Pemeriksaan ESLint
-pnpm run lint
+npm run lint
 
-# Jalankan seluruh test suite (disarankan concurrency 4 di Windows agar PGlite WASM stabil)
-node --env-file=.env --test --test-concurrency=4 tests/*.test.mjs
+# Verifikasi C1 Single Source of Truth (nol referensi runtime ke c2_* / vw_c2_*)
+node --test tests/c1-single-source-of-truth.test.mjs
+
+# Jalankan seluruh test suite
+node --test tests/*.test.mjs
 
 # Uji koneksi Neon Object Storage secara langsung
 node --env-file=.env scripts/test-neon-storage.mjs
@@ -374,9 +394,9 @@ Sistem menyediakan endpoint **read-only (`GET`)** tanpa session cookie login den
 
 ### Akses Aplikasi dan API Internal
 
-Halaman aplikasi mencakup `/sales-overview`, `/uploaded-documents`, `/customer-analytics`, `/customer-analytics/[customerId]`, dan `/overdue-alert` beserta halaman create dan edit follow-up. Role `STAFF` dapat mengunggah dokumen, mencatat pembayaran, dan membuat atau mengubah follow-up sesuai penugasan. Role `MANAGEMENT` dapat melihat analitik dan memantau overdue, tetapi tidak dapat membuat, mengubah, atau menghapus follow-up log.
+Halaman aplikasi mencakup `/sales-overview`, `/uploaded-documents`, `/customer-analytics`, `/customer-analytics/[customerId]`, `/overdue-alert` (beserta halaman create dan edit follow-up), serta `/tax-tracing` (**Tax Component Tracing**). Akses modul CCR dibatasi oleh kebijakan **Manager-only CCR RBAC** (`proxy.ts` dan `lib/server/authorization.ts`) menggunakan sesi cookie JWT `auth_token`. Role `STAFF` dapat mengunggah dokumen, mencatat pembayaran, dan membuat atau mengubah follow-up sesuai penugasan; role `MANAGEMENT` dapat melihat analitik dan memantau overdue tanpa membuat, mengubah, atau menghapus follow-up log.
 
-Endpoint internal yang memerlukan session mencakup `/api/v1/account/me`, `/api/v1/analytics/macro`, `/api/v1/analytics/macro/export`, `/api/v1/customers/analytics`, `/api/v1/customers/[customerId]/analytics`, `/api/v1/customers/[customerId]/invoices`, `/api/v1/customers/[customerId]/payments`, `/api/v1/documents`, `/api/v1/documents/upload`, `/api/v1/documents/preview`, `/api/v1/documents/recent`, `/api/v1/overdue-alerts`, `/api/v1/overdue/evaluate`, `/api/v1/overdue/staff`, dan `/api/v1/overdue/[invoiceId]/assign` atau `progress`. Endpoint auth tersedia pada `/api/auth/login`, `/api/auth/logout`, dan `/api/auth/register`.
+Endpoint internal yang memerlukan session mencakup `/api/v1/account/me`, `/api/v1/analytics/macro`, `/api/v1/analytics/macro/export`, `/api/v1/c2/summary`, `/api/v1/c2/tax-tracing`, `/api/v1/c2/costs`, `/api/v1/customers/analytics`, `/api/v1/customers/[customerId]/analytics`, `/api/v1/customers/[customerId]/invoices`, `/api/v1/customers/[customerId]/payments`, `/api/v1/documents`, `/api/v1/documents/upload`, `/api/v1/documents/preview`, `/api/v1/documents/recent`, `/api/v1/overdue-alerts`, `/api/v1/overdue/evaluate`, `/api/v1/overdue/staff`, dan `/api/v1/overdue/[invoiceId]/assign` atau `progress`. Endpoint auth tersedia pada `/api/auth/login`, `/api/auth/logout`, dan `/api/auth/register`.
 
 ---
 

@@ -223,6 +223,11 @@ export default function Sidebar({
                     href="/overdue-alert"
                     onNavigate={closeMobileSidebar}
                   />
+                  <CcrNavLink
+                    label={t("nav.taxTracing", "Tax Component Tracing")}
+                    href="/tax-tracing"
+                    onNavigate={closeMobileSidebar}
+                  />
                 </div>
               </div>
             </div>

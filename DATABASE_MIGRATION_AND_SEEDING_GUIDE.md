@@ -6,8 +6,8 @@ This runbook guides engineers and DevOps on provisioning, migrating, seeding, an
 
 ### System Architecture
 - **Single Source of Truth**: All 12 tables under the C1 subsystem and all C1 storage files are hosted exclusively on Neon.
-- **Pure Neon Execution**: C1 transactions write directly to Neon without split-brain fallback to Supabase.
-- **Supabase Coexistence**: Non-C1 subsystems (`a1_*`, `b1_*`, `b2_*`, `d1_*` - `d4_*`) remain hosted on Supabase and are unaffected by C1 migrations.
+- **Pure Neon Execution**: C1 transactions write directly to Neon without split-brain fallback to Supabase, and authentication (`b2_register`, `users`, `d3_positions`, `d3_departments`) runs on the same Neon Postgres instance (`DATABASE_URL` + `JWT_SECRET`).
+- **C1 + C2 Merge Note (Zero New Runtime Tables Required)**: Following the merge of C2 dashboard charts, tax metrics, and **Tax Component Tracing** (`/tax-tracing`), **no new database tables or migrations are needed**. All merged C2 features read directly from existing C1 tables (`c1_document_uploads`, `c1_company_sales_staging_rows`, and `a1_customers`). Dormant `c2_*` models retained in `prisma/schema.prisma` for schema history are never queried or seeded at runtime.
 
 ---
 
@@ -110,7 +110,7 @@ node --env-file=.env scripts/seed-c1-data.mjs
    - `SEED-CUST-002` ("PT SEED LOGISTIK NUSANTARA")
 3. **Validated Sales Document**:
    - Creates document `seed_sales_report_2026.xlsx` in `c1_document_uploads`.
-   - Seeds 3 staging rows in `c1_company_sales_staging_rows` across October and November 2026 with revenue and itemized trucking/handling costs.
+   - Seeds 3 staging rows in `c1_company_sales_staging_rows` across October and November 2026 with revenue and itemized trucking/handling costs (which automatically feed both **Sales Overview** and **Tax Component Tracing**).
 4. **Validated Outstanding Document**:
    - Creates document `seed_outstanding_report_2026.xlsx` in `c1_document_uploads`.
    - Seeds 2 outstanding invoices (`INV-SEED-2026-001`, `INV-SEED-2026-002`) with past due dates.
@@ -150,19 +150,22 @@ node --env-file=.env --test tests/neon-object-storage.test.mjs
 To confirm the database, migrations, and seeder are fully operational, execute the verification suite:
 
 ```bash
-# 1. Run Pure Neon verification test
+# 1. Verify C1 Single Source of Truth (zero runtime c2_* / vw_c2_* references)
+node --test tests/c1-single-source-of-truth.test.mjs
+
+# 2. Run Pure Neon verification test
 node --env-file=.env --test tests/c1-pure-neon-verification.test.mjs
 
-# 2. Run Seeding & Migration verification test
+# 3. Run Seeding & Migration verification test
 node --env-file=.env --test tests/c1-seeding-and-migration.test.mjs
 
-# 3. Run complete project test suite
-node --env-file=.env --test tests/*.test.mjs
+# 4. Run complete project test suite
+node --test tests/*.test.mjs
 
-# 4. Verify TypeScript compiler
+# 5. Verify TypeScript compiler
 npm run typecheck
 
-# 5. Verify Next.js production build
+# 6. Verify Next.js production build
 npm run build
 ```
 

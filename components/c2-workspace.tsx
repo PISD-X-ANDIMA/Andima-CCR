@@ -118,11 +118,13 @@ export function Workspace({
   description,
   children,
   action,
+  embedded = false,
 }: {
   title: string;
   description: string;
   children: ReactNode;
   action?: ReactNode;
+  embedded?: boolean;
 }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -134,6 +136,27 @@ export function Workspace({
     window.addEventListener("andima-sidebar-collapse", handler);
     return () => window.removeEventListener("andima-sidebar-collapse", handler);
   }, []);
+
+  if (embedded) {
+    return (
+      <div className="min-h-screen bg-[#f3f6fa] text-slate-800">
+        <main className="px-4 pb-10 pt-6 sm:px-8">
+          <div className="mx-auto max-w-[1560px]">
+            {(title || description || action) && (
+              <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  {title && <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">{title}</h1>}
+                  {description && <p className="mt-1 max-w-3xl text-sm font-medium leading-relaxed text-slate-700">{description}</p>}
+                </div>
+                {action}
+              </header>
+            )}
+            <div className="space-y-6">{children}</div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f3f6fa] text-slate-800">

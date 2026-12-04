@@ -5,6 +5,7 @@ export const en = {
     "uploadedDocuments": "Upload Documents",
     "customerAnalytics": "Customer Analytics",
     "overdueAlert": "Overdue Alert",
+    "taxTracing": "Tax Component Tracing",
     "notifications": "Notifications",
     "filters": "Filters",
     "profile": "Profile",
