@@ -9,6 +9,13 @@ const CCR_ROUTES = [
   "/data-upload",
   "/data-management",
   "/employee-report-ticket",
+  "/dashboard",
+  "/validation",
+  "/tax-tracing",
+  "/cost-exception",
+  "/priority-exception",
+  "/evidence",
+  "/export-report",
 ];
 
 function isCcrRoute(pathname: string) {
@@ -48,7 +55,6 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "no-store");
   return response;
 }
-
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

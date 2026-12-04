@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     ".claude/**",
     ".cursor/**",
     "docs/**",
+    ".c2-local-backup/**",
+    "test-results/**",
   ]),
   {
     rules: {
