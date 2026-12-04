@@ -140,10 +140,10 @@ export default function LoginPage() {
             priority
           />
         </div>
-        <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-wider text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">
+        <h1 className="font-heading text-2xl sm:text-[32px] lg:text-[36px] font-extrabold tracking-wider text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">
           PT. ANDIMA
           <br />
-          <span className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-wider text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">
+          <span className="font-heading text-2xl sm:text-[32px] lg:text-[36px] font-extrabold tracking-wider text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] leading-tight">
             TRANSPORTINDO
           </span>
         </h1>

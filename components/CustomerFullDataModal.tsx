@@ -159,7 +159,7 @@ export default function CustomerFullDataModal({
       >
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-bold text-slate-900 font-heading">
+            <h2 className="truncate text-xl font-bold text-slate-900 font-heading">
               {data?.company.company_name || customerName}
             </h2>
             <p className="text-xs text-slate-500">
@@ -198,7 +198,7 @@ export default function CustomerFullDataModal({
                     <Building2 className="size-3.5" />
                     {t("customerAnalytics.colCustomerId", "Customer ID")}
                   </span>
-                  <p className="mt-1 font-mono font-bold text-slate-900">{data.company.company_code || "-"}</p>
+                  <p className="mt-1 font-sans tabular-nums font-bold text-slate-900">{data.company.company_code || "-"}</p>
                 </div>
                 <div>
                   <span className="text-slate-500">{t("common.address", "Address")}</span>
@@ -210,7 +210,7 @@ export default function CustomerFullDataModal({
                 </div>
                 <div>
                   <span className="text-slate-500">{t("common.phone", "Phone")}</span>
-                  <p className="mt-1 truncate font-mono font-semibold text-slate-800">{data.company.pic_phone || "-"}</p>
+                  <p className="mt-1 truncate font-sans tabular-nums font-semibold text-slate-800">{data.company.pic_phone || "-"}</p>
                 </div>
               </div>
 
@@ -270,13 +270,13 @@ export default function CustomerFullDataModal({
                               <td className="px-3 py-2 text-center text-slate-500">{(salesPage - 1) * PAGE_SIZE + idx + 1}</td>
                               <td className="max-w-[180px] truncate px-3 py-2 font-medium text-slate-800" title={row.document_name}>{row.document_name}</td>
                               <td className="whitespace-nowrap px-3 py-2 text-slate-600">{row.period_month}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-slate-800">{money.format(row.revenue)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-slate-600">{money.format(row.sub_total)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-slate-600">{money.format(row.vat)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-slate-600">{money.format(row.pph_23)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-slate-600">{money.format(row.others_dip)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-amber-700">{money.format(row.total_cost)}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono font-bold text-emerald-700">{money.format(row.sales_profit)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums text-slate-800">{money.format(row.revenue)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums text-slate-600">{money.format(row.sub_total)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums text-slate-600">{money.format(row.vat)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums text-slate-600">{money.format(row.pph_23)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums text-slate-600">{money.format(row.others_dip)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums text-amber-700">{money.format(row.total_cost)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums font-bold text-emerald-700">{money.format(row.sales_profit)}</td>
                             </tr>
                           ))
                         )}
@@ -285,13 +285,13 @@ export default function CustomerFullDataModal({
                         <tfoot className="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
                           <tr>
                             <td colSpan={3} className="px-3 py-2.5">{t("common.total", "Total")}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono">{money.format(salesTotals.revenue)}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono">{money.format(salesTotals.sub_total)}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono">{money.format(salesTotals.vat)}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono">{money.format(salesTotals.pph_23)}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono">{money.format(salesTotals.others_dip)}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-amber-700">{money.format(salesTotals.total_cost)}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-emerald-700">{money.format(salesTotals.sales_profit)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums">{money.format(salesTotals.revenue)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums">{money.format(salesTotals.sub_total)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums">{money.format(salesTotals.vat)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums">{money.format(salesTotals.pph_23)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums">{money.format(salesTotals.others_dip)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums text-amber-700">{money.format(salesTotals.total_cost)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums text-emerald-700">{money.format(salesTotals.sales_profit)}</td>
                           </tr>
                         </tfoot>
                       )}
@@ -333,12 +333,12 @@ export default function CustomerFullDataModal({
                             <tr key={row.id} className="hover:bg-slate-50">
                               <td className="px-3 py-2 text-center text-slate-500">{(outPage - 1) * PAGE_SIZE + idx + 1}</td>
                               <td className="max-w-[180px] truncate px-3 py-2 font-medium text-slate-800" title={row.document_name}>{row.document_name}</td>
-                              <td className="whitespace-nowrap px-3 py-2 font-mono font-bold text-blue-700">{row.invoice_number}</td>
-                              <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-600">
+                              <td className="whitespace-nowrap px-3 py-2 font-sans tabular-nums font-bold text-blue-700">{row.invoice_number}</td>
+                              <td className="whitespace-nowrap px-3 py-2 font-sans tabular-nums text-slate-600">
                                 {row.job_number || "-"}{row.mawb ? ` · ${row.mawb}` : ""}
                               </td>
                               <td className="whitespace-nowrap px-3 py-2 text-slate-600">{row.due_date}</td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right font-mono font-bold text-slate-900">{money.format(row.outstanding_amount)}</td>
+                              <td className="whitespace-nowrap px-3 py-2 text-right font-sans tabular-nums font-bold text-slate-900">{money.format(row.outstanding_amount)}</td>
                             </tr>
                           ))
                         )}
@@ -347,7 +347,7 @@ export default function CustomerFullDataModal({
                         <tfoot className="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900">
                           <tr>
                             <td colSpan={5} className="px-3 py-2.5">{t("common.total", "Total")}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono">{money.format(outTotal)}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 text-right font-sans tabular-nums">{money.format(outTotal)}</td>
                           </tr>
                         </tfoot>
                       )}

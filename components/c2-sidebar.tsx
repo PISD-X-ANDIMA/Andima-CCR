@@ -380,7 +380,7 @@ export default function Sidebar({
             >
               <Bell size={18} />
               {unreadCount > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[12px] font-bold leading-none text-white">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
@@ -448,7 +448,7 @@ export default function Sidebar({
                               {isEn ? item.descEn : item.descId}
                             </p>
                             {item.time && (
-                              <p className="mt-1 text-[11px] text-slate-400">
+                              <p className="mt-1 text-[12px] text-slate-400">
                                 {formatTimestamp(item.time, lang)}
                               </p>
                             )}
@@ -469,7 +469,7 @@ export default function Sidebar({
             </div>
             <div className="hidden text-left sm:block">
               <p className="text-xs font-semibold leading-tight text-slate-900">{account.name}</p>
-              {account.role && <p className="mt-0.5 text-[11px] leading-tight text-slate-500">{account.role}</p>}
+              {account.role && <p className="mt-0.5 text-[12px] leading-tight text-slate-500">{account.role}</p>}
             </div>
           </div>
         </div>

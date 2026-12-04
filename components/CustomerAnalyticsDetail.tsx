@@ -453,21 +453,21 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                       <div className="flex items-center gap-1.5">
                         <span>{row.code}</span>
                         {row.source === "COMPANY_SALES_REPORT" ? (
-                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[12px] font-semibold text-emerald-700 border border-emerald-200">
                             {t("upload.salesShort", "Sales")}
                           </span>
                         ) : row.source === "OUTSTANDING_REPORT" ? (
-                          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200">
+                          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[12px] font-semibold text-blue-700 border border-blue-200">
                             {t("upload.outstandingShort", "Outstanding")}
                           </span>
                         ) : null}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-slate-600">{row.customer_code ?? "-"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-sans tabular-nums text-[12px] text-slate-600">{row.customer_code ?? "-"}</td>
                     <td className="max-w-[320px] px-4 py-3 text-slate-800 font-medium">
                       <div>{row.customer_name}</div>
                       {(row.job_number || row.mawb) && (
-                        <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                        <div className="text-[12px] font-sans tabular-nums text-slate-400 mt-0.5">
                           {row.job_number ? `Job: ${row.job_number}` : ""} {row.mawb ? `· MAWB: ${row.mawb}` : ""}
                         </div>
                       )}
@@ -479,7 +479,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                       {row.date}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${row.status === "PAID" ? "border-emerald-200 bg-emerald-50 text-emerald-700" :
+                      <span className={`rounded-full border px-2 py-0.5 text-[12px] font-bold ${row.status === "PAID" ? "border-emerald-200 bg-emerald-50 text-emerald-700" :
                         row.status === "PARTIAL" ? "border-amber-200 bg-amber-50 text-amber-700" :
                           row.status === "CLOSED" ? "border-slate-300 bg-slate-100 text-slate-700" :
                             row.status === "SALES" ? "border-teal-200 bg-teal-50 text-teal-700" :
@@ -509,7 +509,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
             ) : null}
           </div>
           {filteredCodeRows.length > 0 && (
-            <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 text-[12px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
               <Pagination
                 currentPage={codePage}
                 totalPages={totalCodePages}
@@ -540,12 +540,12 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
         {metrics.map(([label, value]) => (
           <section key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p className="text-xs font-semibold text-slate-500 font-heading">{label}</p>
-            <p className="mt-3 break-words text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">{formatRupiah(value, t("common.noData", "No data"))}</p>
+            <p className="mt-3 break-words text-xl sm:text-xl font-bold tabular-nums text-slate-900 font-heading">{formatRupiah(value, t("common.noData", "No data"))}</p>
           </section>
         ))}
         <section className="min-w-0 rounded-2xl border border-rose-200 bg-rose-50 p-5 shadow-xs">
           <p className="text-xs font-semibold text-rose-600 font-heading">{t("customerAnalytics.overdueInvoices", "Overdue Invoices")}</p>
-          <p className="mt-3 break-words text-lg sm:text-xl font-bold tabular-nums text-rose-700 font-heading">{formatRupiah(overdueSummary.value)}</p>
+          <p className="mt-3 break-words text-xl sm:text-xl font-bold tabular-nums text-rose-700 font-heading">{formatRupiah(overdueSummary.value)}</p>
           <p className="mt-2 text-xs font-medium text-rose-600">
             {t("customerAnalytics.overdueSummaryText", "{count} invoices · average {days} days", {
               count: overdueSummary.count,
@@ -555,7 +555,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
         </section>
         <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500 font-heading">{t("customerAnalytics.oldestOverdue", "Oldest Overdue")}</p>
-          <p className="mt-3 text-lg sm:text-xl font-bold tabular-nums text-slate-900 font-heading">
+          <p className="mt-3 text-xl sm:text-xl font-bold tabular-nums text-slate-900 font-heading">
             {oldestOverdue
               ? `${oldestOverdue.days.toLocaleString(language === "id" ? "id-ID" : "en-US")} ${t("common.daysLower", "days")}`
               : t("customerAnalytics.noOverdueRecord", "No overdue invoices")}
@@ -605,7 +605,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-bold text-blue-700">{invoice.invoice_number}</p>
                     {(invoice.mawb || invoice.job_number) && (
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-bold text-slate-700">
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[12px] font-sans tabular-nums font-bold text-slate-700">
                         {t("common.code", "Code")}: {invoice.mawb || invoice.job_number}
                       </span>
                     )}
@@ -613,7 +613,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                   <p className="mt-1 text-xs text-slate-500">{t("common.due", "Due")} {invoice.due_date}{invoice.description ? ` · ${invoice.description}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`w-fit rounded-full border px-2.5 py-1 text-[11px] font-semibold ${statusClass(invoice.payment_status)}`}>
+                  <span className={`w-fit rounded-full border px-2.5 py-1 text-[12px] font-semibold ${statusClass(invoice.payment_status)}`}>
                     {invoice.payment_status === "PAID"
                       ? t("customerAnalytics.statusPaid", "PAID")
                       : invoice.payment_status === "PARTIAL"
@@ -702,7 +702,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
           {!filteredInvoices.length && <p className="py-8 text-center text-xs font-medium text-slate-400">{t("customerAnalytics.noOverdueInvoices", "No overdue invoices.")}</p>}
         </div>
         {filteredInvoices.length > OVERDUE_PAGE_SIZE && (
-          <div className="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-3 text-[12px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <Pagination
               currentPage={overduePage}
               totalPages={totalOverduePages}
@@ -791,12 +791,12 @@ function DetailShell({ returnTo, loading = false, children }: { returnTo: string
               <div
                 role="group"
                 aria-label={t("nav.selectLanguage", "Select language")}
-                className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[11px] font-medium"
+                className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[12px] font-medium"
               >
                 <button
                   type="button"
                   onClick={() => setLanguage("en")}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${language === "en" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
+                  className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${language === "en" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
                     }`}
                   aria-pressed={language === "en"}
                 >
@@ -805,7 +805,7 @@ function DetailShell({ returnTo, loading = false, children }: { returnTo: string
                 <button
                   type="button"
                   onClick={() => setLanguage("id")}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${language === "id" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
+                  className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${language === "id" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
                     }`}
                   aria-pressed={language === "id"}
                 >

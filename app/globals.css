@@ -110,8 +110,8 @@ body.swal2-shown:not(.swal2-no-backdrop):not(.swal2-toast-shown) {
 .swal2-title.ccr-swal-title {
   font-family: var(--font-poppins), sans-serif !important;
   font-weight: 700 !important;
-  font-size: 1.125rem !important; /* 18px */
-  line-height: 1.5rem !important;
+  font-size: 1.25rem !important; /* 20px */
+  line-height: 1.75rem !important;
   color: #0f172a !important; /* slate-900 */
   padding: 0 !important;
   margin: 0 0 0.5rem 0 !important;
@@ -120,7 +120,7 @@ body.swal2-shown:not(.swal2-no-backdrop):not(.swal2-toast-shown) {
 /* Modal Description */
 .swal2-html-container.ccr-swal-html {
   font-family: var(--font-inter), sans-serif !important;
-  font-size: 0.75rem !important; /* 12px */
+  font-size: 0.875rem !important; /* 14px */
   line-height: 1.35rem !important;
   color: #475569 !important; /* slate-600 */
   font-weight: 500 !important;

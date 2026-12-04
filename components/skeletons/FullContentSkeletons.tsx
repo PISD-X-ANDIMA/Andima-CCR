@@ -67,9 +67,51 @@ export function SalesOverviewFullSkeleton({ isInnerOnly = false }: FullSkeletonP
           </div>
         </section>
 
-        {/* 4 Macro KPI Cards Skeleton (Revenue, Cost, Profit, Outstanding) */}
+        {/* 2-Column Company Cost Share (%) & Cost Comparison Skeleton */}
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2 animate-pulse">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <Skeleton className="mb-4 h-5 w-48" />
+            <div className="flex flex-wrap items-center gap-6">
+              <div className="mx-auto flex h-52 w-52 shrink-0 items-center justify-center rounded-full bg-slate-200">
+                <div className="flex h-36 w-36 flex-col items-center justify-center rounded-full bg-white p-4 shadow-inner">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="mt-2 h-4 w-24" />
+                </div>
+              </div>
+              <div className="min-w-44 flex-1 space-y-2.5 pr-1">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <div key={idx} className="flex items-center gap-2 p-1.5">
+                    <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-slate-200" />
+                    <Skeleton className="h-3.5 flex-1 bg-slate-100" />
+                    <Skeleton className="h-3.5 w-10" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Skeleton className="mt-4 h-3 w-3/4 bg-slate-100" />
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <Skeleton className="mb-4 h-5 w-56" />
+            <div className="space-y-3.5 pr-1">
+              {[90, 72, 58, 44, 30].map((width, idx) => (
+                <div key={idx} className="p-1.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-3">
+                    <Skeleton className="h-3.5 w-44 bg-slate-100" />
+                    <Skeleton className="h-3.5 w-24" />
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full bg-slate-200" style={{ width: `${width}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 10 Macro & Tax KPI Cards Skeleton (2x5) */}
         <section>
-          <SkeletonMetricGrid count={4} columnsClass="grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" />
+          <SkeletonMetricGrid count={10} columnsClass="grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5" />
         </section>
 
         {/* Recent Documents Table Skeleton */}

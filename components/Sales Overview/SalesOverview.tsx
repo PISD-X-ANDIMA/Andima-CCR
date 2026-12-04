@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { AlertCircle, AlertTriangle, FileText, RefreshCw, Wallet, Receipt, PieChart, Activity, HelpCircle, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, Calculator, FileSpreadsheet, FileText, Landmark, Percent, Plane, RefreshCw, Wallet, Receipt, PieChart, HelpCircle, X, BadgeDollarSign } from "lucide-react";
 import { ChartAreaStacked, type ChartMetricFilter, type Metric } from "./chart";
+import { CustomerCostCharts, type CustomerCostBreakdownItem } from "./CustomerCostCharts";
 import { QuickPeriodFilters } from "@/components/PeriodFilterBar";
 import { RecentDocumentsPanel } from "./DocumentsPanel";
 import type { RecentDocument } from "@/lib/salesOverviewDocuments";
@@ -18,6 +19,14 @@ export type { RecentDocument } from "@/lib/salesOverviewDocuments";
 
 export type MacroPoint = { period_month: string; revenue: number; cost: number; sales_profit: number; total_outstanding: number };
 export type MacroSummary = { revenue: number; cost: number; sales_profit: number; total_outstanding: number } | null;
+export type TaxSummary = {
+  tax_base_dpp: number;
+  vat_amount: number;
+  pph23_amount: number;
+  other_tax_amount: number;
+  dip_iata_amount: number;
+  total_tax_paid: number;
+};
 export type AlertRow = {
   id: string;
   days: number;
@@ -42,6 +51,8 @@ type Props = {
   isLoading: boolean;
   error: string | null;
   alerts?: AlertRow[];
+  taxSummary?: TaxSummary | null;
+  costBreakdown?: CustomerCostBreakdownItem[];
   documents: RecentDocument[];
   documentsLoading: boolean;
   documentsError: string | null;
@@ -49,13 +60,31 @@ type Props = {
 
 const money = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 
-export default function SalesOverview({ summary, series, startPeriod, endPeriod, onStartPeriodChange, onEndPeriodChange, onRefresh, isLoading, error, alerts = [], documents, documentsLoading, documentsError }: Props) {
+export default function SalesOverview({ summary, series, startPeriod, endPeriod, onStartPeriodChange, onEndPeriodChange, onRefresh, isLoading, error, alerts = [], taxSummary = null, costBreakdown = [], documents, documentsLoading, documentsError }: Props) {
   const { t } = useLanguage();
   const hasMacro = Boolean(summary);
   const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [chartFilter, setChartFilter] = useState<ChartMetricFilter>("all");
+  const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+
+  const selectedCustomerRow = selectedCompany
+    ? costBreakdown.find((item) => item.customer_name === selectedCompany) ?? null
+    : null;
+
+  const effectiveRevenue = selectedCustomerRow ? selectedCustomerRow.revenue : summary?.revenue ?? 0;
+  const effectiveCost = selectedCustomerRow ? selectedCustomerRow.total_cost : summary?.cost ?? 0;
+  const effectiveProfit = selectedCustomerRow ? selectedCustomerRow.revenue - selectedCustomerRow.total_cost : summary?.sales_profit ?? 0;
+  const effectiveTaxBase = selectedCustomerRow ? selectedCustomerRow.tax_base_dpp : taxSummary?.tax_base_dpp ?? 0;
+  const effectiveVat = selectedCustomerRow ? selectedCustomerRow.vat_amount : taxSummary?.vat_amount ?? 0;
+  const effectivePph23 = selectedCustomerRow ? selectedCustomerRow.pph23_amount : taxSummary?.pph23_amount ?? 0;
+  const effectiveOtherTax = selectedCustomerRow ? selectedCustomerRow.other_tax_amount : taxSummary?.other_tax_amount ?? 0;
+  const effectiveDipIata = selectedCustomerRow ? selectedCustomerRow.dip_iata_amount : taxSummary?.dip_iata_amount ?? 0;
+  const effectiveTotalTaxPaid = selectedCustomerRow
+    ? selectedCustomerRow.vat_amount + selectedCustomerRow.pph23_amount + selectedCustomerRow.other_tax_amount
+    : taxSummary?.total_tax_paid ?? 0;
+  const hasTaxData = Boolean(selectedCustomerRow || (taxSummary && costBreakdown.length > 0));
 
   useEffect(() => {
     void import("./DocumentsPanel");
@@ -115,37 +144,86 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
             onFilterChange={setChartFilter}
           />
         </section>
+        {!error && (
+          <CustomerCostCharts
+            items={costBreakdown}
+            selectedCompany={selectedCompany}
+            onSelectCompany={setSelectedCompany}
+          />
+        )}
         <section aria-label={t("salesOverview.macroAnalytics", "Monthly Macro Analytics")}>
           {error ? <PanelError message={error} onRetry={onRefresh} /> : isLoading ? <MetricSkeleton /> : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <MetricCard
                 label={t("salesOverview.revenue", "Revenue")}
-                value={hasMacro ? money.format(summary?.revenue ?? 0) : "-"}
+                value={hasMacro || selectedCustomerRow ? money.format(effectiveRevenue) : "—"}
                 detail={t("salesOverview.revenueDetail", "Total validated sales revenue")}
                 icon={<Wallet className="size-4" />}
-                empty={!hasMacro}
+                empty={!hasMacro && !selectedCustomerRow}
               />
               <MetricCard
                 label={t("salesOverview.costRequirement", "Cost")}
-                value={hasMacro ? money.format(summary?.cost ?? 0) : "-"}
+                value={hasMacro || selectedCustomerRow ? money.format(effectiveCost) : "—"}
                 detail={t("salesOverview.costDetail", "Total operational costs")}
                 icon={<Receipt className="size-4" />}
-                empty={!hasMacro}
+                empty={!hasMacro && !selectedCustomerRow}
               />
               <MetricCard
                 label={t("salesOverview.salesProfit", "Profit")}
-                value={hasMacro ? money.format(summary?.sales_profit ?? 0) : "-"}
+                value={hasMacro || selectedCustomerRow ? money.format(effectiveProfit) : "—"}
                 detail={t("salesOverview.salesProfitFormula", "Profit = Revenue - Cost")}
                 formula={t("salesOverview.salesProfitFormula", "Profit = Revenue - Cost")}
                 icon={<PieChart className="size-4" />}
-                empty={!hasMacro}
+                empty={!hasMacro && !selectedCustomerRow}
               />
               <MetricCard
                 label={t("salesOverview.outstandingPeriod", "Outstanding")}
-                value={hasMacro ? money.format(summary?.total_outstanding ?? 0) : "-"}
+                value={hasMacro && !selectedCustomerRow ? money.format(summary?.total_outstanding ?? 0) : "—"}
                 detail={t("salesOverview.outstandingDetail", "Total uncollected invoices")}
                 icon={<AlertCircle className="size-4" />}
-                empty={!hasMacro}
+                empty={!hasMacro || Boolean(selectedCustomerRow)}
+              />
+              <MetricCard
+                label={t("salesOverview.taxBaseDpp", "Tax Base (DPP)")}
+                value={hasTaxData ? money.format(effectiveTaxBase) : "—"}
+                detail={t("salesOverview.taxBaseDppDetail", "Tax calculation basis")}
+                icon={<Calculator className="size-4" />}
+                empty={!hasTaxData}
+              />
+              <MetricCard
+                label={t("salesOverview.vat11", "VAT (11%)")}
+                value={hasTaxData ? money.format(effectiveVat) : "—"}
+                detail={t("salesOverview.vat11Detail", "Value-Added Tax")}
+                icon={<Percent className="size-4" />}
+                empty={!hasTaxData}
+              />
+              <MetricCard
+                label={t("salesOverview.whtPph23", "WHT PPh 23 (2%)")}
+                value={hasTaxData ? money.format(effectivePph23) : "—"}
+                detail={t("salesOverview.whtPph23Detail", "Withheld by Customer")}
+                icon={<FileSpreadsheet className="size-4" />}
+                empty={!hasTaxData}
+              />
+              <MetricCard
+                label={t("salesOverview.otherTax", "Other Tax")}
+                value={hasTaxData ? money.format(effectiveOtherTax) : "—"}
+                detail={t("salesOverview.otherTaxDetail", "PPh 22 / PPh 26 / Other Taxes")}
+                icon={<Landmark className="size-4" />}
+                empty={!hasTaxData}
+              />
+              <MetricCard
+                label={t("salesOverview.dipIata", "DIP IATA")}
+                value={hasTaxData ? money.format(effectiveDipIata) : "—"}
+                detail={t("salesOverview.dipIataDetail", "IATA Organization")}
+                icon={<Plane className="size-4" />}
+                empty={!hasTaxData}
+              />
+              <MetricCard
+                label={t("salesOverview.totalTaxPaid", "Total Tax Paid")}
+                value={hasTaxData ? money.format(effectiveTotalTaxPaid) : "—"}
+                detail={t("salesOverview.totalTaxPaidDetail", "VAT 11% + VAT 1.1% + WHT + Others Tax")}
+                icon={<BadgeDollarSign className="size-4" />}
+                empty={!hasTaxData}
               />
             </div>
           )}
@@ -158,6 +236,8 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
           open={isExportModalOpen}
           onClose={() => setIsExportModalOpen(false)}
           summary={summary}
+          taxSummary={taxSummary}
+          costBreakdown={costBreakdown}
           series={series}
           startPeriod={startPeriod}
           endPeriod={endPeriod}
@@ -169,25 +249,21 @@ export default function SalesOverview({ summary, series, startPeriod, endPeriod,
   );
 }
 
-function MetricCard({ label, value, detail, formula, icon, empty }: { label: string; value: string; detail: string; formula?: string; icon: React.ReactNode; empty: boolean }) { const { t } = useLanguage(); return <article className="min-w-0 min-h-32 rounded-xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="flex items-center gap-1.5"><h3 className="truncate text-xs font-semibold text-slate-600 font-heading">{label}</h3>{formula && <span className="group relative inline-flex shrink-0"><button type="button" className="inline-flex size-4 items-center justify-center rounded-full border border-blue-200 text-blue-600" aria-label={`Formula for ${label}`} title={formula}><HelpCircle className="size-3" /></button><span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-52 max-w-[calc(100vw-3rem)] -translate-x-1/2 rounded-md bg-slate-900 px-2.5 py-2 text-left text-[11px] font-medium normal-case tracking-normal text-white shadow-lg group-hover:block group-focus-within:block">{formula}</span></span>}</div><p className="text-[11px] text-slate-400">{detail}</p></div><span className="shrink-0 rounded bg-blue-50 p-1.5 text-blue-600">{icon}</span></div><p className={`mt-3 sm:mt-4 break-words text-xl sm:text-2xl font-bold tracking-tight tabular-nums font-heading ${empty ? "text-slate-400" : "text-slate-900"}`}>{value}</p><div className="mt-3 flex items-center gap-1 text-xs text-slate-500">{empty ? t("salesOverview.noDataYet", "No data yet") : <><Activity className="size-3.5 text-teal-600" />{t("salesOverview.validated", "Validated")}</>}</div></article>; }
+function MetricCard({ label, value, detail, formula, icon, empty }: { label: string; value: string; detail: string; formula?: string; icon: React.ReactNode; empty: boolean }) { return <article className="flex h-full min-w-0 min-h-32 flex-col justify-between rounded-xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="flex items-center gap-1.5"><h3 className="truncate text-sm font-semibold text-slate-700 font-heading">{label}</h3>{formula && <span className="group relative inline-flex shrink-0"><button type="button" className="inline-flex size-4 items-center justify-center rounded-full border border-blue-200 text-blue-600" aria-label={`Formula for ${label}`} title={formula}><HelpCircle className="size-3" /></button><span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-52 max-w-[calc(100vw-3rem)] -translate-x-1/2 rounded-md bg-slate-900 px-2.5 py-2 text-left text-[12px] font-medium normal-case tracking-normal text-white shadow-lg group-hover:block group-focus-within:block">{formula}</span></span>}</div><p className="mt-0.5 text-[12px] text-slate-400">{detail}</p></div><span className="shrink-0 rounded bg-blue-50 p-1.5 text-blue-600">{icon}</span></div><p className={`mt-3 text-base sm:text-xl lg:text-base 2xl:text-xl font-bold tracking-tight tabular-nums font-sans whitespace-nowrap ${empty ? "text-slate-400" : "text-slate-900"}`}>{value}</p></article>; }
 
 function MetricSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading metrics" aria-busy="true">
-      {[1, 2, 3, 4].map((item) => (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Loading metrics" aria-busy="true">
+      {Array.from({ length: 10 }).map((_, item) => (
         <article key={item} className="min-h-32 animate-pulse rounded-xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between">
             <div className="space-y-1.5">
-              <div className="h-3.5 w-32 rounded bg-slate-200" />
-              <div className="h-2.5 w-24 rounded bg-slate-100" />
+              <div className="h-3.5 w-28 rounded bg-slate-200" />
+              <div className="h-2.5 w-20 rounded bg-slate-100" />
             </div>
             <div className="size-7 rounded bg-slate-100" />
           </div>
-          <div className="mt-4 h-7 w-36 rounded bg-slate-200" />
-          <div className="mt-3 flex items-center gap-1">
-            <div className="size-3.5 rounded-full bg-slate-100" />
-            <div className="h-3 w-16 rounded bg-slate-100" />
-          </div>
+          <div className="mt-4 h-7 w-32 rounded bg-slate-200" />
         </article>
       ))}
     </div>

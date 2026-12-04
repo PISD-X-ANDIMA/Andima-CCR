@@ -65,7 +65,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
 
         {/* Navbar Title ("Andima CCR" in #121B2E) & Breadcrumb in #3F4940 */}
         <div className="pl-3 sm:pl-4 pr-2 sm:pr-3 flex items-center gap-2 sm:gap-3.5 truncate">
-          <span className="text-[#121B2E] font-bold text-[13px] sm:text-[14px] tracking-[-0.01em] whitespace-nowrap">
+          <span className="text-[#121B2E] font-bold text-[14px] tracking-[-0.01em] whitespace-nowrap">
             Andima CCR
           </span>
           <span
@@ -84,12 +84,12 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
           <div
             role="group"
             aria-label={t("nav.selectLanguage", "Select language")}
-            className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[11px] font-medium"
+            className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[12px] font-medium"
           >
             <button
               type="button"
               onClick={() => setLanguage("en")}
-              className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+              className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${
                 language === "en"
                   ? "bg-white text-[#121B2E] shadow-2xs font-bold"
                   : "text-[#424753] hover:text-[#121B2E]"
@@ -102,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
             <button
               type="button"
               onClick={() => setLanguage("id")}
-              className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+              className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${
                 language === "id"
                   ? "bg-white text-[#121B2E] shadow-2xs font-bold"
                   : "text-[#424753] hover:text-[#121B2E]"
@@ -167,7 +167,7 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
                     id="markReadBtn"
                     type="button"
                     onClick={() => setUnreadCount(0)}
-                    className="text-[11px] font-semibold text-[#3B6FF5] hover:underline cursor-pointer"
+                    className="text-[12px] font-semibold text-[#3B6FF5] hover:underline cursor-pointer"
                   >
                     {t("nav.markAllRead", "Mark all read")}
                   </button>
@@ -176,15 +176,15 @@ export const Header: React.FC<HeaderProps> = ({ pageName }) => {
               <div className="divide-y divide-[#F1F5F9] text-[12px]">
                 <div className="px-3.5 py-2.5 hover:bg-slate-50 transition-colors">
                   <p className="font-semibold text-[#121B2E]">{t("nav.notifOverdueTitle", "Overdue Invoice Alert")}</p>
-                  <p className="text-[#64748B] text-[11px] mt-0.5">{t("nav.notifOverdueDesc", "3 invoices overdue > 60 days")}</p>
+                  <p className="text-[#64748B] text-[12px] mt-0.5">{t("nav.notifOverdueDesc", "3 invoices overdue > 60 days")}</p>
                 </div>
                 <div className="px-3.5 py-2.5 hover:bg-slate-50 transition-colors">
                   <p className="font-semibold text-[#121B2E]">{t("nav.notifDocTitle", "Document Validated")}</p>
-                  <p className="text-[#64748B] text-[11px] mt-0.5">{t("nav.notifDocDesc", "Sales report October 2026")}</p>
+                  <p className="text-[#64748B] text-[12px] mt-0.5">{t("nav.notifDocDesc", "Sales report October 2026")}</p>
                 </div>
                 <div className="px-3.5 py-2.5 hover:bg-slate-50 transition-colors">
                   <p className="font-semibold text-[#121B2E]">{t("nav.notifSettleTitle", "Settlement Recorded")}</p>
-                  <p className="text-[#64748B] text-[11px] mt-0.5">{t("nav.notifSettleDesc", "Payment completed for INV-1002")}</p>
+                  <p className="text-[#64748B] text-[12px] mt-0.5">{t("nav.notifSettleDesc", "Payment completed for INV-1002")}</p>
                 </div>
               </div>
             </div>

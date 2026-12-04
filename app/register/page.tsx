@@ -122,7 +122,7 @@ export default function RegisterPage() {
             <span className="text-xs sm:text-sm text-[#172033] uppercase tracking-widest block mb-1 font-bold">
               Register Account
             </span>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-wide text-[#172033] uppercase leading-tight">
+            <h1 className="text-2xl sm:text-[32px] lg:text-[36px] font-extrabold tracking-wide text-[#172033] uppercase leading-tight">
               PT ANDIMA TRANSPORTINDO
             </h1>
           </div>

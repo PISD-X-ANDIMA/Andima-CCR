@@ -84,7 +84,7 @@ export default function EvidencePage() {
       {/* Header, Filter & Notice langsung tampil agar LCP < 1 detik & CLS = 0 */}
       <div className="-mt-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">
             {isEn ? "Evidence" : "Bukti Dokumen"}
           </h1>
           <p className="mt-1 text-sm font-medium text-slate-700">

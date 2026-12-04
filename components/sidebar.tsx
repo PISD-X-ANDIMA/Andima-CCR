@@ -46,7 +46,7 @@ function CcrNavLink({
         }`}
       />
       <span
-        className={`text-[13px] leading-snug tracking-[-0.01em] truncate ${
+        className={`text-[14px] leading-snug tracking-[-0.01em] truncate ${
           isActive ? "font-semibold text-[#45556C]" : "font-medium"
         }`}
       >
@@ -129,7 +129,7 @@ export default function Sidebar({
 
             {/* Stacked Brand Title */}
             <div className="flex flex-col">
-              <span className="text-[#FFFFFF] text-[19px] font-extrabold tracking-tight leading-none">
+              <span className="font-heading text-[#FFFFFF] text-[20px] font-extrabold tracking-tight leading-none">
                 ANDIMA
               </span>
               <span className="text-[#8FA3BF] text-[12px] font-normal leading-tight mt-1">
@@ -243,7 +243,7 @@ export default function Sidebar({
           data-account-role={account.role}
           onClick={() => void handleSignOut()}
           disabled={isSigningOut || isInternalSigningOut}
-          className="w-full py-2 rounded-full border-[1.5px] border-[#D92D43] bg-transparent hover:bg-[#D92D43]/10 active:bg-[#D92D43]/15 text-[#D92D43] font-bold text-[15px] tracking-wide flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+          className="w-full py-2 rounded-full border-[1.5px] border-[#D92D43] bg-transparent hover:bg-[#D92D43]/10 active:bg-[#D92D43]/15 text-[#D92D43] font-bold text-[14px] tracking-wide flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
           aria-label={t("nav.logout", "Logout")}
           title={t("nav.logout", "Logout")}
         >

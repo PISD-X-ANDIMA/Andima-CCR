@@ -300,11 +300,11 @@ export default function UploadedDocumentsPage() {
           className="w-full max-w-sm rounded-3xl border-2 border-[#DC2626] bg-white p-7 text-center shadow-2xl animate-in zoom-in-95 duration-150 font-sans"
         >
           {/* Red outlined circle with question mark */}
-          <div className="size-16 rounded-full border-4 border-[#DC2626] mx-auto flex items-center justify-center mb-4 text-[#DC2626] text-3xl font-bold font-heading">
+          <div className="size-16 rounded-full border-4 border-[#DC2626] mx-auto flex items-center justify-center mb-4 text-[#DC2626] text-[32px] font-bold font-heading">
             ?
           </div>
 
-          <h2 id="delete-document-title" className="text-lg font-bold text-slate-900 font-heading">
+          <h2 id="delete-document-title" className="text-xl font-bold text-slate-900 font-heading">
             {t("upload.deleteConfirmTitle", "Delete document?")}
           </h2>
 
@@ -312,7 +312,7 @@ export default function UploadedDocumentsPage() {
             <p className="break-words font-semibold text-slate-800 text-xs text-center">
               {deleteTarget.file_name}
             </p>
-            <dl className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-[11px]">
+            <dl className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-[12px]">
               <div>
                 <dt className="text-slate-500">{t("upload.docType", "Document type")}</dt>
                 <dd className="mt-0.5 font-semibold text-slate-800">{typeLabel(deleteTarget.document_type, t)}</dd>

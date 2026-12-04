@@ -413,9 +413,9 @@ export const OverdueAlertView: React.FC<OverdueAlertViewProps> = () => {
 function KpiCard({ label, value, detail, accent = "text-slate-950" }: { label: string; value: string; detail: string; accent?: string }) {
   return (
     <article className="min-h-32 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-[11px] font-semibold text-slate-500 font-heading">{label}</p>
+      <p className="text-[12px] font-semibold text-slate-500 font-heading">{label}</p>
       <p className={`mt-3 break-words text-xl font-bold font-heading ${accent}`}>{value}</p>
-      <p className="mt-2 text-[11px] font-medium text-slate-500">{detail}</p>
+      <p className="mt-2 text-[12px] font-medium text-slate-500">{detail}</p>
     </article>
   );
 }
@@ -533,7 +533,7 @@ function InvoiceTable({
           ) : (
             <>
               <h2 className="text-sm font-bold text-slate-900 font-heading">{t("overdue.tableTitle", "Overdue Invoices List")}</h2>
-              <p className="mt-0.5 text-[11px] text-slate-500">{totalItems} {t("overdue.tableSubtitle", "invoices from validated data")}</p>
+              <p className="mt-0.5 text-[12px] text-slate-500">{totalItems} {t("overdue.tableSubtitle", "invoices from validated data")}</p>
             </>
           )}
         </div>
@@ -599,21 +599,21 @@ function InvoiceTable({
                     </td>
                     <td className="px-3 py-3">
                       <p className="font-semibold text-blue-700">{invoice.invoice_number}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">{formatDate(invoice.due_date, language)}</p>
+                      <p className="mt-0.5 text-[12px] text-slate-500">{formatDate(invoice.due_date, language)}</p>
                     </td>
                     <td className="px-3 py-3">
                       <p className="font-semibold text-slate-900">{invoice.customer_name}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">{contactText}</p>
+                      <p className="mt-0.5 text-[12px] text-slate-500">{contactText}</p>
                     </td>
                     <td className="px-3 py-3 text-right">
                       <p className="font-semibold text-slate-900">{formatRupiah(invoice.amount_overdue)}</p>
-                      <p className="mt-0.5 text-[10px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</p>
+                      <p className="mt-0.5 text-[12px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</p>
                     </td>
                     <td className="px-3 py-3 text-center">
-                      <span className={`inline-flex rounded px-2 py-1 text-[11px] font-semibold ${agingClasses(invoice.days_overdue)}`}>{invoice.days_overdue} {t("common.days", "days")}</span>
+                      <span className={`inline-flex rounded px-2 py-1 text-[12px] font-semibold ${agingClasses(invoice.days_overdue)}`}>{invoice.days_overdue} {t("common.days", "days")}</span>
                     </td>
                     <td className="px-3 py-3 text-center">
-                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${riskClasses(invoice.risk_status)}`}>{riskLabel}</span>
+                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[12px] font-semibold ${riskClasses(invoice.risk_status)}`}>{riskLabel}</span>
                     </td>
                     <td className="px-3 py-3 text-center" onClick={(event) => event.stopPropagation()}>
                       <div className="flex items-center justify-center">
@@ -694,7 +694,7 @@ function InvoiceTable({
               </button>
         </div>
       )}
-      <div className="border-t border-slate-200 px-4 py-3 text-[11px] text-slate-500">
+      <div className="border-t border-slate-200 px-4 py-3 text-[12px] text-slate-500">
         {loading ? (
           <div className="flex w-full items-center justify-between">
             <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />

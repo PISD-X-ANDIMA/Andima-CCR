@@ -164,13 +164,13 @@ export const Pagination: React.FC<PaginationProps> = ({
                         placeholder="1-500"
                         value={customValue}
                         onChange={(e) => setCustomValue(e.target.value)}
-                        className="w-12 rounded border border-slate-200 px-1 py-0.5 text-center text-[11px] font-bold text-slate-800 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        className="w-12 rounded border border-slate-200 px-1 py-0.5 text-center text-[12px] font-bold text-slate-800 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                         aria-label="Custom page size"
                       />
                       <button
                         type="submit"
                         disabled={!customValue || Number.parseInt(customValue, 10) <= 0}
-                        className="rounded bg-[#3B6FF5] px-1.5 py-0.5 text-[11px] font-bold text-white hover:bg-blue-600 disabled:opacity-50 transition cursor-pointer"
+                        className="rounded bg-[#3B6FF5] px-1.5 py-0.5 text-[12px] font-bold text-white hover:bg-blue-600 disabled:opacity-50 transition cursor-pointer"
                         title="Apply custom page size"
                       >
                         ✓
@@ -180,7 +180,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsCustomMode(true)}
-                      className={`block w-full rounded px-2 py-1 text-center text-[11px] font-semibold transition cursor-pointer ${
+                      className={`block w-full rounded px-2 py-1 text-center text-[12px] font-semibold transition cursor-pointer ${
                         !pageSizeOptions.includes(pageSize)
                           ? "bg-[#DBEAFE] text-blue-900 font-bold"
                           : "text-blue-600 hover:bg-blue-50"

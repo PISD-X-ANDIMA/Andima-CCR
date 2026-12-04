@@ -80,7 +80,7 @@ export default function ForgotPasswordPage() {
             className="h-full w-full object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]"
           />
         </div>
-        <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] leading-tight uppercase tracking-wide">
+        <h1 className="font-heading text-2xl sm:text-[32px] lg:text-[36px] font-extrabold text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] leading-tight uppercase tracking-wide">
           PT. ANDIMA<br />
           <span>TRANSPORTINDO</span>
         </h1>

@@ -59,7 +59,7 @@ export default function InvoiceDetailModal({
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-400 font-heading">{t("customerAnalytics.invoiceReportDetails", "Invoice Report Details")}</p>
-            <h2 id="invoice-detail-title" className="mt-1 text-lg font-bold text-slate-900 font-heading">
+            <h2 id="invoice-detail-title" className="mt-1 text-xl font-bold text-slate-900 font-heading">
               {invoice.invoice_number}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
@@ -84,7 +84,7 @@ export default function InvoiceDetailModal({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-blue-800">{t("customerAnalytics.linkedCustomerCode", "Linked Customer Code (MAWB / Job)")}</p>
-                  <p className="mt-0.5 text-sm font-bold text-blue-950 font-mono">{linkedCode}</p>
+                  <p className="mt-0.5 text-sm font-bold text-blue-950 font-sans tabular-nums">{linkedCode}</p>
                 </div>
                 <button
                   type="button"
@@ -134,7 +134,7 @@ export default function InvoiceDetailModal({
                   <div key={p.payment_id} className="flex items-center justify-between p-3 bg-white hover:bg-slate-50">
                     <div>
                       <p className="font-semibold text-slate-800">{p.reference_no}</p>
-                      <p className="text-[11px] text-slate-400">{p.payment_date}</p>
+                      <p className="text-[12px] text-slate-400">{p.payment_date}</p>
                     </div>
                     <span className="font-bold text-emerald-700">{formatRupiah(p.amount)}</span>
                   </div>

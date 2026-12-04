@@ -133,7 +133,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         <div className="absolute left-0 right-0 mt-1.5 rounded-2xl border border-slate-100 bg-white shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100 py-1">
           {/* Header Row: Category Title */}
           {resolvedCategoryTitle && (
-            <div className="flex items-center justify-between gap-2 px-4 pt-2.5 pb-1 text-[11px] font-bold text-slate-400 font-heading">
+            <div className="flex items-center justify-between gap-2 px-4 pt-2.5 pb-1 text-[12px] font-bold text-slate-400 font-heading">
               <span className="truncate">{resolvedCategoryTitle}</span>
               {resolvedCategoryBadge && (
                 <span className="text-slate-400 font-normal whitespace-nowrap shrink-0">{resolvedCategoryBadge}</span>
@@ -165,7 +165,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
 
                   {item.subLabel && (
                     <span
-                      className={`text-[11px] font-normal ${
+                      className={`text-[12px] font-normal ${
                         isSelected ? "text-slate-700" : "text-slate-400"
                       }`}
                     >

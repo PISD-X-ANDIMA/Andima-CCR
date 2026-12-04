@@ -116,7 +116,7 @@ export default function OverdueInvoicePreviewModal({
               <h2 id="preview-modal-title" className="text-base font-bold text-slate-900 font-heading">
                 {t("overdue.previewInvoice", "Preview Invoice")} {invoice.invoice_number}
               </h2>
-              <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${riskClasses(invoice.risk_status)}`}>
+              <span className={`inline-flex rounded-full border px-2 py-0.5 text-[12px] font-bold ${riskClasses(invoice.risk_status)}`}>
                 {invoice.risk_status === "High Risk"
                   ? t("overdue.riskHigh", "High Risk")
                   : invoice.risk_status === "Medium Risk"
@@ -143,31 +143,31 @@ export default function OverdueInvoicePreviewModal({
           {/* Top Info Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-heading">
                 {t("overdue.totalOutstanding", "Total Outstanding")}
               </span>
-              <p className="mt-1 text-lg font-extrabold text-red-600 font-heading">
+              <p className="mt-1 text-xl font-extrabold text-red-600 font-heading">
                 {formatRupiah(invoice.amount_overdue)}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</p>
+              <p className="mt-0.5 text-[12px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-heading">
                 {t("overdue.dueDateAndAging", "Due Date & Aging Status")}
               </span>
               <p className="mt-1 text-sm font-bold text-slate-900">
                 {formatDate(invoice.due_date, language)}
               </p>
               <div className="mt-1">
-                <span className={`inline-flex rounded px-2 py-0.5 text-[11px] font-bold ${agingClasses(invoice.days_overdue)}`}>
+                <span className={`inline-flex rounded px-2 py-0.5 text-[12px] font-bold ${agingClasses(invoice.days_overdue)}`}>
                   {t("overdue.overdueDaysBadge", "Overdue {days} Days", { days: invoice.days_overdue })}
                 </span>
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-heading">
                 {t("overdue.colCustomer", "Customer")}
               </span>
               <p className="mt-1 text-xs font-bold text-slate-900 truncate">
@@ -189,7 +189,7 @@ export default function OverdueInvoicePreviewModal({
                     <p className="text-xs font-bold text-slate-900">
                       {contactName || t("overdue.customerContact", "Customer Contact")}
                     </p>
-                    <p className="text-xs text-slate-600 font-mono">
+                    <p className="text-xs text-slate-600 font-sans tabular-nums">
                       {contactPhone || t("overdue.phoneUnavailable", "Phone number not available")}
                     </p>
                   </>
@@ -259,7 +259,7 @@ export default function OverdueInvoicePreviewModal({
                 disabled={historyLoading || !onRefreshHistory}
                 title={t("common.refresh", "Refresh")}
                 aria-label={t("common.refresh", "Refresh")}
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50"
               >
                 <RefreshCw className={`size-4 ${historyLoading ? "animate-spin" : ""}`} />
                 <span>{t("common.refresh", "Refresh")}</span>
@@ -295,13 +295,13 @@ export default function OverdueInvoicePreviewModal({
                                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
                                   <span>{t("overdue.assignedTo", "Assigned to:")}</span>
                                   <strong className="text-blue-900 font-bold">{staffDisplayName}</strong>
-                                  <span className="text-[11px] text-slate-500 font-mono">({assignment.assigned_to})</span>
+                                  <span className="text-[12px] text-slate-500 font-sans tabular-nums">({assignment.assigned_to})</span>
                                 </div>
-                                <div className="mt-0.5 text-[11px] text-slate-500">
+                                <div className="mt-0.5 text-[12px] text-slate-500">
                                   <span>{t("overdue.assignedBy", "Assigned by:")} </span>
                                   <strong className="text-slate-800 font-semibold">{assignerDisplayName}</strong>
                                   {assignment.assigned_by_role && (
-                                    <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.2 text-[9px] font-bold text-slate-600 uppercase">
+                                    <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.2 text-[12px] font-bold text-slate-600 uppercase">
                                       {assignment.assigned_by_role}
                                     </span>
                                   )}
@@ -311,7 +311,7 @@ export default function OverdueInvoicePreviewModal({
                               <div>
                                 <div className="flex items-center gap-2">
                                   <p className="text-xs font-bold text-slate-900">{staffDisplayName}</p>
-                                  <span className="text-[10px] text-slate-500 font-mono">({assignment.assigned_to})</span>
+                                  <span className="text-[12px] text-slate-500 font-sans tabular-nums">({assignment.assigned_to})</span>
                                 </div>
                               </div>
                             )}
@@ -319,7 +319,7 @@ export default function OverdueInvoicePreviewModal({
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               {!isAssignmentEvent && statusLabel && (
                               <span
-                                className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-bold ${followUpStatusBadge(
+                                className={`inline-flex rounded border px-2 py-0.5 text-[12px] font-bold ${followUpStatusBadge(
                                   assignment.follow_up_status
                                 )}`}
                               >
@@ -327,19 +327,19 @@ export default function OverdueInvoicePreviewModal({
                               </span>
                               )}
                               {assignment.follow_up_action && (
-                                <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                                <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700 border border-blue-200">
                                   {t("overdue.viaChannel", "Via")} {followUpActionLabel(assignment.follow_up_action, t)}
                                 </span>
                               )}
                               {hasPayment && (
-                                <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-[12px] font-bold text-emerald-700 border border-emerald-200">
                                   {t("overdue.paidBadge", "Paid:")} {formatRupiah(assignment.payment_amount!)}
                                 </span>
                               )}
                             </div>
                           </div>
 
-                          <span className="shrink-0 text-[11px] text-slate-400">
+                          <span className="shrink-0 text-[12px] text-slate-400">
                             {new Date(assignment.assigned_at).toLocaleDateString(language === "id" ? "id-ID" : "en-US", {
                               day: "2-digit",
                               month: "short",
@@ -349,7 +349,7 @@ export default function OverdueInvoicePreviewModal({
                         </div>
 
                         {assignment.promise_date && (
-                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                          <p className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-amber-700">
                             <Calendar className="h-3.5 w-3.5" />
                             <span>{t("overdue.promiseToPayLabel", "Promise to Pay:")} {formatDate(assignment.promise_date, language)}</span>
                           </p>
@@ -366,7 +366,7 @@ export default function OverdueInvoicePreviewModal({
                             href={assignment.attachment_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition"
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[12px] font-semibold text-blue-700 hover:bg-blue-100 transition"
                           >
                             <Paperclip className="h-3 w-3" />
                             <span>{t("common.viewAttachment", "View Attachment")}</span>

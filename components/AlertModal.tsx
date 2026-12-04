@@ -44,7 +44,7 @@ export const SuccessAlertModal: React.FC<SuccessAlertModalProps> = ({
         </div>
 
         {/* Title & Message */}
-        <h3 className="text-lg font-bold text-slate-900 font-heading">{title}</h3>
+        <h3 className="text-xl font-bold text-slate-900 font-heading">{title}</h3>
         {message && (
           <p className="text-xs text-slate-600 mt-2 leading-relaxed font-medium">
             {message}
@@ -106,12 +106,12 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
       {/* Modal card with 2px solid red border */}
       <div className="w-full max-w-sm rounded-3xl border-2 border-[#DC2626] bg-white p-7 text-center shadow-2xl animate-in zoom-in-95 duration-150 font-sans">
         {/* Red outlined circle with question mark */}
-        <div className="size-16 rounded-full border-4 border-[#DC2626] mx-auto flex items-center justify-center mb-4 text-[#DC2626] text-3xl font-bold font-heading">
+        <div className="size-16 rounded-full border-4 border-[#DC2626] mx-auto flex items-center justify-center mb-4 text-[#DC2626] text-[32px] font-bold font-heading">
           ?
         </div>
 
         {/* Title & Message */}
-        <h3 className="text-lg font-bold text-slate-900 font-heading">{title}</h3>
+        <h3 className="text-xl font-bold text-slate-900 font-heading">{title}</h3>
         {message && (
           <div className="text-xs text-slate-600 mt-2 leading-relaxed">
             {message}

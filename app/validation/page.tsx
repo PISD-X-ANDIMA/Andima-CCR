@@ -276,7 +276,7 @@ export default function ValidationPage() {
       {/* Header disamakan persis dengan Tax Component Tracing */}
       <div className="-mt-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">
             {isEn ? "Validation" : "Validasi"}
           </h1>
           <p className="mt-1 text-sm font-medium text-slate-600">
@@ -349,18 +349,18 @@ export default function ValidationPage() {
                   <div className="mt-4 space-y-4">
                     <dl className="grid gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-4 sm:grid-cols-3">
                       <div>
-                        <dt className="text-[11px] font-medium text-slate-500">
+                        <dt className="text-[12px] font-medium text-slate-500">
                           {isEn ? "Validated by" : "Disahkan oleh"}
                         </dt>
                         <dd className="mt-1 space-y-0.5">
                           <p className="text-xs font-semibold text-slate-900">{validator.name}</p>
                           {validator.role && (
-                            <p className="text-[11px] leading-tight text-slate-500">{validator.role}</p>
+                            <p className="text-[12px] leading-tight text-slate-500">{validator.role}</p>
                           )}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] font-medium text-slate-500">
+                        <dt className="text-[12px] font-medium text-slate-500">
                           {isEn ? "Validated at" : "Waktu pengesahan"}
                         </dt>
                         <dd className="mt-1 text-xs font-medium text-slate-900">
@@ -368,7 +368,7 @@ export default function ValidationPage() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] font-medium text-slate-500">
+                        <dt className="text-[12px] font-medium text-slate-500">
                           {isEn ? "Notes" : "Catatan"}
                         </dt>
                         <dd className="mt-1 text-xs font-medium text-slate-900">
@@ -421,7 +421,7 @@ export default function ValidationPage() {
                     <p className="mt-2 text-xl font-bold tracking-tight text-[#102846] sm:text-2xl">
                       {item.value}
                     </p>
-                    <p className="mt-1.5 text-[11px] text-slate-400">{item.detail}</p>
+                    <p className="mt-1.5 text-[12px] text-slate-400">{item.detail}</p>
                   </div>
                 ))}
               </div>

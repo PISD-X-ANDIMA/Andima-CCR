@@ -225,7 +225,7 @@ export default function DashboardPage() {
       {/* Header disamakan persis dengan Tax Component Tracing (tidak ikut skeleton) */}
       <div className="-mt-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">
             {isEn ? "Dashboard" : "Beranda"}
           </h1>
           <p className="mt-1 text-sm font-medium text-slate-600">
@@ -284,7 +284,7 @@ export default function DashboardPage() {
                     <p className="mt-2 text-xl font-bold tracking-tight text-[#102846] sm:text-2xl">
                       {item.value}
                     </p>
-                    <p className="mt-1.5 text-[11px] text-slate-400">{item.detail}</p>
+                    <p className="mt-1.5 text-[12px] text-slate-400">{item.detail}</p>
                   </div>
                 ))}
               </div>

@@ -146,7 +146,7 @@ export function Workspace({
         <div className="mx-auto max-w-[1560px]">
           <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
+              <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">{title}</h1>
               <p className="mt-1 max-w-3xl text-sm font-medium leading-relaxed text-slate-700">{description}</p>
             </div>
             {action}
@@ -641,13 +641,13 @@ export function Kpis({ items }: { items: { label: string; value: ReactNode; deta
         >
           <p className="text-xs font-medium text-slate-500">{item.label}</p>
           <p
-            className={`mt-2 break-words text-lg font-bold tracking-tight sm:text-xl ${
+            className={`mt-2 break-words text-base font-bold tracking-tight sm:text-xl ${
               item.alert ? "text-rose-600" : "text-slate-900"
             }`}
           >
             {item.value}
           </p>
-          {item.detail && <p className="mt-1.5 text-[11px] text-slate-400">{item.detail}</p>}
+          {item.detail && <p className="mt-1.5 text-[12px] text-slate-400">{item.detail}</p>}
         </div>
       ))}
     </div>
@@ -951,7 +951,7 @@ export function Modal({
       className="fixed inset-0 m-auto max-h-[90vh] w-[min(95vw,1400px)] overflow-y-auto rounded-xl bg-white p-6 text-slate-800 shadow-2xl backdrop:bg-slate-950/50"
     >
       <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 id={id} className="text-lg font-bold">
+        <h2 id={id} className="font-heading text-xl font-bold">
           {title}
         </h2>
         <button

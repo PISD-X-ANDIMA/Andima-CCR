@@ -62,7 +62,7 @@ function PaymentTooltip({
       <p className="mb-1 font-semibold text-slate-900">{label ? monthLabel(label, language) : t("common.period", "Period")}</p>
       <div className="flex items-center justify-between gap-3">
         <span className="text-slate-500">{t("customerAnalytics.collectedPayment", "Collected Payment")}:</span>
-        <span className="font-mono font-bold text-blue-700">{money.format(value)}</span>
+        <span className="font-sans tabular-nums font-bold text-blue-700">{money.format(value)}</span>
       </div>
     </div>
   );
@@ -178,7 +178,7 @@ function CustomerPaymentTrendChart({
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  tick={{ fontSize: 11, fill: "#64748b" }}
+                  tick={{ fontSize: 12, fontFamily: "var(--font-inter), sans-serif", fill: "#64748b" }}
                   tickFormatter={(period: string) => monthLabel(period, language)}
                 />
                 <YAxis
@@ -188,7 +188,7 @@ function CustomerPaymentTrendChart({
                   tickLine={false}
                   axisLine={false}
                   tickMargin={6}
-                  tick={{ fontSize: 10, fill: "#64748b" }}
+                  tick={{ fontSize: 12, fontFamily: "var(--font-inter), sans-serif", fill: "#64748b" }}
                   tickFormatter={(val: number) => `Rp ${compactMoney.format(val)}`}
                 />
                 <Tooltip content={<PaymentTooltip />} />
@@ -220,7 +220,7 @@ function CustomerPaymentTrendChart({
                 <h3 className="text-sm font-bold text-slate-900 font-heading">
                   {t("customerAnalytics.recentPaymentsTitle", "Recent Settled Payments")}
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[12px] text-slate-500">
                   {customerName || t("common.customer", "Customer")} · {t("customerAnalytics.recentPaymentsSubtitle", "Invoices settled through overdue collections & direct payments")}
                 </p>
               </div>
@@ -256,7 +256,7 @@ function CustomerPaymentTrendChart({
                 <div className="flex h-48 flex-col items-center justify-center text-center text-slate-400">
                   <History className="size-8 mb-2 opacity-40" />
                   <p className="text-xs font-semibold text-slate-600">{t("customerAnalytics.noRecentPayments", "No settled payments recorded yet")}</p>
-                  <p className="text-[11px] mt-0.5 text-slate-400">
+                  <p className="text-[12px] mt-0.5 text-slate-400">
                     {t("customerAnalytics.noRecentPaymentsDetail", "Settlements processed via Overdue Alerts or invoice payments will appear here.")}
                   </p>
                 </div>
@@ -282,17 +282,17 @@ function CustomerPaymentTrendChart({
                           <td className="px-4 py-3 font-bold text-blue-700">
                             {p.invoice_number}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono font-bold text-slate-900">
+                          <td className="px-4 py-3 text-right font-sans tabular-nums font-bold text-slate-900">
                             {money.format(Number(p.amount) || 0)}
                           </td>
                           <td className="px-4 py-3 font-medium text-slate-600">
                             {p.payment_date || "-"}
                           </td>
-                          <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                          <td className="px-4 py-3 font-sans tabular-nums text-[12px] text-slate-500">
                             {p.reference_no || "-"}
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[12px] font-bold text-emerald-700">
                               <Check className="size-3" />
                               {t("common.paid", "Paid")}
                             </span>
@@ -307,7 +307,7 @@ function CustomerPaymentTrendChart({
 
             {/* Footer */}
             <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3.5 bg-slate-50/50">
-              <span className="text-[11px] font-medium text-slate-500">
+              <span className="text-[12px] font-medium text-slate-500">
                 {t("customerAnalytics.totalRecordedPayments", "Total {count} recorded payments", { count: recentPayments.length })}
               </span>
               <button

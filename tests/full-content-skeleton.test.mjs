@@ -91,7 +91,7 @@ test("Client pages render full layout skeletons on initial load/refresh and targ
   assert.match(overdueAlert, /<InvoiceTable/);
 });
 
-test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards without Overdue Alerts panel", () => {
+test("SalesOverviewFullSkeleton matches single 380px chart, 2-col cost charts, and 10 macro/tax cards without Overdue Alerts panel", () => {
   const fullContent = fs.readFileSync("components/skeletons/FullContentSkeletons.tsx", "utf8");
   const start = fullContent.indexOf("export function SalesOverviewFullSkeleton");
   const end = fullContent.indexOf("export function CustomerAnalyticsFullSkeleton");
@@ -99,12 +99,13 @@ test("SalesOverviewFullSkeleton matches single 380px chart above 4 macro cards w
 
   assert.match(block, /mx-auto w-full/);
   assert.match(block, /h-\[380px\]/);
-  assert.match(block, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.match(block, /sm:grid-cols-2 lg:grid-cols-5/);
+  assert.match(block, /count=\{10\}/);
   assert.doesNotMatch(block, /Overdue Alerts Panel Skeleton/);
   assert.doesNotMatch(block, /4 Charts Grid Skeleton/);
   assert.ok(
     block.indexOf("h-[380px]") < block.indexOf("SkeletonMetricGrid"),
-    "Chart skeleton must appear above 4 macro cards skeleton"
+    "Chart skeleton must appear above 10 macro/tax cards skeleton"
   );
 });
 

@@ -404,7 +404,7 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
 
         {/* Calendar Nav: Month Year < > */}
         <div className="flex items-center justify-between mb-3 px-1">
-          <h3 className="text-[15px] font-bold text-slate-900 font-heading">
+          <h3 className="text-[16px] font-bold text-slate-900 font-heading">
             {monthNames[viewMonth]} {viewYear}
           </h3>
           <div className="flex items-center gap-1.5">
@@ -482,7 +482,7 @@ export const PeriodRangeCalendarModal: React.FC<PeriodRangeCalendarModalProps> =
 
         {/* Selected Period Info */}
         <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-2.5 text-center">
-          <p className="text-[11px] text-slate-500 font-medium">
+          <p className="text-[12px] text-slate-500 font-medium">
             {selecting === "start" ? "Click a date to select start month" : "Click a date to select end month"}
           </p>
           <p className="text-xs font-bold text-slate-800 mt-0.5">

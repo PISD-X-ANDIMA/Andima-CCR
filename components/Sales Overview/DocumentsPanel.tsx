@@ -116,7 +116,7 @@ export function RecentDocumentsPanel({
         ) : (
           <>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 font-heading">{t("salesOverview.recentDocuments", "Recent Documents")}</h2>
+              <h2 className="text-base font-bold text-slate-900 font-heading">{t("salesOverview.recentDocuments", "Recent Documents")}</h2>
               <p className="text-xs text-slate-500">{t("salesOverview.fiveLatest", "Five latest uploaded files.")}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
@@ -175,7 +175,7 @@ export function RecentDocumentsPanel({
                     <span className="block truncate font-semibold text-slate-900" title={document.file_name}>
                       {document.file_name}
                     </span>
-                    <span className="text-[11px] text-slate-400">{numberFormatter.format(document.file_size_bytes)} bytes</span>
+                    <span className="text-[12px] text-slate-400">{numberFormatter.format(document.file_size_bytes)} bytes</span>
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs font-semibold text-slate-700">
                     {formatDocumentPeriod(document.data_period_start, document.data_period_end, language)}
@@ -184,7 +184,7 @@ export function RecentDocumentsPanel({
                   <td className="whitespace-nowrap px-3.5 py-3 sm:px-5 text-xs text-slate-500">{dateFormatter.format(new Date(document.uploaded_at))}</td>
                   <td className="whitespace-nowrap px-3.5 py-3 sm:px-5">
                     <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                      className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
                         document.validation_status === "validated"
                           ? "bg-teal-50 text-teal-700"
                           : document.validation_status === "rejected"
@@ -552,7 +552,7 @@ export function DocumentPreviewModal({ documentId, onClose }: { documentId: stri
                         {pageErrors.map((item, index) => (
                           <tr key={`${item.error_code}-${item.row_number}-${index}`}>
                             <td className="whitespace-nowrap px-3 py-2">
-                              <span className={`rounded px-2 py-1 text-[10px] font-bold ${item.severity === "WARNING" ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-800"}`}>
+                              <span className={`rounded px-2 py-1 text-[12px] font-bold ${item.severity === "WARNING" ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-800"}`}>
                                 {item.severity ?? "ERROR"}
                               </span>
                             </td>

@@ -66,11 +66,11 @@ export default function KpiSummaryCards({ kpi }: KpiSummaryCardsProps) {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="mb-2 text-xs font-semibold text-slate-500 font-heading">{card.label}</p>
-              <p className={`break-words text-lg sm:text-xl font-bold tracking-tight tabular-nums font-heading ${card.color}`}>{card.value}</p>
+              <p className={`break-words text-xl font-bold tracking-tight tabular-nums font-sans ${card.color}`}>{card.value}</p>
             </div>
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${card.iconBg}`}>{card.icon}</span>
           </div>
-          <p className="mt-4 text-[11px] font-medium text-slate-500">{card.detail}</p>
+          <p className="mt-4 text-[12px] font-medium text-slate-500">{card.detail}</p>
         </section>
       ))}
     </div>

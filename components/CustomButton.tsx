@@ -39,7 +39,7 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
   return (
     <button
       disabled={isButtonDisabled}
-      className={`h-[56px] px-6 rounded-2xl font-bold text-lg tracking-wide transition-all duration-150 flex items-center justify-center select-none ${
+      className={`h-[56px] px-6 rounded-2xl font-bold text-[16px] tracking-wide transition-all duration-150 flex items-center justify-center select-none ${
         fullWidth ? "w-full" : "w-auto"
       } ${getVariantStyles()} ${className}`}
       {...props}

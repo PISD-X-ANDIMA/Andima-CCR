@@ -364,12 +364,12 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                 <div
                   role="group"
                   aria-label={t("nav.selectLanguage", "Select language")}
-                  className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[11px] font-medium"
+                  className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[12px] font-medium"
                 >
                   <button
                     type="button"
                     onClick={() => setLanguage("en")}
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+                    className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${
                       language === "en"
                         ? "bg-white text-[#121B2E] shadow-2xs font-bold"
                         : "text-[#424753] hover:text-[#121B2E]"
@@ -382,7 +382,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                   <button
                     type="button"
                     onClick={() => setLanguage("id")}
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] transition-all cursor-pointer ${
+                    className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${
                       language === "id"
                         ? "bg-white text-[#121B2E] shadow-2xs font-bold"
                         : "text-[#424753] hover:text-[#121B2E]"
@@ -436,7 +436,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 font-heading">
                         <AlertTriangle className="size-4" /> {t("overdue.internalAlert", "Internal Overdue Alert")}
                       </span>
-                      <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${riskClasses(invoice.risk_status)}`}>
+                      <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${riskClasses(invoice.risk_status)}`}>
                         {invoice.risk_status === "High Risk"
                           ? t("overdue.riskHigh", "High Risk")
                           : invoice.risk_status === "Medium Risk"
@@ -445,7 +445,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                               ? t("overdue.riskWatchlist", "Watchlist")
                               : invoice.risk_status}
                       </span>
-                      <span className={`inline-flex rounded px-2 py-0.5 text-[11px] font-bold ${agingClasses(invoice.days_overdue)}`}>
+                      <span className={`inline-flex rounded px-2 py-0.5 text-[12px] font-bold ${agingClasses(invoice.days_overdue)}`}>
                         {t("overdue.colAging", "Aging")}: {invoice.days_overdue} {t("common.days", "Days")}
                       </span>
                     </div>
@@ -453,28 +453,28 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                     <h1 className="mt-2 text-xl font-bold text-slate-950 font-heading sm:text-2xl">
                       {invoice.customer_name}
                     </h1>
-                    <p className="mt-1 text-xs font-mono text-slate-500">
+                    <p className="mt-1 text-xs font-sans tabular-nums text-slate-500">
                       {t("overdue.invoiceNoLabel", "Invoice No.:")} <strong className="text-slate-800">{invoice.invoice_number}</strong> · {t("common.dueDate", "Due Date")}:{" "}
                       <strong className="text-slate-800">{formatDate(invoice.due_date, language)}</strong>
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="mt-0.5 text-[12px] text-slate-500">
                       {hasContact
                         ? `${contactName || t("overdue.customerContact", "Customer Contact")}${rawPhone ? ` (${rawPhone})` : ""}`
                         : t("overdue.contactUnavailable", "Contact not available")}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
+                    <p className="mt-0.5 text-[12px] text-slate-400">
                       NPWP: {invoice.npwp || "-"}
                     </p>
                   </div>
 
                   <div className="flex flex-col items-start md:items-end gap-1.5 rounded-xl border border-red-100 bg-red-50/60 p-4">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+                    <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-heading">
                       {t("overdue.totalOutstanding", "Total Outstanding")}
                     </span>
                     <span className="text-2xl font-extrabold text-red-600 font-heading">
                       {formatRupiah(invoice.amount_overdue)}
                     </span>
-                    <span className="text-[10px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</span>
+                    <span className="text-[12px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</span>
                   </div>
                 </div>
 
@@ -489,7 +489,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900">{picName}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[12px] text-slate-500">
                         {picName === "-" ? t("overdue.noPicAssigned", "No PIC assigned yet") : t("overdue.registeredOfficer", "Registered Collection Officer")}
                         {assignedStaff ? ` · ID: ${assignedStaff.employee_id}` : ""}
                       </p>
@@ -551,7 +551,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                         {t("overdue.followUpFormTitle", "Follow-up Progress Form")}
                       </h2>
                     </div>
-                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
+                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[12px] font-bold text-blue-700">
                       {t("overdue.recordProgressBadge", "Record Progress")}
                     </span>
                   </div>
@@ -618,7 +618,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                                     {item.label}
                                   </span>
                                 </div>
-                                <span className="mt-1 text-[10px] text-slate-500">{item.desc}</span>
+                                <span className="mt-1 text-[12px] text-slate-500">{item.desc}</span>
                               </button>
                             );
                           })}
@@ -676,7 +676,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                           />
                         </div>
                         {paymentAmount && Number(paymentAmount) > 0 && (
-                          <p className="mt-1 text-[11px] font-bold text-emerald-700">
+                          <p className="mt-1 text-[12px] font-bold text-emerald-700">
                             {t("overdue.recordedAmountLabel", "Recorded amount:")} {formatRupiah(Number(paymentAmount))}
                           </p>
                         )}
@@ -722,7 +722,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                             ? t("overdue.proofOfPaymentLabel", "Proof of Payment / Settlement (Required)")
                             : t("overdue.evidenceLabel", "Evidence Attachment (Chat Screenshot / Photo / Document)")}
                         </label>
-                        <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="text-[12px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                           {t("overdue.maxFileSizeBadge", "Maximum 5MB")}
                         </span>
                       </div>
@@ -805,7 +805,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                       {t("overdue.historyTitle", "Activity & Follow-up History")}
                     </h2>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[12px] font-bold text-slate-700">
                     {assignmentHistory.length} {t("overdue.records", "Records")}
                   </span>
                 </div>
@@ -814,7 +814,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                   <div className="py-10 text-center text-slate-400">
                     <History className="size-8 mx-auto mb-2 opacity-50" />
                     <p className="text-xs font-semibold text-slate-600">{t("overdue.noHistoryYet", "No follow-up history yet")}</p>
-                    <p className="text-[11px] mt-0.5">{t("overdue.historyEmptyDesc", "Notes submitted via the form above will be saved and displayed here.")}</p>
+                    <p className="text-[12px] mt-0.5">{t("overdue.historyEmptyDesc", "Notes submitted via the form above will be saved and displayed here.")}</p>
                   </div>
                 ) : (
                   <div className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-4 py-2">
@@ -835,12 +835,12 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                                   <p className="text-xs font-bold text-slate-900">{t("overdue.collectionPicAssignment", "Collection PIC Assignment")}</p>
                                   <p className="mt-0.5 text-xs text-slate-700">
                                     {t("overdue.assignedTo", "Assigned to:")} <strong className="text-blue-900 font-bold">{staffDisplayName}</strong>{" "}
-                                    <span className="text-[11px] text-slate-500 font-mono">({record.assigned_to})</span>
+                                    <span className="text-[12px] text-slate-500 font-sans tabular-nums">({record.assigned_to})</span>
                                   </p>
-                                  <p className="text-[11px] text-slate-500">
+                                  <p className="text-[12px] text-slate-500">
                                     {t("overdue.assignedBy", "Assigned by:")} <strong className="text-slate-800 font-semibold">{assignerDisplayName}</strong>
                                     {record.assigned_by_role && (
-                                      <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.2 text-[9px] font-bold text-slate-600 uppercase">
+                                      <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.2 text-[12px] font-bold text-slate-600 uppercase">
                                         {record.assigned_by_role}
                                       </span>
                                     )}
@@ -850,7 +850,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                                 <div>
                                   <div className="flex items-center gap-2">
                                     <p className="text-xs font-bold text-slate-900">{staffDisplayName}</p>
-                                    <span className="text-[10px] text-slate-500 font-mono">({record.assigned_to})</span>
+                                    <span className="text-[12px] text-slate-500 font-sans tabular-nums">({record.assigned_to})</span>
                                   </div>
                                 </div>
                               )}
@@ -858,7 +858,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                 {!isAssignmentEvent && statusLabel && (
                                   <span
-                                    className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-bold ${followUpStatusBadge(
+                                    className={`inline-flex rounded border px-2 py-0.5 text-[12px] font-bold ${followUpStatusBadge(
                                       record.follow_up_status
                                     )}`}
                                   >
@@ -866,19 +866,19 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                                   </span>
                                 )}
                                 {record.follow_up_action && (
-                                  <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200">
+                                  <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700 border border-blue-200">
                                     {t("overdue.viaChannel", "Via")} {followUpActionLabel(record.follow_up_action, t)}
                                   </span>
                                 )}
                                 {hasPayment && (
-                                  <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                                  <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-[12px] font-bold text-emerald-700 border border-emerald-200">
                                     {t("overdue.paidBadge", "Paid:")} {formatRupiah(record.payment_amount!)}
                                   </span>
                                 )}
                               </div>
                             </div>
 
-                            <span className="shrink-0 text-[11px] text-slate-400">
+                            <span className="shrink-0 text-[12px] text-slate-400">
                               {new Date(record.assigned_at).toLocaleDateString(language === "id" ? "id-ID" : "en-US", {
                                 day: "2-digit",
                                 month: "short",
@@ -888,7 +888,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                           </div>
 
                           {record.promise_date && (
-                            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                            <p className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-amber-700">
                               <Calendar className="size-3.5" />
                               <span>{t("overdue.promiseToPayLabel", "Promise to Pay:")} {formatDate(record.promise_date, language)}</span>
                             </p>
@@ -905,7 +905,7 @@ export default function OverdueInvoiceCreateView({ invoiceId }: OverdueInvoiceCr
                               href={record.attachment_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition"
+                              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[12px] font-semibold text-blue-700 hover:bg-blue-100 transition"
                             >
                               <Paperclip className="size-3" />
                               <span>{t("overdue.viewAttachment", "View Attachment")}</span>

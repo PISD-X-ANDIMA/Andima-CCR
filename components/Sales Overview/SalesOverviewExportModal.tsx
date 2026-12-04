@@ -9,7 +9,8 @@ import {
   Table,
   X,
 } from "lucide-react";
-import type { AlertRow, MacroPoint, MacroSummary, RecentDocument } from "./SalesOverview";
+import type { AlertRow, MacroPoint, MacroSummary, RecentDocument, TaxSummary } from "./SalesOverview";
+import type { CustomerCostBreakdownItem } from "./CustomerCostCharts";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { showError, showToast } from "@/lib/swal";
 
@@ -19,6 +20,8 @@ interface SalesOverviewExportModalProps {
   open: boolean;
   onClose: () => void;
   summary: MacroSummary;
+  taxSummary?: TaxSummary | null;
+  costBreakdown?: CustomerCostBreakdownItem[];
   series: MacroPoint[];
   startPeriod: string;
   endPeriod: string;
@@ -51,6 +54,8 @@ export default function SalesOverviewExportModal({
   open,
   onClose,
   summary,
+  taxSummary = null,
+  costBreakdown = [],
   series,
   startPeriod,
   endPeriod,
@@ -62,20 +67,27 @@ export default function SalesOverviewExportModal({
   // Export Format State
   const [exportFormat, setExportFormat] = useState<ExportFormat>(defaultFormat);
 
-  // Checklist states
+  // Checklist states (10 KPI cards)
   const [selectedCards, setSelectedCards] = useState({
-    salesProfit: true,
+    revenue: true,
     cost: true,
+    salesProfit: true,
     outstanding: true,
-    netMargin: true,
+    taxBaseDpp: true,
+    vat11: true,
+    whtPph23: true,
+    otherTax: true,
+    dipIata: true,
+    totalTaxPaid: true,
   });
 
   // Section 2: Unified Monthly Financial Performance Trend (1 checklist)
   const [includePerformanceTrend, setIncludePerformanceTrend] = useState(true);
 
-  // Section 3 & 4
+  // Section 3, 4 & 5
   const [includeAlerts, setIncludeAlerts] = useState(true);
   const [includeDocuments, setIncludeDocuments] = useState(true);
+  const [includeCustomerCostBreakdown, setIncludeCustomerCostBreakdown] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
 
   // Filter series to the active period
@@ -90,33 +102,64 @@ export default function SalesOverviewExportModal({
   const toggleAllCards = () => {
     const nextState = !allCardsChecked;
     setSelectedCards({
-      salesProfit: nextState,
+      revenue: nextState,
       cost: nextState,
+      salesProfit: nextState,
       outstanding: nextState,
-      netMargin: nextState,
+      taxBaseDpp: nextState,
+      vat11: nextState,
+      whtPph23: nextState,
+      otherTax: nextState,
+      dipIata: nextState,
+      totalTaxPaid: nextState,
     });
   };
 
   const selectAllEverything = () => {
-    setSelectedCards({ salesProfit: true, cost: true, outstanding: true, netMargin: true });
+    setSelectedCards({
+      revenue: true,
+      cost: true,
+      salesProfit: true,
+      outstanding: true,
+      taxBaseDpp: true,
+      vat11: true,
+      whtPph23: true,
+      otherTax: true,
+      dipIata: true,
+      totalTaxPaid: true,
+    });
     setIncludePerformanceTrend(true);
     setIncludeAlerts(true);
     setIncludeDocuments(true);
+    setIncludeCustomerCostBreakdown(true);
   };
 
   const deselectAllEverything = () => {
-    setSelectedCards({ salesProfit: false, cost: false, outstanding: false, netMargin: false });
+    setSelectedCards({
+      revenue: false,
+      cost: false,
+      salesProfit: false,
+      outstanding: false,
+      taxBaseDpp: false,
+      vat11: false,
+      whtPph23: false,
+      otherTax: false,
+      dipIata: false,
+      totalTaxPaid: false,
+    });
     setIncludePerformanceTrend(false);
     setIncludeAlerts(false);
     setIncludeDocuments(false);
+    setIncludeCustomerCostBreakdown(false);
   };
 
-  const totalSelectableCount = 7; // 4 cards + 1 trend + 1 alerts + 1 documents
+  const totalSelectableCount = 14; // 10 cards + 1 trend + 1 alerts + 1 documents + 1 customer cost breakdown
   const selectedCount =
     Object.values(selectedCards).filter(Boolean).length +
     (includePerformanceTrend ? 1 : 0) +
     (includeAlerts ? 1 : 0) +
-    (includeDocuments ? 1 : 0);
+    (includeDocuments ? 1 : 0) +
+    (includeCustomerCostBreakdown ? 1 : 0);
 
   const isAllSelected = selectedCount === totalSelectableCount;
   const isPartiallySelected = selectedCount > 0 && selectedCount < totalSelectableCount;
@@ -131,12 +174,13 @@ export default function SalesOverviewExportModal({
 
   const anyCardsSelected = Object.values(selectedCards).some(Boolean);
 
-  type PreviewSectionKey = "cards" | "charts" | "alerts" | "documents";
+  type PreviewSectionKey = "cards" | "charts" | "alerts" | "documents" | "customerCost";
 
   const previewPages = useMemo(() => {
     const active: PreviewSectionKey[] = [];
-    if (anyCardsSelected && summary) active.push("cards");
+    if (anyCardsSelected && (summary || taxSummary)) active.push("cards");
     if (includePerformanceTrend && filteredSeries.length > 0) active.push("charts");
+    if (includeCustomerCostBreakdown && costBreakdown.length > 0) active.push("customerCost");
     if (includeAlerts && alerts.length > 0) active.push("alerts");
     if (includeDocuments && documents.length > 0) active.push("documents");
 
@@ -144,21 +188,12 @@ export default function SalesOverviewExportModal({
       return [active];
     }
 
-    if (active.length === 3) {
-      if (active.includes("cards") && active.includes("charts")) {
-        return [["cards", "charts"], active.filter((s) => s !== "cards" && s !== "charts")];
-      }
-      return [[active[0]], active.slice(1)];
+    const pages: PreviewSectionKey[][] = [];
+    for (let i = 0; i < active.length; i += 2) {
+      pages.push(active.slice(i, i + 2));
     }
-
-    // active.length === 4 (Semua komponen aktif):
-    // Halaman 1: cards + charts (Ringkasan Finansial Eksekutif)
-    // Halaman 2: alerts + documents (Operasional & Kepatuhan)
-    return [
-      ["cards", "charts"],
-      ["alerts", "documents"],
-    ];
-  }, [anyCardsSelected, summary, includePerformanceTrend, filteredSeries, includeAlerts, alerts, includeDocuments, documents]);
+    return pages;
+  }, [anyCardsSelected, summary, taxSummary, includePerformanceTrend, filteredSeries, includeCustomerCostBreakdown, costBreakdown, includeAlerts, alerts, includeDocuments, documents]);
 
   if (!open) return null;
 
@@ -229,66 +264,82 @@ export default function SalesOverviewExportModal({
       y += 7;
 
       // 1. CARDS SECTION (Clean Box Borders, No Fill, All Black Text)
-      if (anyCardsSelected && summary) {
+      if (anyCardsSelected && (summary || taxSummary)) {
         checkPageBreak(38);
         pdf.setFont("helvetica", "bold");
         pdf.setFontSize(10);
         pdf.setTextColor(0, 0, 0);
-        pdf.text("1. FINANCIAL METRICS SUMMARY", left, y);
+        pdf.text("1. FINANCIAL & TAX METRICS SUMMARY", left, y);
         y += 5;
 
-        // Build list of active cards
-        const cardItems = [];
-        if (selectedCards.salesProfit) {
-          cardItems.push({ label: "SALES PROFIT PERIOD", value: money.format(summary.sales_profit ?? 0), note: "Total Revenue - Cost" });
+        const cardItems: Array<{ label: string; value: string; note: string }> = [];
+        if (selectedCards.revenue) {
+          cardItems.push({ label: "REVENUE", value: money.format(summary?.revenue ?? 0), note: "Total Validated Sales Revenue" });
         }
         if (selectedCards.cost) {
-          cardItems.push({ label: "COST REQUIREMENT PERIOD", value: money.format(summary.cost ?? 0), note: "Total Operational Cost" });
+          cardItems.push({ label: "COST", value: money.format(summary?.cost ?? 0), note: "Total Operational Cost" });
+        }
+        if (selectedCards.salesProfit) {
+          cardItems.push({ label: "PROFIT", value: money.format(summary?.sales_profit ?? 0), note: "Total Revenue - Cost" });
         }
         if (selectedCards.outstanding) {
-          cardItems.push({ label: "OUTSTANDING PERIOD", value: money.format(summary.total_outstanding ?? 0), note: "Total Outstanding Receivables" });
+          cardItems.push({ label: "OUTSTANDING", value: money.format(summary?.total_outstanding ?? 0), note: "Total Uncollected Invoices" });
         }
-        if (selectedCards.netMargin) {
-          const ratio = summary.revenue ? `${((summary.sales_profit / summary.revenue) * 100).toFixed(1)}%` : "-";
-          cardItems.push({ label: "NET MARGIN RATIO", value: ratio, note: "Sales Margin Ratio" });
+        if (selectedCards.taxBaseDpp) {
+          cardItems.push({ label: "TAX BASE (DPP)", value: money.format(taxSummary?.tax_base_dpp ?? 0), note: "Tax Calculation Basis" });
+        }
+        if (selectedCards.vat11) {
+          cardItems.push({ label: "VAT (11%)", value: money.format(taxSummary?.vat_amount ?? 0), note: "Value-Added Tax" });
+        }
+        if (selectedCards.whtPph23) {
+          cardItems.push({ label: "WHT PPH 23 (2%)", value: money.format(taxSummary?.pph23_amount ?? 0), note: "Withheld by Customer" });
+        }
+        if (selectedCards.otherTax) {
+          cardItems.push({ label: "OTHER TAX", value: money.format(taxSummary?.other_tax_amount ?? 0), note: "PPh 22 / PPh 26 / Other Taxes" });
+        }
+        if (selectedCards.dipIata) {
+          cardItems.push({ label: "DIP IATA", value: money.format(taxSummary?.dip_iata_amount ?? 0), note: "IATA Organization" });
+        }
+        if (selectedCards.totalTaxPaid) {
+          cardItems.push({ label: "TOTAL TAX PAID", value: money.format(taxSummary?.total_tax_paid ?? 0), note: "VAT + WHT + Others Tax" });
         }
 
-        const cols = cardItems.length === 1 ? 1 : cardItems.length === 2 ? 2 : cardItems.length === 3 ? 3 : 2;
+        const cols = cardItems.length === 1 ? 1 : cardItems.length === 2 ? 2 : 3;
         const boxWidth = (right - left - (cols - 1) * 4) / cols;
         const boxHeight = 18;
 
         for (let i = 0; i < cardItems.length; i++) {
           const colIndex = i % cols;
-          const rowIndex = Math.floor(i / cols);
+          if (colIndex === 0 && i > 0) {
+            y += boxHeight + 4;
+            checkPageBreak(boxHeight + 6);
+          }
           const bx = left + colIndex * (boxWidth + 4);
-          const by = y + rowIndex * (boxHeight + 4);
+          const by = y;
 
-          // Card Box: Stroke only (No Background Color)
           pdf.setDrawColor(0, 0, 0);
           pdf.setLineWidth(0.25);
           pdf.roundedRect(bx, by, boxWidth, boxHeight, 1, 1, "S");
 
-          // Label
           pdf.setFont("helvetica", "bold");
           pdf.setFontSize(7);
           pdf.setTextColor(0, 0, 0);
           pdf.text(cardItems[i].label, bx + 3, by + 5);
 
-          // Value
           pdf.setFont("helvetica", "bold");
-          pdf.setFontSize(10);
+          pdf.setFontSize(9.5);
           pdf.setTextColor(0, 0, 0);
           pdf.text(cardItems[i].value, bx + 3, by + 11);
 
-          // Note
           pdf.setFont("helvetica", "normal");
           pdf.setFontSize(6.5);
           pdf.setTextColor(0, 0, 0);
           pdf.text(cardItems[i].note, bx + 3, by + 15);
         }
 
-        const totalRows = Math.ceil(cardItems.length / cols);
-        y += totalRows * (boxHeight + 4) + 4;
+        if (cardItems.length > 0) {
+          y += boxHeight + 6;
+        }
       }
 
       // 2. MONTHLY FINANCIAL PERFORMANCE TREND (Clean Lines, No Background)
@@ -498,6 +549,68 @@ export default function SalesOverviewExportModal({
         y += 4;
       }
 
+      // 5. CUSTOMER COST SHARE & COMPARISON (Clean Lines, No Background)
+      if (includeCustomerCostBreakdown && costBreakdown.length > 0) {
+        checkPageBreak(30);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(10);
+        pdf.setTextColor(0, 0, 0);
+        pdf.text(`5. CUSTOMER COST SHARE & COMPARISON (${costBreakdown.length} Customers)`, left, y);
+        y += 4;
+
+        const costCols: PdfColumnDef[] = [
+          { title: "No", width: 10, align: "center" },
+          { title: "Customer Name", width: 66, align: "left" },
+          { title: "Total Cost (IDR)", width: 42, align: "right" },
+          { title: "Tax Paid (IDR)", width: 42, align: "right" },
+          { title: "Share (%)", width: 22, align: "right" },
+        ];
+
+        const drawCostHeader = () => {
+          pdf.setDrawColor(0, 0, 0);
+          pdf.setLineWidth(0.3);
+          pdf.line(left, y, right, y);
+          pdf.line(left, y + 6.5, right, y + 6.5);
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(7.5);
+          pdf.setTextColor(0, 0, 0);
+          let curX = left;
+          for (const col of costCols) {
+            const tx = col.align === "right" ? curX + col.width - 2 : col.align === "center" ? curX + col.width / 2 : curX + 2;
+            pdf.text(col.title, tx, y + 4.5, { align: col.align });
+            curX += col.width;
+          }
+          y += 6.5;
+        };
+        drawCostHeader();
+
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7.5);
+        costBreakdown.forEach((row, idx) => {
+          checkPageBreak(6.5);
+          pdf.setTextColor(0, 0, 0);
+          const taxPaid = row.vat_amount + row.pph23_amount + row.other_tax_amount;
+          const cells = [
+            String(idx + 1),
+            (row.customer_name || "-").slice(0, 34),
+            money.format(row.total_cost),
+            money.format(taxPaid),
+            `${row.share_pct.toFixed(2)}%`,
+          ];
+          let rowX = left;
+          costCols.forEach((col, colIdx) => {
+            const tx = col.align === "right" ? rowX + col.width - 2 : col.align === "center" ? rowX + col.width / 2 : rowX + 2;
+            pdf.text(cells[colIdx], tx, y + 4.2, { align: col.align });
+            rowX += col.width;
+          });
+          pdf.setDrawColor(210, 215, 220);
+          pdf.setLineWidth(0.15);
+          pdf.line(left, y + 6, right, y + 6);
+          y += 6;
+        });
+        y += 4;
+      }
+
       // Footer disclaimer & page numbers on all pages (Pure Black)
       const totalPages = pdf.getNumberOfPages();
       for (let p = 1; p <= totalPages; p++) {
@@ -608,28 +721,45 @@ export default function SalesOverviewExportModal({
       };
 
       // 1. Financial Metrics Summary
-      if (anyCardsSelected && summary) {
-        worksheet.getCell(`A${currentRow}`).value = "1. FINANCIAL METRICS SUMMARY";
+      if (anyCardsSelected && (summary || taxSummary)) {
+        worksheet.getCell(`A${currentRow}`).value = "1. FINANCIAL & TAX METRICS SUMMARY";
         worksheet.getCell(`A${currentRow}`).font = { name: "Calibri", size: 10.5, bold: true, color: { argb: "FF0F172A" } };
         currentRow++;
 
-        worksheet.getRow(currentRow).values = ["Metric Component", "Nominal Value / Ratio", "Description"];
+        worksheet.getRow(currentRow).values = ["Metric Component", "Nominal Value", "Description"];
         styleHeaderRow(currentRow, 3);
         currentRow++;
 
         const metricRows: Array<[string, number | string, string, string]> = [];
-        if (selectedCards.salesProfit) {
-          metricRows.push(["Sales Profit Period", summary.sales_profit ?? 0, '"Rp"#,##0', "Total Revenue - Cost"]);
+        if (selectedCards.revenue) {
+          metricRows.push(["Revenue", summary?.revenue ?? 0, '"Rp"#,##0', "Total Validated Sales Revenue"]);
         }
         if (selectedCards.cost) {
-          metricRows.push(["Cost", summary.cost ?? 0, '"Rp"#,##0', "Total Operational Cost"]);
+          metricRows.push(["Cost", summary?.cost ?? 0, '"Rp"#,##0', "Total Operational Cost"]);
+        }
+        if (selectedCards.salesProfit) {
+          metricRows.push(["Profit", summary?.sales_profit ?? 0, '"Rp"#,##0', "Total Revenue - Cost"]);
         }
         if (selectedCards.outstanding) {
-          metricRows.push(["Outstanding Period", summary.total_outstanding ?? 0, '"Rp"#,##0', "Total Outstanding Receivables"]);
+          metricRows.push(["Outstanding", summary?.total_outstanding ?? 0, '"Rp"#,##0', "Total Uncollected Invoices"]);
         }
-        if (selectedCards.netMargin) {
-          const ratio = summary.revenue ? summary.sales_profit / summary.revenue : 0;
-          metricRows.push(["Net Margin Ratio", ratio, "0.0%", "Sales Margin Ratio"]);
+        if (selectedCards.taxBaseDpp) {
+          metricRows.push(["Tax Base (DPP)", taxSummary?.tax_base_dpp ?? 0, '"Rp"#,##0', "Tax Calculation Basis"]);
+        }
+        if (selectedCards.vat11) {
+          metricRows.push(["VAT (11%)", taxSummary?.vat_amount ?? 0, '"Rp"#,##0', "Value-Added Tax"]);
+        }
+        if (selectedCards.whtPph23) {
+          metricRows.push(["WHT PPh 23 (2%)", taxSummary?.pph23_amount ?? 0, '"Rp"#,##0', "Withheld by Customer"]);
+        }
+        if (selectedCards.otherTax) {
+          metricRows.push(["Other Tax", taxSummary?.other_tax_amount ?? 0, '"Rp"#,##0', "PPh 22 / PPh 26 / Other Taxes"]);
+        }
+        if (selectedCards.dipIata) {
+          metricRows.push(["DIP IATA", taxSummary?.dip_iata_amount ?? 0, '"Rp"#,##0', "IATA Organization"]);
+        }
+        if (selectedCards.totalTaxPaid) {
+          metricRows.push(["Total Tax Paid", taxSummary?.total_tax_paid ?? 0, '"Rp"#,##0', "VAT + WHT + Others Tax"]);
         }
 
         metricRows.forEach(([label, val, fmt, note], idx) => {
@@ -751,6 +881,51 @@ export default function SalesOverviewExportModal({
       worksheet.getColumn(4).width = 22;
       worksheet.getColumn(5).width = 26;
 
+      if (includeCustomerCostBreakdown && costBreakdown.length > 0) {
+        const costSheet = workbook.addWorksheet("Customer Cost Breakdown");
+        costSheet.getCell("A1").value = "CUSTOMER COST SHARE & COMPARISON";
+        costSheet.getCell("A1").font = { name: "Calibri", size: 13, bold: true, color: { argb: "FF0F172A" } };
+        costSheet.getRow(3).values = [
+          "No",
+          "Customer Name",
+          "Revenue",
+          "Tax Base (DPP)",
+          "VAT (11%)",
+          "WHT PPh 23 (2%)",
+          "Other Tax",
+          "Total Cost",
+          "Share (%)",
+        ];
+        const headerRow = costSheet.getRow(3);
+        headerRow.height = 24;
+        for (let c = 1; c <= 9; c++) {
+          const cell = headerRow.getCell(c);
+          cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E293B" } };
+          cell.alignment = { vertical: "middle" };
+        }
+        costBreakdown.forEach((item, idx) => {
+          const r = costSheet.getRow(idx + 4);
+          r.values = [
+            idx + 1,
+            item.customer_name,
+            item.revenue,
+            item.tax_base_dpp,
+            item.vat_amount,
+            item.pph23_amount,
+            item.other_tax_amount,
+            item.total_cost,
+            item.share_pct / 100,
+          ];
+          for (let c = 3; c <= 8; c++) r.getCell(c).numFmt = '"Rp"#,##0';
+          r.getCell(9).numFmt = "0.00%";
+        });
+        costSheet.getColumn(1).width = 6;
+        costSheet.getColumn(2).width = 34;
+        for (let c = 3; c <= 8; c++) costSheet.getColumn(c).width = 18;
+        costSheet.getColumn(9).width = 12;
+      }
+
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob);
@@ -790,22 +965,19 @@ export default function SalesOverviewExportModal({
       lines.push(`Export Date: ${new Date().toLocaleDateString(language === "id" ? "id-ID" : "en-US")}`);
       lines.push("");
 
-      if (anyCardsSelected && summary) {
-        lines.push("=== 1. FINANCIAL METRICS SUMMARY ===");
+      if (anyCardsSelected && (summary || taxSummary)) {
+        lines.push("=== 1. FINANCIAL & TAX METRICS SUMMARY ===");
         lines.push("Metric Component,Value,Description");
-        if (selectedCards.salesProfit) {
-          lines.push(`Sales Profit Period,${summary.sales_profit ?? 0},Total Revenue - Cost`);
-        }
-        if (selectedCards.cost) {
-          lines.push(`Cost,${summary.cost ?? 0},Total Operational Cost`);
-        }
-        if (selectedCards.outstanding) {
-          lines.push(`Outstanding Period,${summary.total_outstanding ?? 0},Total Outstanding Receivables`);
-        }
-        if (selectedCards.netMargin) {
-          const ratio = summary.revenue ? `${((summary.sales_profit / summary.revenue) * 100).toFixed(1)}%` : "0.0%";
-          lines.push(`Net Margin Ratio,${ratio},Sales Margin Ratio`);
-        }
+        if (selectedCards.revenue) lines.push(`Revenue,${summary?.revenue ?? 0},Total Validated Sales Revenue`);
+        if (selectedCards.cost) lines.push(`Cost,${summary?.cost ?? 0},Total Operational Cost`);
+        if (selectedCards.salesProfit) lines.push(`Profit,${summary?.sales_profit ?? 0},Total Revenue - Cost`);
+        if (selectedCards.outstanding) lines.push(`Outstanding,${summary?.total_outstanding ?? 0},Total Uncollected Invoices`);
+        if (selectedCards.taxBaseDpp) lines.push(`Tax Base (DPP),${taxSummary?.tax_base_dpp ?? 0},Tax Calculation Basis`);
+        if (selectedCards.vat11) lines.push(`VAT (11%),${taxSummary?.vat_amount ?? 0},Value-Added Tax`);
+        if (selectedCards.whtPph23) lines.push(`WHT PPh 23 (2%),${taxSummary?.pph23_amount ?? 0},Withheld by Customer`);
+        if (selectedCards.otherTax) lines.push(`Other Tax,${taxSummary?.other_tax_amount ?? 0},PPh 22 / PPh 26 / Other Taxes`);
+        if (selectedCards.dipIata) lines.push(`DIP IATA,${taxSummary?.dip_iata_amount ?? 0},IATA Organization`);
+        if (selectedCards.totalTaxPaid) lines.push(`Total Tax Paid,${taxSummary?.total_tax_paid ?? 0},VAT + WHT + Others Tax`);
         lines.push("");
       }
 
@@ -834,6 +1006,16 @@ export default function SalesOverviewExportModal({
         documents.forEach((d) => {
           const cleanName = d.file_name.replace(/"/g, '""');
           lines.push(`"${cleanName}","${d.document_type}","${d.uploaded_at.slice(0, 10)}","${d.validation_status}"`);
+        });
+        lines.push("");
+      }
+
+      if (includeCustomerCostBreakdown && costBreakdown.length > 0) {
+        lines.push(`=== 5. CUSTOMER COST SHARE & COMPARISON (${costBreakdown.length} Customers) ===`);
+        lines.push("Customer Name,Revenue,Tax Base (DPP),VAT (11%),WHT PPh 23 (2%),Other Tax,Total Cost,Share (%)");
+        costBreakdown.forEach((item) => {
+          const cleanName = item.customer_name.replace(/"/g, '""');
+          lines.push(`"${cleanName}",${item.revenue},${item.tax_base_dpp},${item.vat_amount},${item.pph23_amount},${item.other_tax_amount},${item.total_cost},${item.share_pct}`);
         });
       }
 
@@ -923,43 +1105,116 @@ export default function SalesOverviewExportModal({
   );
 
   const renderCardsSection = () => {
-    if (!anyCardsSelected || !summary) return null;
+    if (!anyCardsSelected || (!summary && !taxSummary)) return null;
     return (
       <div className="space-y-2">
         <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
-          1. Financial Metrics Summary
+          1. Financial &amp; Tax Metrics Summary
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {selectedCards.salesProfit && (
-            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
-              <p className="text-[9px] font-bold uppercase text-slate-600">Profit</p>
-              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary.sales_profit ?? 0)}</p>
-              <p className="text-[9px] text-slate-500">Total Revenue - Cost</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {selectedCards.revenue && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">Revenue</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary?.revenue ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">Total Validated Sales Revenue</p>
             </div>
           )}
           {selectedCards.cost && (
-            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
               <p className="text-[9px] font-bold uppercase text-slate-600">Cost</p>
-              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary.cost ?? 0)}</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary?.cost ?? 0)}</p>
               <p className="text-[9px] text-slate-500">Total Operational Cost</p>
             </div>
           )}
+          {selectedCards.salesProfit && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">Profit</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary?.sales_profit ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">Total Revenue - Cost</p>
+            </div>
+          )}
           {selectedCards.outstanding && (
-            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
               <p className="text-[9px] font-bold uppercase text-slate-600">Outstanding</p>
-              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary.total_outstanding ?? 0)}</p>
-              <p className="text-[9px] text-slate-500">Total Outstanding Receivables</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(summary?.total_outstanding ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">Total Uncollected Invoices</p>
             </div>
           )}
-          {selectedCards.netMargin && (
-            <div className="min-w-0 rounded border border-slate-300 bg-white p-2.5">
-              <p className="text-[9px] font-bold uppercase text-slate-600">Net Margin Ratio</p>
-              <p className="text-xs font-extrabold text-slate-950 mt-0.5">
-                {summary.revenue ? `${((summary.sales_profit / summary.revenue) * 100).toFixed(1)}%` : "-"}
-              </p>
-              <p className="text-[9px] text-slate-500">Sales Margin Ratio</p>
+          {selectedCards.taxBaseDpp && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">Tax Base (DPP)</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(taxSummary?.tax_base_dpp ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">Tax Calculation Basis</p>
             </div>
           )}
+          {selectedCards.vat11 && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">VAT (11%)</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(taxSummary?.vat_amount ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">Value-Added Tax</p>
+            </div>
+          )}
+          {selectedCards.whtPph23 && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">WHT PPh 23 (2%)</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(taxSummary?.pph23_amount ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">Withheld by Customer</p>
+            </div>
+          )}
+          {selectedCards.otherTax && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">Other Tax</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(taxSummary?.other_tax_amount ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">PPh 22 / PPh 26 / Other Taxes</p>
+            </div>
+          )}
+          {selectedCards.dipIata && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">DIP IATA</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(taxSummary?.dip_iata_amount ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">IATA Organization</p>
+            </div>
+          )}
+          {selectedCards.totalTaxPaid && (
+            <div className="min-w-0 rounded border border-slate-300 bg-white p-2">
+              <p className="text-[9px] font-bold uppercase text-slate-600">Total Tax Paid</p>
+              <p className="text-xs font-extrabold text-slate-950 mt-0.5 break-words">{money.format(taxSummary?.total_tax_paid ?? 0)}</p>
+              <p className="text-[9px] text-slate-500">VAT + WHT + Others Tax</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderCustomerCostSection = () => {
+    if (!includeCustomerCostBreakdown || costBreakdown.length === 0) return null;
+    return (
+      <div className="space-y-2">
+        <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
+          5. Customer Cost Share &amp; Comparison ({costBreakdown.length})
+        </h2>
+        <div className="overflow-x-auto rounded border border-slate-300">
+          <table className="w-full text-left text-[10px]">
+            <thead className="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th className="px-2 py-1.5">Customer</th>
+                <th className="px-2 py-1.5 text-right">Total Cost</th>
+                <th className="px-2 py-1.5 text-right">Tax Paid</th>
+                <th className="px-2 py-1.5 text-right">Share</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {costBreakdown.slice(0, 8).map((row) => (
+                <tr key={row.customer_name}>
+                  <td className="px-2 py-1 font-medium text-slate-800 truncate max-w-[160px]">{row.customer_name}</td>
+                  <td className="px-2 py-1 text-right font-semibold">{money.format(row.total_cost)}</td>
+                  <td className="px-2 py-1 text-right">{money.format(row.vat_amount + row.pph23_amount + row.other_tax_amount)}</td>
+                  <td className="px-2 py-1 text-right font-bold">{row.share_pct.toFixed(2)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     );
@@ -1202,18 +1457,18 @@ export default function SalesOverviewExportModal({
                   <span>{t("salesOverview.exportMetricCards", "1. Metric Cards")}</span>
                 </label>
                 <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-                  {Object.values(selectedCards).filter(Boolean).length}/4
+                  {Object.values(selectedCards).filter(Boolean).length}/10
                 </span>
               </div>
-              <div className="space-y-2 pl-5 text-xs text-slate-700">
+              <div className="grid grid-cols-1 gap-1.5 pl-5 text-xs text-slate-700">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={selectedCards.salesProfit}
-                    onChange={(e) => setSelectedCards({ ...selectedCards, salesProfit: e.target.checked })}
+                    checked={selectedCards.revenue}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, revenue: e.target.checked })}
                     className="size-3.5 accent-blue-600 cursor-pointer"
                   />
-                  <span>{t("salesOverview.salesProfit", "Profit")}</span>
+                  <span>{t("salesOverview.revenue", "Revenue")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -1227,6 +1482,15 @@ export default function SalesOverviewExportModal({
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
+                    checked={selectedCards.salesProfit}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, salesProfit: e.target.checked })}
+                    className="size-3.5 accent-blue-600 cursor-pointer"
+                  />
+                  <span>{t("salesOverview.salesProfit", "Profit")}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
                     checked={selectedCards.outstanding}
                     onChange={(e) => setSelectedCards({ ...selectedCards, outstanding: e.target.checked })}
                     className="size-3.5 accent-blue-600 cursor-pointer"
@@ -1236,11 +1500,56 @@ export default function SalesOverviewExportModal({
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={selectedCards.netMargin}
-                    onChange={(e) => setSelectedCards({ ...selectedCards, netMargin: e.target.checked })}
+                    checked={selectedCards.taxBaseDpp}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, taxBaseDpp: e.target.checked })}
                     className="size-3.5 accent-blue-600 cursor-pointer"
                   />
-                  <span>{t("salesOverview.netMarginRatio", "Net Margin Ratio")}</span>
+                  <span>{t("salesOverview.taxBaseDpp", "Tax Base (DPP)")}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedCards.vat11}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, vat11: e.target.checked })}
+                    className="size-3.5 accent-blue-600 cursor-pointer"
+                  />
+                  <span>{t("salesOverview.vat11", "VAT (11%)")}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedCards.whtPph23}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, whtPph23: e.target.checked })}
+                    className="size-3.5 accent-blue-600 cursor-pointer"
+                  />
+                  <span>{t("salesOverview.whtPph23", "WHT PPh 23 (2%)")}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedCards.otherTax}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, otherTax: e.target.checked })}
+                    className="size-3.5 accent-blue-600 cursor-pointer"
+                  />
+                  <span>{t("salesOverview.otherTax", "Other Tax")}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedCards.dipIata}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, dipIata: e.target.checked })}
+                    className="size-3.5 accent-blue-600 cursor-pointer"
+                  />
+                  <span>{t("salesOverview.dipIata", "DIP IATA")}</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedCards.totalTaxPaid}
+                    onChange={(e) => setSelectedCards({ ...selectedCards, totalTaxPaid: e.target.checked })}
+                    className="size-3.5 accent-blue-600 cursor-pointer"
+                  />
+                  <span>{t("salesOverview.totalTaxPaid", "Total Tax Paid")}</span>
                 </label>
               </div>
             </div>
@@ -1303,6 +1612,29 @@ export default function SalesOverviewExportModal({
                 </span>
               </label>
             </div>
+
+            {/* 5. Customer Cost Breakdown */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+              <label className="flex items-start justify-between gap-2 text-xs font-bold text-slate-900 cursor-pointer">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={includeCustomerCostBreakdown}
+                    onChange={(e) => setIncludeCustomerCostBreakdown(e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 rounded accent-blue-600 cursor-pointer"
+                  />
+                  <div className="min-w-0">
+                    <span className="font-bold text-slate-900">{t("salesOverview.exportCustomerCost", "5. Customer Cost Breakdown")}</span>
+                    <p className="text-[10px] font-normal text-slate-500 mt-0.5">
+                      {t("salesOverview.exportCustomerCostDesc", "Company Cost Share (%) & Cost Comparison per Customer")}
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 whitespace-nowrap rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                  {costBreakdown.length} {t("salesOverview.customersCount", "customers")}
+                </span>
+              </label>
+            </div>
           </aside>
 
           {/* Right Column: Live Document Preview */}
@@ -1343,6 +1675,7 @@ export default function SalesOverviewExportModal({
                       <React.Fragment key={sec}>
                         {sec === "cards" && renderCardsSection()}
                         {sec === "charts" && renderChartsSection()}
+                        {sec === "customerCost" && renderCustomerCostSection()}
                         {sec === "alerts" && renderAlertsSection()}
                         {sec === "documents" && renderDocumentsSection()}
                       </React.Fragment>

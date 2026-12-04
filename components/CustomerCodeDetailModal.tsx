@@ -73,7 +73,7 @@ export default function CustomerCodeDetailModal({ customerId, code, onClose }: P
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 md:px-6">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-400 font-heading">{t("customerAnalytics.codeDetailsTitle", "Customer Code Details")}</p>
-            <h2 id="customer-code-detail-title" className="mt-1 truncate text-lg font-bold text-slate-900 font-heading">{code}</h2>
+            <h2 id="customer-code-detail-title" className="mt-1 truncate text-xl font-bold text-slate-900 font-heading">{code}</h2>
             {detail?.aliases[0] && <p className="mt-1 truncate text-xs font-semibold text-slate-600">{detail.aliases[0].customer_name} <span className="font-medium text-slate-400">· {detail.aliases[0].customer_id}</span></p>}
             <p className="mt-1 text-xs text-slate-500">{t("customerAnalytics.codeDetailsSubtitle", "Validated Sales Overview and Outstanding Report.")}</p>
           </div>
@@ -88,7 +88,7 @@ export default function CustomerCodeDetailModal({ customerId, code, onClose }: P
             <div className="space-y-6">
               <div className="flex flex-wrap gap-2">
                 {detail.aliases.map((alias) => (
-                  <span key={alias.customer_id} className="rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">{alias.customer_name}{alias.customer_code ? ` · ${alias.customer_code}` : ""}</span>
+                  <span key={alias.customer_id} className="rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1 text-[12px] font-semibold text-blue-700">{alias.customer_name}{alias.customer_code ? ` · ${alias.customer_code}` : ""}</span>
                 ))}
               </div>
               <section>

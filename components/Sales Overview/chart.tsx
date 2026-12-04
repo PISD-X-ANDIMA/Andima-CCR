@@ -92,7 +92,7 @@ function MacroTooltip({
 function ChartLegend({ metrics }: { metrics: Metric[] }) {
   const { t } = useLanguage();
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold text-slate-500">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-semibold text-slate-500">
       {metrics.map((metric) => (
         <span key={metric} className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-full" style={{ backgroundColor: chartConfig[metric].color }} />
@@ -231,7 +231,7 @@ export function ChartAreaStacked({
                   padding={{ left: 12, right: 12 }}
                   interval="preserveStartEnd"
                   minTickGap={24}
-                  tick={{ fontSize: 10, fill: "#64748b" }}
+                  tick={{ fontSize: 12, fontFamily: "var(--font-inter), sans-serif", fill: "#64748b" }}
                   tickFormatter={(p: string) => monthLabel(p, isId)}
                 />
                 <YAxis
@@ -241,7 +241,7 @@ export function ChartAreaStacked({
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  tick={{ fontSize: 10, fill: "#64748b" }}
+                  tick={{ fontSize: 12, fontFamily: "var(--font-inter), sans-serif", fill: "#64748b" }}
                   tickFormatter={(value: number) => `Rp ${compactMoney.format(value)}`}
                 />
                 <Tooltip

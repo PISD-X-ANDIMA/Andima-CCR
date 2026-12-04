@@ -229,7 +229,7 @@ export const UserInput = forwardRef<HTMLInputElement, UserInputProps>(
             }}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
-            className={`w-full bg-transparent outline-none border-none text-[15px] leading-relaxed transition-colors ${getInputStyles()} ${className}`}
+            className={`w-full bg-transparent outline-none border-none text-[14px] leading-relaxed transition-colors ${getInputStyles()} ${className}`}
             {...props}
           />
 

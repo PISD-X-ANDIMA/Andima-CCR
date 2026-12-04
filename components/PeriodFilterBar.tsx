@@ -149,7 +149,7 @@ export function MonthRangePicker({
           <p className="text-xs font-semibold text-slate-700">
             {selecting === "start" ? t("salesOverview.selectStartMonth", "Select start month") : t("salesOverview.selectEndMonth", "Select end month")}
           </p>
-          <p className="mb-3 text-[11px] text-slate-500">
+          <p className="mb-3 text-[12px] text-slate-500">
             {t("salesOverview.customInstruction", "Click start month, then click end month to select period range.")}
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -172,7 +172,7 @@ export function MonthRangePicker({
               );
             })}
           </div>
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[10px] text-slate-500">
+          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-[12px] text-slate-500">
             <span>
               <i className="mr-1 inline-block size-2 rounded-sm bg-blue-200" />
               {t("salesOverview.start", "Start")}

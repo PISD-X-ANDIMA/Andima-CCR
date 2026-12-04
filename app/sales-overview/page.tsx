@@ -1,13 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import SalesOverview, { AlertRow, MacroPoint, MacroSummary, RecentDocument } from "@/components/Sales Overview/SalesOverview";
+import SalesOverview, { AlertRow, MacroPoint, MacroSummary, RecentDocument, TaxSummary } from "@/components/Sales Overview/SalesOverview";
+import type { CustomerCostBreakdownItem } from "@/components/Sales Overview/CustomerCostCharts";
 import Header from "@/components/Header";
 import { shiftPeriod } from "@/lib/salesOverviewPeriod";
 import { readJsonResponse, responseMessage } from "@/lib/clientHttp";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
-type ResponseBody = { data: { summary: MacroSummary; series: MacroPoint[]; alerts?: AlertRow[]; meta?: { can_upload?: boolean } } };
+type ResponseBody = {
+  data: {
+    summary: MacroSummary;
+    series: MacroPoint[];
+    alerts?: AlertRow[];
+    taxSummary?: TaxSummary;
+    costBreakdown?: CustomerCostBreakdownItem[];
+    meta?: { can_upload?: boolean };
+  };
+};
 type DocumentsBody = { data: RecentDocument[] };
 
 function currentMonth() {
@@ -25,6 +35,8 @@ export default function SalesOverviewPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
+  const [taxSummary, setTaxSummary] = useState<TaxSummary | null>(null);
+  const [costBreakdown, setCostBreakdown] = useState<CustomerCostBreakdownItem[]>([]);
   const [documents, setDocuments] = useState<RecentDocument[]>([]);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
 
@@ -50,6 +62,8 @@ export default function SalesOverviewPage() {
       setSummary(body.data.summary);
       setSeries(body.data.series);
       setAlerts(body.data.alerts ?? []);
+      setTaxSummary(body.data.taxSummary ?? null);
+      setCostBreakdown(body.data.costBreakdown ?? []);
       setDocuments(documentsResponse.ok ? documentsBody?.data ?? [] : []);
       setDocumentsError(documentsResponse.ok ? null : responseMessage(documentsBody, t("salesOverview.loadDocumentsError", "Failed to load documents list.")));
     } catch (reason) {
@@ -57,6 +71,8 @@ export default function SalesOverviewPage() {
       setSummary(null);
       setSeries([]);
       setAlerts([]);
+      setTaxSummary(null);
+      setCostBreakdown([]);
       setDocuments([]);
       setDocumentsError(reason instanceof Error ? reason.message : t("salesOverview.loadDocumentsError", "Failed to load documents list."));
       setError(reason instanceof Error ? reason.message : t("salesOverview.loadError", "Failed to load Sales Overview data."));
@@ -72,7 +88,7 @@ export default function SalesOverviewPage() {
   return (
     <>
       <Header pageName="Sales Overview" />
-      <SalesOverview summary={summary} series={series} startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={setStartPeriod} onEndPeriodChange={setEndPeriod} onRefresh={() => void load()} isLoading={isLoading} error={error} alerts={alerts} documents={documents} documentsLoading={isLoading} documentsError={documentsError} />
+      <SalesOverview summary={summary} series={series} startPeriod={startPeriod} endPeriod={endPeriod} onStartPeriodChange={setStartPeriod} onEndPeriodChange={setEndPeriod} onRefresh={() => void load()} isLoading={isLoading} error={error} alerts={alerts} taxSummary={taxSummary} costBreakdown={costBreakdown} documents={documents} documentsLoading={isLoading} documentsError={documentsError} />
     </>
   );
 }

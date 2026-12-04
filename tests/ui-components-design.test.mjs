@@ -323,7 +323,7 @@ test("SalesOverview and SalesOverviewExportModal adapt across mobile, 1220px, 14
   const sales = fs.readFileSync("components/Sales Overview/SalesOverview.tsx", "utf8");
   const exportModal = fs.readFileSync("components/Sales Overview/SalesOverviewExportModal.tsx", "utf8");
   assert.match(sales, /mx-auto w-full/);
-  assert.match(sales, /sm:grid-cols-2 lg:grid-cols-4/);
+  assert.match(sales, /sm:grid-cols-2 lg:grid-cols-5/);
   assert.match(sales, /min-w-0/);
   assert.match(exportModal, /overflow-y-auto md:overflow-hidden/);
 });

@@ -208,7 +208,7 @@ export default function LandingPage({ userName, roleLabel, canAccessCcr = true, 
             <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-300 backdrop-blur-sm">
               <Building2 className="h-3.5 w-3.5" /> {copy.badge}
             </span>
-            <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h2 className="text-[32px] font-extrabold tracking-tight text-white sm:text-[36px]">
               {copy.welcome} <span className="text-blue-400">ANDIMA</span>
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm font-medium text-slate-300 sm:mx-0">
@@ -247,7 +247,7 @@ export default function LandingPage({ userName, roleLabel, canAccessCcr = true, 
                       </span>
                     </div>
 
-                    <h3 className={`text-lg font-bold text-slate-900 transition-colors ${canOpen ? "group-hover:text-blue-600" : ""}`}>{module.title[currentLang]}</h3>
+                    <h3 className={`text-xl font-bold text-slate-900 transition-colors ${canOpen ? "group-hover:text-blue-600" : ""}`}>{module.title[currentLang]}</h3>
                     <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600">{module.description[currentLang]}</p>
                   </div>
 
