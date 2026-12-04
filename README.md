@@ -4,7 +4,7 @@
 
 **Sistem Manajemen Risiko Kredit Pelanggan, Validasi Dokumen Keuangan, dan Pemantauan Piutang Terintegrasi untuk PT Andima Transportindo**
 
-*Order-to-Cash Analytics · Validasi Dokumen C1 · Pemantauan Overdue & Eskalasi MID*
+*Order-to-Cash Analytics · Validasi Dokumen C1 · Cost & Tax Tracing C2 · Pemantauan Overdue & Eskalasi MID*
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.3.5-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19.2.8-61DAFB?logo=react&logoColor=black)](https://react.dev)
@@ -29,6 +29,7 @@
 - [Panduan Instalasi, Migrasi & Pengembangan Lokal](#panduan-instalasi-migrasi--pengembangan-lokal)
 - [Menjalankan Aplikasi & Verifikasi](#menjalankan-aplikasi--verifikasi)
 - [Integrasi API MID](#integrasi-api-mid)
+- [Integrasi & Kredit Tim (C1 × C2 Merge)](#integrasi--kredit-tim-c1--c2-merge)
 - [Referensi Dokumentasi Tambahan](#referensi-dokumentasi-tambahan)
 
 ---
@@ -397,6 +398,19 @@ Sistem menyediakan endpoint **read-only (`GET`)** tanpa session cookie login den
 Halaman aplikasi mencakup `/sales-overview`, `/uploaded-documents`, `/customer-analytics`, `/customer-analytics/[customerId]`, `/overdue-alert` (beserta halaman create dan edit follow-up), serta `/tax-tracing` (**Tax Component Tracing**). Akses modul CCR dibatasi oleh kebijakan **Manager-only CCR RBAC** (`proxy.ts` dan `lib/server/authorization.ts`) menggunakan sesi cookie JWT `auth_token`. Role `STAFF` dapat mengunggah dokumen, mencatat pembayaran, dan membuat atau mengubah follow-up sesuai penugasan; role `MANAGEMENT` dapat melihat analitik dan memantau overdue tanpa membuat, mengubah, atau menghapus follow-up log.
 
 Endpoint internal yang memerlukan session mencakup `/api/v1/account/me`, `/api/v1/analytics/macro`, `/api/v1/analytics/macro/export`, `/api/v1/c2/summary`, `/api/v1/c2/tax-tracing`, `/api/v1/c2/costs`, `/api/v1/customers/analytics`, `/api/v1/customers/[customerId]/analytics`, `/api/v1/customers/[customerId]/invoices`, `/api/v1/customers/[customerId]/payments`, `/api/v1/documents`, `/api/v1/documents/upload`, `/api/v1/documents/preview`, `/api/v1/documents/recent`, `/api/v1/overdue-alerts`, `/api/v1/overdue/evaluate`, `/api/v1/overdue/staff`, dan `/api/v1/overdue/[invoiceId]/assign` atau `progress`. Endpoint auth tersedia pada `/api/auth/login`, `/api/auth/logout`, dan `/api/auth/register`.
+
+---
+
+## Integrasi & Kredit Tim (C1 × C2 Merge)
+
+Platform ini merupakan hasil penggabungan resmi antara **Subsistem C1 (Customer Credit Risk)** dan **Subsistem C2 (Cost & Tax Analytics)** dari branch `feat/C2-Rev-04Des` ke dalam satu aplikasi terpadu pada branch `feat/C1&C2-Sales&Dashboardmerge`:
+
+| Kontributor / Modul | Ruang Lingkup & Kontribusi Utama dalam Sistem Terpadu |
+| :--- | :--- |
+| **Tim C1 — Customer Credit Risk (CCR)** | Arsitektur inti *Pure Neon Serverless Postgres*, alur unggah & validasi dokumen 2 tahap (`/uploaded-documents`), analitik makro **Sales Overview**, **Customer Analytics**, **Overdue Alert & Follow-up Logs**, RBAC Manager-only CCR, Design System (`Poppins` + `Inter`), serta integrasi API **MID**. |
+| **Tim C2 — Cost & Tax Analytics** | Visualisasi distribusi & perbandingan biaya per pelanggan (`CustomerCostCharts`: *Company Cost Share %* & *Cost Comparison per Customer*), **6 KPI Komponen Pajak** pada Sales Overview (`Tax Base DPP`, `VAT 11%`, `WHT PPh 23`, `Other Tax`, `Avg Tax Rate`, `Active Customers`), perluasan **Customer Cost Breakdown** pada ekspor laporan, serta halaman **Tax Component Tracing** (`/tax-tracing`) beserta mesin agregasi biaya/pajaknya (`lib/c2/server.ts`, `lib/cost-records.ts`, `lib/cost-summary.ts`). |
+
+Seluruh komponen hasil kontribusi C2 tersebut terintegrasi penuh dengan **C1 Design System** dan membaca langsung dari tabel **C1 sebagai Single Source of Truth** (`c1_company_sales_staging_rows`, `c1_document_uploads`, `a1_customers`).
 
 ---
 
