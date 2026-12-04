@@ -325,13 +325,13 @@ export async function fetchCustomerAnalytics(options: CustomerAnalyticsQuery = {
       const searchTerm = (options.search ?? "").trim().toLowerCase();
       const filtered = searchTerm
         ? mergedCustomers.filter(
-            (c) =>
-              (c.customer_name || "").toLowerCase().includes(searchTerm) ||
-              (c.customer_code || "").toLowerCase().includes(searchTerm) ||
-              (c.npwp || "").toLowerCase().includes(searchTerm) ||
-              String(c.id || "").toLowerCase().includes(searchTerm) ||
-              String(c.company_group_id || "").toLowerCase().includes(searchTerm)
-          )
+          (c) =>
+            (c.customer_name || "").toLowerCase().includes(searchTerm) ||
+            (c.customer_code || "").toLowerCase().includes(searchTerm) ||
+            (c.npwp || "").toLowerCase().includes(searchTerm) ||
+            String(c.id || "").toLowerCase().includes(searchTerm) ||
+            String(c.company_group_id || "").toLowerCase().includes(searchTerm)
+        )
         : mergedCustomers;
 
       const sortBy = options.sortBy ?? "sales_profit";
@@ -625,12 +625,12 @@ async function validatedOutstandingRows(requestedCustomerId: string) {
 
   let rows = customer.memberIds.length
     ? await prisma.c1OutstandingStagingRow.findMany({
-        where: {
-          documentId: { in: documentIds },
-          OR: [{ c1CustomerId: { in: customer.memberIds } }, { customerId: { in: customer.memberIds } }],
-        },
-        orderBy: { createdAt: "desc" },
-      })
+      where: {
+        documentId: { in: documentIds },
+        OR: [{ c1CustomerId: { in: customer.memberIds } }, { customerId: { in: customer.memberIds } }],
+      },
+      orderBy: { createdAt: "desc" },
+    })
     : [];
 
   if (!rows.length && customer.customerName) {
@@ -682,12 +682,12 @@ export async function fetchInvoices(
 
     const paymentRows = result.customer.memberIds.length
       ? await prisma.c1PaymentTransaction
-          .findMany({
-            where: { customerId: { in: result.customer.memberIds } },
-            orderBy: { paymentDate: "desc" },
-            select: { paymentId: true, invoiceNumber: true, amount: true, paymentDate: true, referenceNote: true },
-          })
-          .catch(() => [])
+        .findMany({
+          where: { customerId: { in: result.customer.memberIds } },
+          orderBy: { paymentDate: "desc" },
+          select: { paymentId: true, invoiceNumber: true, amount: true, paymentDate: true, referenceNote: true },
+        })
+        .catch(() => [])
       : [];
 
     const paymentsByInvoice = new Map<string, Array<{ payment_id: string; amount: number; payment_date: string; reference_no: string }>>();
@@ -776,12 +776,12 @@ export async function fetchCustomerTransactions(customerId: string): Promise<Cus
         rawOutstandingPrimary.length || !canonical.customerName
           ? rawOutstandingPrimary
           : await prisma.c1OutstandingStagingRow.findMany({
-              where: {
-                documentId: { in: outstandingDocIds },
-                customerName: { equals: canonical.customerName, mode: "insensitive" },
-              },
-              orderBy: [{ createdAt: "desc" }, { dueDate: "asc" }, { rowNumber: "asc" }],
-            });
+            where: {
+              documentId: { in: outstandingDocIds },
+              customerName: { equals: canonical.customerName, mode: "insensitive" },
+            },
+            orderBy: [{ createdAt: "desc" }, { dueDate: "asc" }, { rowNumber: "asc" }],
+          });
 
       const paymentsByInvoice = new Map<string, Array<{ payment_id: string; amount: number; payment_date: string; reference_no: string }>>();
       for (const payment of paymentRows) {
@@ -847,12 +847,12 @@ export async function fetchCustomerTransactions(customerId: string): Promise<Cus
         rawSalesPrimary.length || !canonical.customerName
           ? rawSalesPrimary
           : await prisma.c1CompanySalesStagingRow.findMany({
-              where: {
-                documentId: { in: salesDocIds },
-                customerName: { equals: canonical.customerName, mode: "insensitive" },
-              },
-              orderBy: [{ periodMonth: "desc" }, { rowNumber: "asc" }],
-            });
+            where: {
+              documentId: { in: salesDocIds },
+              customerName: { equals: canonical.customerName, mode: "insensitive" },
+            },
+            orderBy: [{ periodMonth: "desc" }, { rowNumber: "asc" }],
+          });
 
       for (const row of rawSales) {
         const totalCost = numeric(row.totalCost);
@@ -1016,21 +1016,21 @@ export async function fetchCustomerFullData(customerId: string) {
   const [salesRaw, outRaw, docs] = await Promise.all([
     salesDocIds.length
       ? prisma.c1CompanySalesStagingRow.findMany({
-          where: {
-            documentId: { in: salesDocIds },
-            OR: [{ c1CustomerId: { in: memberIds } }, { customerId: { in: memberIds } }],
-          },
-          orderBy: [{ periodMonth: "desc" }, { rowNumber: "asc" }],
-        })
+        where: {
+          documentId: { in: salesDocIds },
+          OR: [{ c1CustomerId: { in: memberIds } }, { customerId: { in: memberIds } }],
+        },
+        orderBy: [{ periodMonth: "desc" }, { rowNumber: "asc" }],
+      })
       : Promise.resolve([]),
     outDocIds.length
       ? prisma.c1OutstandingStagingRow.findMany({
-          where: {
-            documentId: { in: outDocIds },
-            OR: [{ c1CustomerId: { in: memberIds } }, { customerId: { in: memberIds } }],
-          },
-          orderBy: [{ dueDate: "desc" }, { rowNumber: "asc" }],
-        })
+        where: {
+          documentId: { in: outDocIds },
+          OR: [{ c1CustomerId: { in: memberIds } }, { customerId: { in: memberIds } }],
+        },
+        orderBy: [{ dueDate: "desc" }, { rowNumber: "asc" }],
+      })
       : Promise.resolve([]),
     prisma.c1DocumentUpload.findMany({
       where: { id: { in: [...salesDocIds, ...outDocIds] } },
