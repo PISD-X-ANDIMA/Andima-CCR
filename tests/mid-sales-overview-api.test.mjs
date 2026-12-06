@@ -237,16 +237,25 @@ test("GET /api/v1/mid/finance-overview returns 200 with charts, summary, taxSumm
   assert.equal(body.data.meta.source, "c1_staging");
 });
 
-test("GET /api/v1/mid/finance-overview returns 400 INVALID_PERIOD and 503 DATABASE_ERROR on failure", async () => {
-  const invalidRoute = loadTs("app/api/v1/mid/finance-overview/route.ts", {
-    "next/server": { NextResponse: { json: () => ({}) } },
-    "@/lib/server/http": {
-      apiError: (message, status, code) => ({
-        status,
-        headers: new Map([["Cache-Control", "no-store, max-age=0"]]),
-        json: async () => ({ error: { code, message } }),
+test("GET /api/v1/mid/finance-overview returns 400 INVALID_PERIOD and 503 DATABASE_ERROR with no-store, max-age=0", async () => {
+  const nextServerMock = {
+    NextResponse: {
+      json: (body, init = {}) => ({
+        status: init.status ?? 200,
+        headers: new Map(Object.entries(init.headers ?? {})),
+        json: async () => body,
       }),
     },
+  };
+  const realLikeApiError = (message, status, code) => ({
+    status,
+    headers: new Map([["Cache-Control", "no-store"]]),
+    json: async () => ({ error: { code, message } }),
+  });
+
+  const invalidRoute = loadTs("app/api/v1/mid/finance-overview/route.ts", {
+    "next/server": nextServerMock,
+    "@/lib/server/http": { apiError: realLikeApiError },
     "@/lib/server/midSalesOverviewApi": {
       parseMidPeriodRange: () => ({ ok: false, code: "INVALID_PERIOD", message: "end_period must use YYYY-MM format." }),
       fetchMidFinanceOverview: async () => { throw new Error("should not be called"); },
@@ -255,17 +264,12 @@ test("GET /api/v1/mid/finance-overview returns 400 INVALID_PERIOD and 503 DATABA
 
   const badRes = await invalidRoute.GET({ url: "https://app.test/api/v1/mid/finance-overview?end_period=2026-13" });
   assert.equal(badRes.status, 400);
+  assert.equal(badRes.headers.get("Cache-Control"), "no-store, max-age=0");
   assert.equal((await badRes.json()).error.code, "INVALID_PERIOD");
 
   const dbErrRoute = loadTs("app/api/v1/mid/finance-overview/route.ts", {
-    "next/server": { NextResponse: { json: () => ({}) } },
-    "@/lib/server/http": {
-      apiError: (message, status, code) => ({
-        status,
-        headers: new Map([["Cache-Control", "no-store, max-age=0"]]),
-        json: async () => ({ error: { code, message } }),
-      }),
-    },
+    "next/server": nextServerMock,
+    "@/lib/server/http": { apiError: realLikeApiError },
     "@/lib/server/midSalesOverviewApi": {
       parseMidPeriodRange: () => ({ ok: true, startPeriod: "2026-06", endPeriod: "2026-08", startDate: "2026-06-01", endDateExclusive: "2026-09-01" }),
       fetchMidFinanceOverview: async () => { throw new Error("DB down"); },
@@ -274,5 +278,6 @@ test("GET /api/v1/mid/finance-overview returns 400 INVALID_PERIOD and 503 DATABA
 
   const errRes = await dbErrRoute.GET({ url: "https://app.test/api/v1/mid/finance-overview" });
   assert.equal(errRes.status, 503);
+  assert.equal(errRes.headers.get("Cache-Control"), "no-store, max-age=0");
   assert.equal((await errRes.json()).error.code, "DATABASE_ERROR");
 });

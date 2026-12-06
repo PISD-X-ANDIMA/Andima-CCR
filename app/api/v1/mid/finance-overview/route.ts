@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError } from "@/lib/server/http";
 import { fetchMidFinanceOverview, parseMidPeriodRange } from "@/lib/server/midSalesOverviewApi";
 
 export const dynamic = "force-dynamic";
+
+function midJsonError(message: string, status: number, code: string) {
+  return NextResponse.json(
+    { error: { code, message } },
+    { status, headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,7 +19,7 @@ export async function GET(req: NextRequest) {
     if (startParam !== null || endParam !== null) {
       const parsed = parseMidPeriodRange(startParam, endParam);
       if (!parsed.ok) {
-        return apiError(parsed.message, 400, parsed.code);
+        return midJsonError(parsed.message, 400, parsed.code);
       }
     }
 
@@ -35,6 +41,6 @@ export async function GET(req: NextRequest) {
     );
   } catch (error) {
     console.error("Failed to get MID Finance Overview:", error);
-    return apiError("Unable to load Finance Overview data.", 503, "DATABASE_ERROR");
+    return midJsonError("Unable to load Finance Overview data.", 503, "DATABASE_ERROR");
   }
 }
