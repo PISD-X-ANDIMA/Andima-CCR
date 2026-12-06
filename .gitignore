@@ -152,3 +152,4 @@ RELEASE_NOTES.md
 # Local preservation copies, extracted references, and offline test output
 /.c2-local-backup/
 /test-results/
+/docs/
