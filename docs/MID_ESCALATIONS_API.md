@@ -207,9 +207,9 @@ Tim MID tidak perlu melakukan polling perubahan skema atau sinkronisasi manual k
 
 ---
 
-## 7. Sales Overview Macro Cards API
+## 7. Sales Overview Macro Cards API (Dashboard MID)
 
-Mengambil 4 kartu metrik makro Sales Overview (`revenue`, `cost`, `profit`, `outstanding`) untuk ditampilkan pada dashboard eksekutif MID.
+Mengambil 4 kartu metrik makro Sales Overview (`revenue`, `cogs`/`cost`, `profit`, `outstanding`) untuk ditampilkan pada dashboard utama MID.
 
 - **Primary URL:** `GET /api/v1/mid/sales-overview/macro`
 - **Alias URL:** `GET /api/v1/integrations/mid/sales-overview/macro`
@@ -221,7 +221,9 @@ Mengambil 4 kartu metrik makro Sales Overview (`revenue`, `cost`, `profit`, `out
 | Parameter | Tipe | Default | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `start_period` | `string` | 2 bulan sebelum `end_period` | Awal periode (`YYYY-MM`). Harus `<= end_period`. |
-| `end_period` | `string` | Bulan berjalan (UTC `YYYY-MM`) | Akhir periode (`YYYY-MM`). |
+| `end_period` | `string` | Bulan terbaru yang memiliki data tervalidasi (fallback: bulan UTC berjalan) | Akhir periode (`YYYY-MM`). |
+
+> **Catatan Default Periode:** Jika `start_period` dan `end_period` tidak dikirim, endpoint otomatis memilih jendela 3 bulan terakhir dari data tervalidasi terbaru di `c1_company_sales_staging_rows` sehingga tidak mengembalikan nilai nol saat bulan kalender berjalan belum memiliki upload baru.
 
 ### Response Format (`200 OK`)
 
@@ -229,14 +231,15 @@ Mengambil 4 kartu metrik makro Sales Overview (`revenue`, `cost`, `profit`, `out
 {
   "data": {
     "period": {
-      "start_period": "2026-01",
-      "end_period": "2026-12"
+      "start_period": "2026-06",
+      "end_period": "2026-08"
     },
     "summary": {
-      "revenue": 1444135306,
-      "cost": 1212999952,
-      "profit": 231135354,
-      "outstanding": 216559670
+      "revenue": 3291667970,
+      "cost": 2806137197,
+      "cogs": 2806137197,
+      "profit": 485530773,
+      "outstanding": 223888634
     },
     "meta": {
       "source": "c1_staging",
@@ -267,7 +270,7 @@ Mengambil time-series bulanan untuk chart **Sales & Cost Performance Trend** pad
 | Parameter | Tipe | Default | Deskripsi |
 | :--- | :--- | :--- | :--- |
 | `start_period` | `string` | 2 bulan sebelum `end_period` | Awal periode (`YYYY-MM`). Harus `<= end_period`. |
-| `end_period` | `string` | Bulan berjalan (UTC `YYYY-MM`) | Akhir periode (`YYYY-MM`). |
+| `end_period` | `string` | Bulan terbaru yang memiliki data tervalidasi (fallback: bulan UTC berjalan) | Akhir periode (`YYYY-MM`). |
 
 ### Response Format (`200 OK`)
 
@@ -275,14 +278,15 @@ Mengambil time-series bulanan untuk chart **Sales & Cost Performance Trend** pad
 {
   "data": {
     "period": {
-      "start_period": "2026-01",
-      "end_period": "2026-12"
+      "start_period": "2026-06",
+      "end_period": "2026-08"
     },
     "series": [
       {
-        "period_month": "2026-11",
+        "period_month": "2026-08-01",
         "revenue": 1444135306,
         "cost": 1212999952,
+        "cogs": 1212999952,
         "profit": 231135354,
         "outstanding": 216559670
       }
@@ -298,8 +302,9 @@ Mengambil time-series bulanan untuk chart **Sales & Cost Performance Trend** pad
 ### Contoh Pemanggilan (`curl`)
 
 ```bash
-curl "http://localhost:3000/api/v1/mid/sales-overview/macro?start_period=2026-01&end_period=2026-12"
-curl "http://localhost:3000/api/v1/mid/sales-overview/trend?start_period=2026-01&end_period=2026-12"
+curl "http://localhost:3000/api/v1/mid/sales-overview/macro"
+curl "http://localhost:3000/api/v1/mid/sales-overview/macro?start_period=2026-05&end_period=2026-08"
+curl "http://localhost:3000/api/v1/mid/sales-overview/trend?start_period=2026-05&end_period=2026-08"
 ```
 
 ---
@@ -399,5 +404,103 @@ curl "http://localhost:3000/api/v1/mid/overdue-invoices"
 
 # Filter status High Risk dan pencarian customer
 curl "http://localhost:3000/api/v1/mid/overdue-invoices?status=High%20Risk&search=CEVA&page=1&limit=50"
+```
+
+---
+
+## 10. Finance Department Overview API (Halaman Departemen Finance MID)
+
+Menyediakan data lengkap untuk halaman **Departemen Finance** di MID dalam satu request read-only:
+1. **3 Data Chart:**
+   - `charts.salesCostTrend`: **Sales & Cost Performance Trend**
+   - `charts.companyCostShare`: **Company Cost Share (%)**
+   - `charts.costComparisonPerCustomer`: **Cost Comparison per Customer**
+2. **Kartu Makro & Komponen Pajak (`summary` + `taxSummary`):**
+   - `summary`: `revenue`, `cost`, `cogs`, `profit`, `outstanding`
+   - `taxSummary`: `tax_base_dpp`, `vat_amount`, `pph23_amount`, `other_tax_amount`, `dip_iata_amount`, `total_tax_paid`
+
+- **Primary URL:** `GET /api/v1/mid/finance-overview`
+- **Alias URL:** `GET /api/v1/integrations/mid/finance-overview`
+- **Method:** `GET` (Read-Only, tanpa token / session cookie)
+- **Cache Policy:** `Cache-Control: no-store, max-age=0`
+
+### Query Parameters (Opsional)
+
+| Parameter | Tipe | Default | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `start_period` | `string` | 2 bulan sebelum `end_period` | Awal periode (`YYYY-MM`). Harus `<= end_period`. |
+| `end_period` | `string` | Bulan terbaru yang memiliki data tervalidasi (fallback: bulan UTC berjalan) | Akhir periode (`YYYY-MM`). |
+
+### Response Format (`200 OK`)
+
+```json
+{
+  "data": {
+    "period": {
+      "start_period": "2026-06",
+      "end_period": "2026-08"
+    },
+    "summary": {
+      "revenue": 3291667970,
+      "cost": 2806137197,
+      "cogs": 2806137197,
+      "profit": 485530773,
+      "outstanding": 223888634
+    },
+    "taxSummary": {
+      "tax_base_dpp": 2652419319,
+      "vat_amount": 107704417,
+      "pph23_amount": 26687746,
+      "other_tax_amount": 19325715,
+      "dip_iata_amount": 0,
+      "total_tax_paid": 153717878
+    },
+    "charts": {
+      "salesCostTrend": [
+        {
+          "period_month": "2026-08-01",
+          "revenue": 1444135306,
+          "cost": 1212999952,
+          "cogs": 1212999952,
+          "profit": 231135354,
+          "outstanding": 216559670
+        }
+      ],
+      "companyCostShare": [
+        {
+          "customer_name": "PT CEVA AIR OCEAN INDONESIA",
+          "customer_code": null,
+          "total_cost": 1212999952,
+          "share_pct": 43.23
+        }
+      ],
+      "costComparisonPerCustomer": [
+        {
+          "customer_name": "PT CEVA AIR OCEAN INDONESIA",
+          "customer_code": null,
+          "revenue": 1444135306,
+          "tax_base_dpp": 1150000000,
+          "vat_amount": 45000000,
+          "pph23_amount": 12000000,
+          "other_tax_amount": 5999952,
+          "dip_iata_amount": 0,
+          "total_cost": 1212999952,
+          "share_pct": 43.23
+        }
+      ]
+    },
+    "meta": {
+      "source": "c1_staging",
+      "validation_status": "validated"
+    }
+  }
+}
+```
+
+### Contoh Pemanggilan (`curl`)
+
+```bash
+curl "http://localhost:3000/api/v1/mid/finance-overview"
+curl "http://localhost:3000/api/v1/mid/finance-overview?start_period=2026-05&end_period=2026-08"
 ```
 
