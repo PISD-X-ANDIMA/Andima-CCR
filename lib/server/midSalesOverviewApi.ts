@@ -60,6 +60,42 @@ export interface MidSalesOverviewAnalyticsResult {
   series: MidSalesOverviewTrendPoint[];
 }
 
+export interface MidTaxSummary {
+  tax_base_dpp: number;
+  vat_amount: number;
+  pph23_amount: number;
+  other_tax_amount: number;
+  dip_iata_amount: number;
+  total_tax_paid: number;
+}
+
+export interface MidCustomerCostShareItem {
+  customer_name: string;
+  customer_code: string | null;
+  total_cost: number;
+  share_pct: number;
+}
+
+export interface MidCustomerCostItem extends MidCustomerCostShareItem {
+  revenue: number;
+  tax_base_dpp: number;
+  vat_amount: number;
+  pph23_amount: number;
+  other_tax_amount: number;
+  dip_iata_amount: number;
+}
+
+export interface MidFinanceOverviewResult {
+  period: { start_period: string; end_period: string };
+  summary: MidSalesOverviewSummary;
+  taxSummary: MidTaxSummary;
+  charts: {
+    salesCostTrend: MidSalesOverviewTrendPoint[];
+    companyCostShare: MidCustomerCostShareItem[];
+    costComparisonPerCustomer: MidCustomerCostItem[];
+  };
+}
+
 function monthStart(value: string): string | null {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? `${value}-01` : null;
 }
@@ -122,6 +158,35 @@ export async function resolveMidPeriodRange(
   return parseMidPeriodRange(startParam, endParam);
 }
 
+function mapRpcToSummaryAndSeries(rpcData: RawMacroRpcResult): {
+  summary: MidSalesOverviewSummary;
+  series: MidSalesOverviewTrendPoint[];
+} {
+  const summaryRaw = rpcData.summary ?? {};
+  const summaryCost = Number(summaryRaw.cost ?? 0);
+  const summary: MidSalesOverviewSummary = {
+    revenue: Number(summaryRaw.revenue ?? 0),
+    cost: summaryCost,
+    cogs: summaryCost,
+    profit: Number(summaryRaw.sales_profit ?? 0),
+    outstanding: Number(summaryRaw.total_outstanding ?? 0),
+  };
+
+  const series: MidSalesOverviewTrendPoint[] = (rpcData.series ?? []).map((point) => {
+    const pointCost = Number(point.cost ?? 0);
+    return {
+      period_month: point.period_month,
+      revenue: Number(point.revenue ?? 0),
+      cost: pointCost,
+      cogs: pointCost,
+      profit: Number(point.sales_profit ?? 0),
+      outstanding: Number(point.total_outstanding ?? 0),
+    };
+  });
+
+  return { summary, series };
+}
+
 export async function fetchMidSalesOverviewAnalytics(
   startParam: string | null,
   endParam: string | null
@@ -152,27 +217,7 @@ export async function fetchMidSalesOverviewAnalytics(
     throw new Error(rpcError || "Unable to load Sales Overview data.");
   }
 
-  const summaryRaw = rpcData.summary ?? {};
-  const summaryCost = Number(summaryRaw.cost ?? 0);
-  const summary: MidSalesOverviewSummary = {
-    revenue: Number(summaryRaw.revenue ?? 0),
-    cost: summaryCost,
-    cogs: summaryCost,
-    profit: Number(summaryRaw.sales_profit ?? 0),
-    outstanding: Number(summaryRaw.total_outstanding ?? 0),
-  };
-
-  const series: MidSalesOverviewTrendPoint[] = (rpcData.series ?? []).map((point) => {
-    const pointCost = Number(point.cost ?? 0);
-    return {
-      period_month: point.period_month,
-      revenue: Number(point.revenue ?? 0),
-      cost: pointCost,
-      cogs: pointCost,
-      profit: Number(point.sales_profit ?? 0),
-      outstanding: Number(point.total_outstanding ?? 0),
-    };
-  });
+  const { summary, series } = mapRpcToSummaryAndSeries(rpcData);
 
   return {
     period: {
@@ -181,5 +226,112 @@ export async function fetchMidSalesOverviewAnalytics(
     },
     summary,
     series,
+  };
+}
+
+export async function fetchMidFinanceOverview(
+  startParam: string | null,
+  endParam: string | null
+): Promise<MidFinanceOverviewResult> {
+  const parsed = await resolveMidPeriodRange(startParam, endParam);
+  if (!parsed.ok) {
+    throw new Error(parsed.message);
+  }
+
+  const startMonthDate = new Date(`${parsed.startDate}T00:00:00.000Z`);
+  const endMonthDateExclusive = new Date(`${parsed.endDateExclusive}T00:00:00.000Z`);
+
+  const [rawRes, groupedCosts] = await Promise.all([
+    prisma.$queryRawUnsafe<Array<{ data?: RawMacroRpcResult }>>(
+      "SELECT public.c1_get_sales_overview_analytics($1::date, $2::date) as data",
+      parsed.startDate,
+      parsed.endDateExclusive
+    ),
+    prisma.c1CompanySalesStagingRow.groupBy({
+      by: ["customerName"],
+      where: {
+        periodMonth: { gte: startMonthDate, lt: endMonthDateExclusive },
+        document: { validationStatus: "validated" },
+      },
+      _sum: {
+        revenue: true,
+        truckingCost: true,
+        handlingCost: true,
+        storageCost: true,
+        otherOperationalCost: true,
+        totalCost: true,
+      },
+    }),
+  ]);
+
+  const rpcData = rawRes?.[0]?.data ?? null;
+  if (!rpcData) {
+    throw new Error("No data returned from Prisma query");
+  }
+
+  const { summary, series } = mapRpcToSummaryAndSeries(rpcData);
+
+  const mappedRows = groupedCosts
+    .map((row) => {
+      const revenue = Number(row._sum?.revenue ?? 0);
+      const taxBaseDpp = Number(row._sum?.truckingCost ?? 0);
+      const vatAmount = Number(row._sum?.handlingCost ?? 0);
+      const pph23Amount = Number(row._sum?.storageCost ?? 0);
+      const otherTaxAmount = Number(row._sum?.otherOperationalCost ?? 0);
+      const dipIataAmount = 0;
+      const computedTotal = taxBaseDpp + vatAmount + pph23Amount + otherTaxAmount + dipIataAmount;
+      const totalCost = Number(row._sum?.totalCost ?? computedTotal);
+      return {
+        customer_name: row.customerName,
+        customer_code: null as string | null,
+        revenue,
+        tax_base_dpp: taxBaseDpp,
+        vat_amount: vatAmount,
+        pph23_amount: pph23Amount,
+        other_tax_amount: otherTaxAmount,
+        dip_iata_amount: dipIataAmount,
+        total_cost: totalCost,
+        share_pct: 0,
+      };
+    })
+    .sort((a, b) => Math.abs(b.total_cost) - Math.abs(a.total_cost));
+
+  const totalCostAll = mappedRows.reduce((sum, item) => sum + item.total_cost, 0);
+  const costComparisonPerCustomer: MidCustomerCostItem[] = mappedRows.map((item) => ({
+    ...item,
+    share_pct: totalCostAll > 0 ? Number(((item.total_cost / totalCostAll) * 100).toFixed(2)) : 0,
+  }));
+
+  const companyCostShare: MidCustomerCostShareItem[] = costComparisonPerCustomer.map((item) => ({
+    customer_name: item.customer_name,
+    customer_code: item.customer_code,
+    total_cost: item.total_cost,
+    share_pct: item.share_pct,
+  }));
+
+  const vatTotal = costComparisonPerCustomer.reduce((sum, item) => sum + item.vat_amount, 0);
+  const pph23Total = costComparisonPerCustomer.reduce((sum, item) => sum + item.pph23_amount, 0);
+  const otherTotal = costComparisonPerCustomer.reduce((sum, item) => sum + item.other_tax_amount, 0);
+  const dipTotal = costComparisonPerCustomer.reduce((sum, item) => sum + item.dip_iata_amount, 0);
+
+  return {
+    period: {
+      start_period: parsed.startPeriod,
+      end_period: parsed.endPeriod,
+    },
+    summary,
+    taxSummary: {
+      tax_base_dpp: costComparisonPerCustomer.reduce((sum, item) => sum + item.tax_base_dpp, 0),
+      vat_amount: vatTotal,
+      pph23_amount: pph23Total,
+      other_tax_amount: otherTotal,
+      dip_iata_amount: dipTotal,
+      total_tax_paid: vatTotal + pph23Total + otherTotal,
+    },
+    charts: {
+      salesCostTrend: series,
+      companyCostShare,
+      costComparisonPerCustomer,
+    },
   };
 }

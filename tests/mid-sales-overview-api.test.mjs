@@ -105,3 +105,89 @@ test("fetchMidSalesOverviewAnalytics includes cogs equal to cost in summary and 
   assert.equal(result.series[0].cost, 650);
   assert.equal(result.series[0].cogs, 650);
 });
+
+test("fetchMidFinanceOverview returns summary, taxSummary, and all 3 finance charts", async () => {
+  const mod = loadTs("lib/server/midSalesOverviewApi.ts", {
+    "@/lib/prisma": {
+      prisma: {
+        c1CompanySalesStagingRow: {
+          aggregate: async () => ({ _max: { periodMonth: new Date("2026-08-01T00:00:00.000Z") } }),
+          groupBy: async () => [
+            {
+              customerName: "PT B",
+              _sum: { revenue: 500, truckingCost: 250, handlingCost: 25, storageCost: 5, otherOperationalCost: 20, totalCost: 300 },
+            },
+            {
+              customerName: "PT A",
+              _sum: { revenue: 1200, truckingCost: 600, handlingCost: 66, storageCost: 12, otherOperationalCost: 22, totalCost: 700 },
+            },
+          ],
+        },
+        $queryRawUnsafe: async () => [
+          {
+            data: {
+              summary: { revenue: 1700, cost: 1000, sales_profit: 700, total_outstanding: 250 },
+              series: [
+                { period_month: "2026-08-01", revenue: 1700, cost: 1000, sales_profit: 700, total_outstanding: 250 },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  });
+
+  const result = await mod.fetchMidFinanceOverview(null, null);
+  assert.equal(result.summary.revenue, 1700);
+  assert.equal(result.summary.cost, 1000);
+  assert.equal(result.summary.cogs, 1000);
+  assert.equal(result.summary.profit, 700);
+  assert.equal(result.summary.outstanding, 250);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(result.taxSummary)), {
+    tax_base_dpp: 850,
+    vat_amount: 91,
+    pph23_amount: 17,
+    other_tax_amount: 42,
+    dip_iata_amount: 0,
+    total_tax_paid: 150,
+  });
+
+  assert.equal(result.charts.salesCostTrend.length, 1);
+  assert.equal(result.charts.companyCostShare[0].customer_name, "PT A");
+  assert.equal(result.charts.companyCostShare[0].share_pct, 70);
+  assert.equal(result.charts.companyCostShare[1].customer_name, "PT B");
+  assert.equal(result.charts.companyCostShare[1].share_pct, 30);
+  assert.equal(result.charts.costComparisonPerCustomer[0].customer_name, "PT A");
+  assert.equal(result.charts.costComparisonPerCustomer[0].tax_base_dpp, 600);
+});
+
+test("fetchMidFinanceOverview avoids division by zero when total cost is 0", async () => {
+  const mod = loadTs("lib/server/midSalesOverviewApi.ts", {
+    "@/lib/prisma": {
+      prisma: {
+        c1CompanySalesStagingRow: {
+          aggregate: async () => ({ _max: { periodMonth: new Date("2026-08-01T00:00:00.000Z") } }),
+          groupBy: async () => [
+            {
+              customerName: "PT Zero",
+              _sum: { revenue: 100, truckingCost: 0, handlingCost: 0, storageCost: 0, otherOperationalCost: 0, totalCost: 0 },
+            },
+          ],
+        },
+        $queryRawUnsafe: async () => [
+          {
+            data: {
+              summary: { revenue: 100, cost: 0, sales_profit: 100, total_outstanding: 0 },
+              series: [],
+            },
+          },
+        ],
+      },
+    },
+  });
+
+  const result = await mod.fetchMidFinanceOverview("2026-06", "2026-08");
+  assert.equal(result.charts.companyCostShare[0].share_pct, 0);
+  assert.equal(Number.isNaN(result.charts.companyCostShare[0].share_pct), false);
+});
