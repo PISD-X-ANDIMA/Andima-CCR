@@ -40,6 +40,7 @@ export type MidPeriodRangeResult = MidPeriodRangeOk | MidPeriodRangeError;
 export interface MidSalesOverviewSummary {
   revenue: number;
   cost: number;
+  cogs: number;
   profit: number;
   outstanding: number;
 }
@@ -48,6 +49,7 @@ export interface MidSalesOverviewTrendPoint {
   period_month: string;
   revenue: number;
   cost: number;
+  cogs: number;
   profit: number;
   outstanding: number;
 }
@@ -95,11 +97,36 @@ export function parseMidPeriodRange(startParam: string | null, endParam: string 
   };
 }
 
+export async function resolveMidPeriodRange(
+  startParam: string | null,
+  endParam: string | null
+): Promise<MidPeriodRangeResult> {
+  if (startParam === null && endParam === null) {
+    try {
+      const latest = await prisma.c1CompanySalesStagingRow.aggregate({
+        where: { document: { validationStatus: "validated" } },
+        _max: { periodMonth: true },
+      });
+      const maxDate = latest?._max?.periodMonth;
+      if (maxDate) {
+        const parsedMax = maxDate instanceof Date ? maxDate : new Date(maxDate);
+        if (!Number.isNaN(parsedMax.getTime())) {
+          const latestEnd = `${parsedMax.getUTCFullYear()}-${String(parsedMax.getUTCMonth() + 1).padStart(2, "0")}`;
+          return parseMidPeriodRange(null, latestEnd);
+        }
+      }
+    } catch {
+      // Fall back to current UTC month if metadata lookup fails
+    }
+  }
+  return parseMidPeriodRange(startParam, endParam);
+}
+
 export async function fetchMidSalesOverviewAnalytics(
   startParam: string | null,
   endParam: string | null
 ): Promise<MidSalesOverviewAnalyticsResult> {
-  const parsed = parseMidPeriodRange(startParam, endParam);
+  const parsed = await resolveMidPeriodRange(startParam, endParam);
   if (!parsed.ok) {
     throw new Error(parsed.message);
   }
@@ -126,20 +153,26 @@ export async function fetchMidSalesOverviewAnalytics(
   }
 
   const summaryRaw = rpcData.summary ?? {};
+  const summaryCost = Number(summaryRaw.cost ?? 0);
   const summary: MidSalesOverviewSummary = {
     revenue: Number(summaryRaw.revenue ?? 0),
-    cost: Number(summaryRaw.cost ?? 0),
+    cost: summaryCost,
+    cogs: summaryCost,
     profit: Number(summaryRaw.sales_profit ?? 0),
     outstanding: Number(summaryRaw.total_outstanding ?? 0),
   };
 
-  const series: MidSalesOverviewTrendPoint[] = (rpcData.series ?? []).map((point) => ({
-    period_month: point.period_month,
-    revenue: Number(point.revenue ?? 0),
-    cost: Number(point.cost ?? 0),
-    profit: Number(point.sales_profit ?? 0),
-    outstanding: Number(point.total_outstanding ?? 0),
-  }));
+  const series: MidSalesOverviewTrendPoint[] = (rpcData.series ?? []).map((point) => {
+    const pointCost = Number(point.cost ?? 0);
+    return {
+      period_month: point.period_month,
+      revenue: Number(point.revenue ?? 0),
+      cost: pointCost,
+      cogs: pointCost,
+      profit: Number(point.sales_profit ?? 0),
+      outstanding: Number(point.total_outstanding ?? 0),
+    };
+  });
 
   return {
     period: {
