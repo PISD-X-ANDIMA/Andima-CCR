@@ -191,3 +191,88 @@ test("fetchMidFinanceOverview avoids division by zero when total cost is 0", asy
   assert.equal(result.charts.companyCostShare[0].share_pct, 0);
   assert.equal(Number.isNaN(result.charts.companyCostShare[0].share_pct), false);
 });
+
+test("GET /api/v1/mid/finance-overview returns 200 with charts, summary, taxSummary, and no-store header", async () => {
+  const sampleFinance = {
+    period: { start_period: "2026-06", end_period: "2026-08" },
+    summary: { revenue: 1700, cost: 1000, cogs: 1000, profit: 700, outstanding: 250 },
+    taxSummary: { tax_base_dpp: 850, vat_amount: 91, pph23_amount: 17, other_tax_amount: 42, dip_iata_amount: 0, total_tax_paid: 150 },
+    charts: {
+      salesCostTrend: [{ period_month: "2026-08-01", revenue: 1700, cost: 1000, cogs: 1000, profit: 700, outstanding: 250 }],
+      companyCostShare: [{ customer_name: "PT A", customer_code: null, total_cost: 1000, share_pct: 100 }],
+      costComparisonPerCustomer: [{ customer_name: "PT A", customer_code: null, revenue: 1700, tax_base_dpp: 850, vat_amount: 91, pph23_amount: 17, other_tax_amount: 42, dip_iata_amount: 0, total_cost: 1000, share_pct: 100 }],
+    },
+  };
+
+  const route = loadTs("app/api/v1/mid/finance-overview/route.ts", {
+    "next/server": {
+      NextResponse: {
+        json: (body, init = {}) => ({
+          status: init.status ?? 200,
+          headers: new Map(Object.entries(init.headers ?? {})),
+          json: async () => body,
+        }),
+      },
+    },
+    "@/lib/server/http": {
+      apiError: (message, status, code) => ({
+        status,
+        headers: new Map([["Cache-Control", "no-store, max-age=0"]]),
+        json: async () => ({ error: { code, message } }),
+      }),
+    },
+    "@/lib/server/midSalesOverviewApi": {
+      parseMidPeriodRange: () => ({ ok: true, startPeriod: "2026-06", endPeriod: "2026-08", startDate: "2026-06-01", endDateExclusive: "2026-09-01" }),
+      fetchMidFinanceOverview: async () => sampleFinance,
+    },
+  });
+
+  const res = await route.GET({ url: "https://app.test/api/v1/mid/finance-overview" });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Cache-Control"), "no-store, max-age=0");
+  const body = await res.json();
+  assert.equal(body.data.summary.cogs, 1000);
+  assert.equal(body.data.taxSummary.total_tax_paid, 150);
+  assert.equal(body.data.charts.companyCostShare.length, 1);
+  assert.equal(body.data.meta.source, "c1_staging");
+});
+
+test("GET /api/v1/mid/finance-overview returns 400 INVALID_PERIOD and 503 DATABASE_ERROR on failure", async () => {
+  const invalidRoute = loadTs("app/api/v1/mid/finance-overview/route.ts", {
+    "next/server": { NextResponse: { json: () => ({}) } },
+    "@/lib/server/http": {
+      apiError: (message, status, code) => ({
+        status,
+        headers: new Map([["Cache-Control", "no-store, max-age=0"]]),
+        json: async () => ({ error: { code, message } }),
+      }),
+    },
+    "@/lib/server/midSalesOverviewApi": {
+      parseMidPeriodRange: () => ({ ok: false, code: "INVALID_PERIOD", message: "end_period must use YYYY-MM format." }),
+      fetchMidFinanceOverview: async () => { throw new Error("should not be called"); },
+    },
+  });
+
+  const badRes = await invalidRoute.GET({ url: "https://app.test/api/v1/mid/finance-overview?end_period=2026-13" });
+  assert.equal(badRes.status, 400);
+  assert.equal((await badRes.json()).error.code, "INVALID_PERIOD");
+
+  const dbErrRoute = loadTs("app/api/v1/mid/finance-overview/route.ts", {
+    "next/server": { NextResponse: { json: () => ({}) } },
+    "@/lib/server/http": {
+      apiError: (message, status, code) => ({
+        status,
+        headers: new Map([["Cache-Control", "no-store, max-age=0"]]),
+        json: async () => ({ error: { code, message } }),
+      }),
+    },
+    "@/lib/server/midSalesOverviewApi": {
+      parseMidPeriodRange: () => ({ ok: true, startPeriod: "2026-06", endPeriod: "2026-08", startDate: "2026-06-01", endDateExclusive: "2026-09-01" }),
+      fetchMidFinanceOverview: async () => { throw new Error("DB down"); },
+    },
+  });
+
+  const errRes = await dbErrRoute.GET({ url: "https://app.test/api/v1/mid/finance-overview" });
+  assert.equal(errRes.status, 503);
+  assert.equal((await errRes.json()).error.code, "DATABASE_ERROR");
+});
