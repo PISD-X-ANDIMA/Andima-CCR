@@ -13,9 +13,8 @@ import { shiftPeriod } from "@/lib/salesOverviewPeriod";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DatePicker } from "@/components/CalendarModal";
 import { showSuccess, showError } from "@/lib/swal";
-import HeaderAccount from "@/components/headeraccount";
+import Header from "@/components/Header";
 import { useAccount } from "@/components/account-provider";
-import { useSidebar } from "@/components/sidebar-context";
 
 const CustomerCodeDetailModal = dynamic(() => import("@/components/CustomerCodeDetailModal"), { ssr: false });
 const InvoiceDetailModal = dynamic(() => import("@/components/InvoiceDetailModal"), { ssr: false });
@@ -761,62 +760,23 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
 }
 
 function DetailShell({ returnTo, loading = false, children }: { returnTo: string; loading?: boolean; children: React.ReactNode }) {
-  void loading;
-  const { t, language, setLanguage } = useLanguage();
-  const { toggleSidebar } = useSidebar();
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-sans">
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 h-[58px] border-b border-[#E2E8F0] bg-white flex items-center justify-between">
-          <div className="flex items-center h-full min-w-0">
-            <div className="h-full px-3.5 flex items-center justify-center border-r border-[#F1F5F9] shrink-0">
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label="Toggle Sidebar"
-                className="w-[28px] h-[28px] rounded-[6px] bg-[#3B6FF5] hover:bg-[#2E61E6] active:bg-[#2554D1] flex flex-col items-center justify-center gap-[3.5px] transition-colors cursor-pointer shadow-2xs"
-              >
-                <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
-                <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
-                <span className="w-[14px] h-[1.75px] bg-[#FFFFFF] rounded-full block" />
-              </button>
-            </div>
-            <Link href={returnTo} className="inline-flex items-center gap-2 px-3 sm:px-4 text-xs font-bold text-slate-600 hover:text-blue-700 truncate">
-              <ArrowLeft className="h-4 w-4 shrink-0" />
-              <span className="truncate">{t("customerAnalytics.backToAnalytics", "Back to Customer Analytics")}</span>
+        <Header pageName="Customer Analytics" />
+        <main className="mx-auto flex w-full flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8">
+          {!loading && (
+            <Link
+              href={returnTo}
+              className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:border-blue-200 hover:bg-blue-50/60 hover:text-blue-700 group"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+              <span>{t("customerAnalytics.backToAnalytics", "Back to Customer Analytics")}</span>
             </Link>
-          </div>
-          <div className="flex items-center h-full shrink-0">
-            <div className="h-full px-2.5 sm:px-3 flex items-center justify-center border-l border-[#E2E8F0]">
-              <div
-                role="group"
-                aria-label={t("nav.selectLanguage", "Select language")}
-                className="inline-flex shrink-0 items-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] text-[12px] font-medium"
-              >
-                <button
-                  type="button"
-                  onClick={() => setLanguage("en")}
-                  className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${language === "en" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
-                    }`}
-                  aria-pressed={language === "en"}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage("id")}
-                  className={`rounded-full px-2.5 py-0.5 text-[12px] transition-all cursor-pointer ${language === "id" ? "bg-white text-[#121B2E] shadow-2xs font-bold" : "text-[#424753] hover:text-[#121B2E]"
-                    }`}
-                  aria-pressed={language === "id"}
-                >
-                  ID
-                </button>
-              </div>
-            </div>
-            <HeaderAccount />
-          </div>
-        </header>
-        <main className="mx-auto flex w-full flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8">{children}</main>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );
@@ -825,6 +785,8 @@ function DetailShell({ returnTo, loading = false, children }: { returnTo: string
 function DetailSkeleton() {
   return (
     <div className="space-y-6" aria-label="Loading company details" aria-busy="true">
+      {/* Back Button Skeleton */}
+      <div className="h-8 w-48 animate-pulse rounded-xl bg-slate-200" />
       {/* Header Skeleton */}
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
         <div className="space-y-2">
