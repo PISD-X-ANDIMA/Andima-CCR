@@ -133,7 +133,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   }, [customer, allTransactions]);
 
   const statusFilterOptions = useMemo(() => [
-    { id: "ALL", label: t("customerAnalytics.allStatuses", "All Statuses") },
+    { id: "ALL", label: t("customerAnalytics.allStatuses", "All Status") },
     { id: "UNPAID", label: t("customerAnalytics.statusUnpaid", "UNPAID") },
     { id: "PARTIAL", label: t("customerAnalytics.statusPartial", "PARTIAL") },
     { id: "PAID", label: t("customerAnalytics.statusPaid", "PAID") },
@@ -381,7 +381,7 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
                 id="customer-invoice-status-filter"
                 ariaLabel={t("customerAnalytics.filterPaymentStatus", "Filter payment status")}
                 categoryTitle={t("customerAnalytics.filterPaymentStatus", "Filter payment status")}
-                placeholder={t("customerAnalytics.allStatuses", "All Statuses")}
+                placeholder={t("customerAnalytics.allStatuses", "All Status")}
                 items={statusFilterOptions}
                 value={statusFilter}
                 onChange={(item) => {

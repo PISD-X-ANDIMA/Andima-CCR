@@ -511,7 +511,7 @@ export const en = {
     "oldestOverdue": "Oldest Overdue",
     "noOverdueRecord": "No overdue invoices",
     "oldestOverdueDetail": "Invoice {invoice} · Due {date}",
-    "allStatuses": "All Statuses",
+    "allStatuses": "All Status",
     "filterPaymentStatus": "Filter payment status",
     "viewFullData": "View Full Data",
     "fullDataTitle": "Full Customer Data",
