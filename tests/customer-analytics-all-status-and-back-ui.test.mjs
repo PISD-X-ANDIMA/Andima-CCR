@@ -42,3 +42,26 @@ test("CustomerAnalyticsDetail renders Back button above title inside main instea
   const cdBlock = fullSkeletons.slice(cdStart, cdEnd);
   assert.match(cdBlock, /Back Button Skeleton/, "CustomerDetailFullSkeleton must include Back Button Skeleton above title");
 });
+
+test("Follow-up Create/Edit views and FollowUpFormSkeleton render Back button above content instead of navbar", () => {
+  for (const file of ["components/OverdueInvoiceCreateView.tsx", "components/OverdueInvoiceEditView.tsx"]) {
+    const content = fs.readFileSync(file, "utf8");
+    assert.match(content, /<Header\s+pageName="Overdue Alert"\s*\/>/, `${file} must use standard Header`);
+    const headerIdx = content.indexOf("<Header");
+    const mainIdx = content.indexOf("<main");
+    const topSection = content.slice(headerIdx, mainIdx);
+    assert.doesNotMatch(topSection, /<header\b/, `${file} must not render custom <header> before <main>`);
+    assert.doesNotMatch(topSection, /ArrowLeft/, `${file} top navbar must not contain ArrowLeft`);
+    const backIdx = content.indexOf('href="/overdue-alert"');
+    const skeletonIdx = content.indexOf("<FollowUpFormSkeleton");
+    assert.ok(mainIdx > 0 && backIdx > mainIdx && backIdx < skeletonIdx, `${file} must render Back button inside <main> above content`);
+  }
+
+  const skeleton = fs.readFileSync("components/FollowUpFormSkeleton.tsx", "utf8");
+  assert.match(skeleton, /<SkeletonNavbar\s*\/>/, "FollowUpFormSkeleton must use SkeletonNavbar");
+  assert.doesNotMatch(skeleton, /<header\b/, "FollowUpFormSkeleton must not render custom <header>");
+  const innerStart = skeleton.indexOf("const innerContent");
+  const innerEnd = skeleton.indexOf("if (isInnerOnly)");
+  const innerBlock = skeleton.slice(innerStart, innerEnd);
+  assert.match(innerBlock, /t\("overdue\.backToOverdue"/, "FollowUpFormSkeleton innerContent must keep localized backToOverdue");
+});
