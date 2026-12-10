@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter), sans-serif;
   --font-heading: var(--font-poppins), sans-serif;
+  --animate-pulse: pulse 0.85s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,6 +36,10 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 
 .font-poppins {
   font-family: var(--font-poppins), sans-serif;
+}
+
+.animate-pulse {
+  animation: pulse 0.85s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @media (min-width: 1280px) {
