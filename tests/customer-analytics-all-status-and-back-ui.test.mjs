@@ -11,10 +11,10 @@ test("CustomerAnalyticsDetail and en.ts use 'All Status' instead of 'All Statuse
   assert.match(en, /"allStatuses"\s*:\s*"All Status"/, "en.ts allStatuses must be 'All Status'");
 });
 
-test("Global skeleton pulse animation duration is reduced to 0.85s and Customer Analytics uses aligned skeletons", () => {
+test("Global skeleton pulse animation duration is reduced to 0.6s and Customer Analytics uses aligned skeletons", () => {
   const globals = fs.readFileSync("app/globals.css", "utf8");
-  assert.match(globals, /--animate-pulse:\s*pulse\s+0\.85s/, "globals.css must override --animate-pulse to 0.85s");
-  assert.match(globals, /\.animate-pulse\s*\{[^}]*0\.85s/, "globals.css must set .animate-pulse duration to 0.85s");
+  assert.match(globals, /--animate-pulse:\s*pulse\s+0\.6s/, "globals.css must override --animate-pulse to 0.6s");
+  assert.match(globals, /\.animate-pulse\s*\{[^}]*0\.6s/, "globals.css must set .animate-pulse duration to 0.6s");
 
   const customerAnalytics = fs.readFileSync("app/customer-analytics/page.tsx", "utf8");
   assert.match(customerAnalytics, /CustomerAnalyticsFullSkeleton/);
