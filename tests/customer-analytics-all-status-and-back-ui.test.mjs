@@ -65,3 +65,11 @@ test("Follow-up Create/Edit views and FollowUpFormSkeleton render Back button ab
   const innerBlock = skeleton.slice(innerStart, innerEnd);
   assert.match(innerBlock, /t\("overdue\.backToOverdue"/, "FollowUpFormSkeleton innerContent must keep localized backToOverdue");
 });
+
+test("CustomerAnalyticsDetail renders CustomerDetailFullSkeleton on load and custom period filter changes", () => {
+  const detail = fs.readFileSync("components/CustomerAnalyticsDetail.tsx", "utf8");
+  assert.match(detail, /import\s*\{\s*CustomerDetailFullSkeleton\s*\}\s*from\s*"@\/components\/skeletons\/FullContentSkeletons"/);
+  assert.match(detail, /isPeriodFiltering/);
+  assert.match(detail, /if\s*\(\s*loading\s*\|\|\s*isPeriodFiltering\s*\)/);
+  assert.match(detail, /<CustomerDetailFullSkeleton\s+isInnerOnly\s*\/>/);
+});

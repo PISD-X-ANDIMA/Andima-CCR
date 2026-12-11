@@ -1,6 +1,6 @@
 "use client";
 
-import React, { startTransition, useCallback, useEffect, useMemo, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, FileSpreadsheet, Loader2, Receipt, RefreshCw, Search, X } from "lucide-react";
@@ -15,6 +15,7 @@ import { DatePicker } from "@/components/CalendarModal";
 import { showSuccess, showError } from "@/lib/swal";
 import Header from "@/components/Header";
 import { useAccount } from "@/components/account-provider";
+import { CustomerDetailFullSkeleton } from "@/components/skeletons/FullContentSkeletons";
 
 const CustomerCodeDetailModal = dynamic(() => import("@/components/CustomerCodeDetailModal"), { ssr: false });
 const InvoiceDetailModal = dynamic(() => import("@/components/InvoiceDetailModal"), { ssr: false });
@@ -43,6 +44,8 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   const [allTransactions, setAllTransactions] = useState<CustomerTransactionItem[]>([]);
   const canRecordPayment = Boolean(account);
   const [loading, setLoading] = useState(true);
+  const [isPeriodFiltering, setIsPeriodFiltering] = useState(false);
+  const periodTimerRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [selectedInvoiceDetail, setSelectedInvoiceDetail] = useState<CustomerInvoice | null>(null);
@@ -86,6 +89,22 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
   useEffect(() => {
     void import("@/components/InvoiceDetailModal");
     void import("@/components/CustomerFullDataModal");
+    return () => {
+      if (periodTimerRef.current !== null) {
+        window.clearTimeout(periodTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerPeriodSkeleton = useCallback(() => {
+    if (periodTimerRef.current !== null) {
+      window.clearTimeout(periodTimerRef.current);
+    }
+    setIsPeriodFiltering(true);
+    periodTimerRef.current = window.setTimeout(() => {
+      setIsPeriodFiltering(false);
+      periodTimerRef.current = null;
+    }, 180);
   }, []);
 
   const loadData = useCallback(async () => {
@@ -270,7 +289,15 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
     finally { setSaving(false); }
   };
 
-  if (!loading && (error || !customer)) {
+  if (loading || isPeriodFiltering) {
+    return (
+      <DetailShell returnTo={returnTo} loading>
+        <CustomerDetailFullSkeleton isInnerOnly />
+      </DetailShell>
+    );
+  }
+
+  if (error || !customer) {
     return (
       <DetailShell returnTo={returnTo} loading={loading}>
         <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-700">
@@ -292,9 +319,15 @@ export default function CustomerAnalyticsDetail({ customerId, returnTo }: Props)
           <QuickPeriodFilters
             startPeriod={startPeriod}
             endPeriod={endPeriod}
-            onStartPeriodChange={(next) => startTransition(() => { setStartPeriod(next); setCodePage(1); setOverduePage(1); })}
-            onEndPeriodChange={(next) => startTransition(() => { setEndPeriod(next); setCodePage(1); setOverduePage(1); })}
-            disabled={loading}
+            onStartPeriodChange={(next) => {
+              triggerPeriodSkeleton();
+              startTransition(() => { setStartPeriod(next); setCodePage(1); setOverduePage(1); });
+            }}
+            onEndPeriodChange={(next) => {
+              triggerPeriodSkeleton();
+              startTransition(() => { setEndPeriod(next); setCodePage(1); setOverduePage(1); });
+            }}
+            disabled={loading || isPeriodFiltering}
             anchorMonth={currentMonth}
           />
           <button
@@ -777,110 +810,6 @@ function DetailShell({ returnTo, loading = false, children }: { returnTo: string
           )}
           {children}
         </main>
-      </div>
-    </div>
-  );
-}
-
-function DetailSkeleton() {
-  return (
-    <div className="space-y-6" aria-label="Loading company details" aria-busy="true">
-      {/* Back Button Skeleton */}
-      <div className="h-8 w-48 animate-pulse rounded-xl bg-slate-200" />
-      {/* Header Skeleton */}
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-        <div className="space-y-2">
-          <div className="h-3.5 w-32 animate-pulse rounded bg-slate-200" />
-          <div className="h-7 w-64 animate-pulse rounded bg-slate-200" />
-          <div className="h-3 w-28 animate-pulse rounded bg-slate-100" />
-        </div>
-        <div className="h-9 w-24 animate-pulse rounded-xl bg-slate-200" />
-      </div>
-
-      {/* Customer Codes Card Skeleton */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="h-4 w-36 animate-pulse rounded bg-slate-200" />
-            <div className="h-3 w-64 animate-pulse rounded bg-slate-100" />
-          </div>
-          <div className="h-9 w-64 sm:w-80 animate-pulse rounded-xl bg-slate-100" />
-        </div>
-        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
-          <div className="grid grid-cols-3 gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 animate-pulse">
-            <div className="h-3 w-24 rounded bg-slate-200" />
-            <div className="h-3 w-36 rounded bg-slate-200" />
-            <div className="ml-auto h-3 w-16 rounded bg-slate-200" />
-          </div>
-          <div className="p-4 space-y-3">
-            {[1, 2, 3].map((row) => (
-              <div key={row} className="flex items-center justify-between gap-4 animate-pulse">
-                <div className="h-4 w-28 rounded bg-slate-200" />
-                <div className="h-4 w-52 rounded bg-slate-200 flex-1" />
-                <div className="h-4 w-20 rounded bg-slate-100" />
-              </div>
-            ))}
-          </div>
-          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="h-3 w-36 animate-pulse rounded bg-slate-200" />
-            <div className="h-6 w-32 animate-pulse rounded bg-slate-200" />
-          </div>
-        </div>
-      </div>
-
-      {/* 5 Metric Cards Skeleton */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-        {[1, 2, 3, 4, 5].map((item) => (
-          <div key={item} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="h-3 w-24 rounded bg-slate-200" />
-            <div className="mt-4 h-6 w-32 rounded bg-slate-200" />
-            <div className="mt-2 h-3 w-20 rounded bg-slate-100" />
-          </div>
-        ))}
-      </div>
-
-      {/* Payment Trend Chart Skeleton */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs animate-pulse">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1.5">
-            <div className="h-4 w-32 rounded bg-slate-200" />
-            <div className="h-3 w-48 rounded bg-slate-100" />
-          </div>
-          <div className="h-8 w-36 rounded-xl bg-slate-200" />
-        </div>
-        <div className="mt-6 h-[260px] rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" />
-      </div>
-
-      {/* Overdue Invoices Skeleton */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3">
-          <div className="space-y-1.5">
-            <div className="h-4 w-36 animate-pulse rounded bg-slate-200" />
-            <div className="h-3 w-64 animate-pulse rounded bg-slate-100" />
-          </div>
-          <div className="size-5 animate-pulse rounded bg-slate-100" />
-        </div>
-        <div className="mt-4 space-y-3">
-          {[1, 2].map((item) => (
-            <div key={item} className="rounded-xl border border-slate-200 p-4 animate-pulse space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1.5">
-                  <div className="h-4 w-32 rounded bg-slate-200" />
-                  <div className="h-3 w-24 rounded bg-slate-100" />
-                </div>
-                <div className="h-6 w-20 rounded-full bg-slate-200" />
-              </div>
-              <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
-                {[1, 2, 3, 4].map((col) => (
-                  <div key={col} className="space-y-1">
-                    <div className="h-3 w-16 rounded bg-slate-100" />
-                    <div className="h-4 w-24 rounded bg-slate-200" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );
