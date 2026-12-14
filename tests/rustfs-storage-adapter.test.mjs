@@ -127,3 +127,34 @@ test("RustFS adapter uploads Blob as Buffer, strips prefix on list, and skips em
   await mod.deleteStorageFiles([], "c1-document-uploads");
   assert.equal(sentCommands.length, countBeforeEmptyDelete);
 });
+
+test("RustFS adapter ignores leftover Neon AWS_ENDPOINT_URL_S3 and AWS_REGION when RUSTFS_ACCESS_KEY is set", async () => {
+  let capturedConfig = null;
+  class CapturingS3Client {
+    constructor(config) {
+      capturedConfig = config;
+    }
+    async send() {
+      return {};
+    }
+  }
+
+  const { mod } = loadStorage(
+    {
+      RUSTFS_ACCESS_KEY: "rustfs-key",
+      RUSTFS_SECRET_KEY: "rustfs-secret",
+      RUSTFS_ENDPOINT: undefined,
+      RUSTFS_REGION: undefined,
+      AWS_ACCESS_KEY_ID: "neon-key",
+      AWS_SECRET_ACCESS_KEY: "neon-secret",
+      AWS_ENDPOINT_URL_S3: "https://example.storage.ap-southeast-1.neon.tech",
+      AWS_REGION: "aws-ap-southeast-1",
+    },
+    { S3Client: CapturingS3Client }
+  );
+
+  await mod.uploadStorageFile("sales/test.xlsx", Buffer.from("x"), "text/plain", "c1-document-uploads");
+  assert.equal(capturedConfig.endpoint, "http://rustfs.ayutrans.id:9099");
+  assert.equal(capturedConfig.region, "us-east-1");
+  assert.equal(capturedConfig.credentials.accessKeyId, "rustfs-key");
+});

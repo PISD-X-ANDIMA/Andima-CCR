@@ -33,22 +33,21 @@ let s3ClientInstance: S3Client | null = null;
 
   function getRustfsS3Client(): S3Client {
     if (!s3ClientInstance) {
-      const accessKeyId =
-        process.env.RUSTFS_ACCESS_KEY ||
-        process.env.RUSTFS_ACCESS_KEY_ID ||
-        process.env.AWS_ACCESS_KEY_ID ||
-        "";
-      const secretAccessKey =
-        process.env.RUSTFS_SECRET_KEY ||
-        process.env.RUSTFS_SECRET_ACCESS_KEY ||
-        process.env.AWS_SECRET_ACCESS_KEY ||
-        "";
-      const endpoint =
-        process.env.RUSTFS_ENDPOINT ||
-        process.env.AWS_ENDPOINT_URL_S3 ||
-        DEFAULT_RUSTFS_ENDPOINT;
-      const region =
-        process.env.RUSTFS_REGION || process.env.AWS_REGION || "us-east-1";
+      const hasExplicitRustfs = Boolean(
+        process.env.RUSTFS_ACCESS_KEY && process.env.RUSTFS_SECRET_KEY
+      );
+      const accessKeyId = hasExplicitRustfs
+        ? process.env.RUSTFS_ACCESS_KEY!
+        : process.env.RUSTFS_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID || "";
+      const secretAccessKey = hasExplicitRustfs
+        ? process.env.RUSTFS_SECRET_KEY!
+        : process.env.RUSTFS_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY || "";
+      const endpoint = hasExplicitRustfs
+        ? process.env.RUSTFS_ENDPOINT || DEFAULT_RUSTFS_ENDPOINT
+        : process.env.RUSTFS_ENDPOINT || process.env.AWS_ENDPOINT_URL_S3 || DEFAULT_RUSTFS_ENDPOINT;
+      const region = hasExplicitRustfs
+        ? process.env.RUSTFS_REGION || "us-east-1"
+        : process.env.RUSTFS_REGION || process.env.AWS_REGION || "us-east-1";
 
       s3ClientInstance = new S3Client({
         region,
