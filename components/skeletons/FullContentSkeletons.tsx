@@ -239,6 +239,8 @@ export function CustomerAnalyticsFullSkeleton({ isInnerOnly = false }: FullSkele
 export function CustomerDetailFullSkeleton({ isInnerOnly = false }: FullSkeletonProps) {
   const mainContent = (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 p-3.5 sm:p-6 lg:p-8 animate-pulse" aria-label="Loading Customer Detail" aria-busy="true">
+      {/* Back Button Skeleton */}
+      <Skeleton className="h-8 w-48 rounded-xl" />
       {/* Top Company Title */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
         <div className="space-y-2">

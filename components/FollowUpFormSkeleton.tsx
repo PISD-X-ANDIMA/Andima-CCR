@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { SkeletonNavbar } from "@/components/ui/Skeleton";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface FollowUpFormSkeletonProps {
@@ -14,6 +13,8 @@ export function FollowUpFormSkeleton({ isInnerOnly = false, mode = "create" }: F
   const { t } = useLanguage();
   const innerContent = (
     <div className="mx-auto w-full space-y-6" aria-label="Loading follow-up form" aria-busy="true">
+      {/* Back Button Skeleton */}
+      <div className="h-8 w-48 animate-pulse rounded-xl bg-slate-200" aria-label={t("overdue.backToOverdue", "Back to Overdue Alerts")} />
       {/* 1. Invoice Overview Card Skeleton */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs animate-pulse">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -138,25 +139,7 @@ export function FollowUpFormSkeleton({ isInnerOnly = false, mode = "create" }: F
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      {/* Header bar */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="flex w-full items-center justify-between px-6 py-4 md:px-8">
-          <Link
-            href="/overdue-alert"
-            className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-blue-700 transition group"
-          >
-            <ArrowLeft className="size-4 group-hover:-translate-x-0.5 transition-transform" />
-            <span>{t("overdue.backToOverdue", "Back to Overdue Alerts")}</span>
-          </Link>
-          <div className="flex items-center gap-2.5 animate-pulse">
-            <div className="w-[32px] h-[32px] rounded-full bg-[#DBEAFE] border border-[#BFDBFE]" />
-            <div className="space-y-1">
-              <div className="h-3 w-20 rounded bg-slate-200" />
-              <div className="h-2.5 w-14 rounded bg-slate-100" />
-            </div>
-          </div>
-        </div>
-      </header>
+      <SkeletonNavbar />
 
       {/* Main Container */}
       <main className="w-full space-y-6 px-4 sm:px-6 lg:px-8 py-6">

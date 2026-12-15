@@ -228,7 +228,8 @@ export async function POST(request: NextRequest) {
 
   try {
     await uploadStorageFile(storagePath, bytes, file.type || "application/octet-stream", "c1-document-uploads");
-  } catch {
+  } catch (storageError) {
+    console.error("Document storage upload failed:", storageError instanceof Error ? storageError.message : storageError);
     await prisma.c1DocumentUpload.update({
       where: { id: document.id },
       data: { validationStatus: "rejected", processedAt: new Date(), errorSummary: "Storage upload failed." },
