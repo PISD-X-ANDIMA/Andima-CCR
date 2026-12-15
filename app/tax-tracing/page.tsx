@@ -5,7 +5,10 @@ import {
   AlertCircle,
   BadgeDollarSign,
   Calculator,
+  Calendar,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   FileSpreadsheet,
   Landmark,
@@ -18,7 +21,6 @@ import {
 } from "lucide-react";
 import Header from "@/components/Header";
 import { Pagination } from "@/components/Pagination";
-import { QuickPeriodFilters } from "@/components/PeriodFilterBar";
 import { Skeleton, SkeletonPaginationBar } from "@/components/ui/Skeleton";
 import {
   amount,
@@ -28,13 +30,17 @@ import {
   useApi,
   useFilter,
   usePeriod,
-  type CustomerData,
   type SalesRecord,
   type TaxData,
   type TaxSummary,
 } from "@/lib/c2-client";
 import { shiftPeriod } from "@/lib/salesOverviewPeriod";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+
+type CompanyOption = {
+  company_name: string;
+  customer_code: string;
+};
 
 type CompanyBreakdownRow = {
   customer_code: string;
@@ -85,7 +91,7 @@ const MONTH_NAME_MAP: Record<string, string> = {
 
 function currentMonth(): string {
   const date = new Date();
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
 function toYearMonth(raw: string): string | null {
@@ -141,6 +147,44 @@ function unwrapTaxPayload(payload: unknown): TaxData {
     return (payload as { data: TaxData }).data;
   }
   return payload as TaxData;
+}
+
+function unwrapCompaniesPayload(payload: unknown): CompanyOption[] {
+  const root =
+    payload &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data?: unknown }).data &&
+    typeof (payload as { data?: unknown }).data === "object"
+      ? (payload as { data: { companies?: unknown } }).data
+      : (payload as { companies?: unknown } | null);
+
+  if (!root || !Array.isArray(root.companies)) return [];
+
+  return root.companies
+    .filter(
+      (item): item is { company_name: string; customer_code?: string } =>
+        Boolean(item && typeof item === "object" && "company_name" in item && typeof item.company_name === "string")
+    )
+    .map((item) => ({
+      company_name: item.company_name,
+      customer_code: typeof item.customer_code === "string" ? item.customer_code : "",
+    }));
+}
+
+function dedupeCompanyOptions(items: CompanyOption[]): CompanyOption[] {
+  const map = new Map<string, CompanyOption>();
+  for (const item of items) {
+    if (!item.company_name) continue;
+    const existing = map.get(item.company_name);
+    if (!existing || (!existing.customer_code && item.customer_code)) {
+      map.set(item.company_name, {
+        company_name: item.company_name,
+        customer_code: item.customer_code ?? "",
+      });
+    }
+  }
+  return [...map.values()].sort((a, b) => a.company_name.localeCompare(b.company_name));
 }
 
 function emptyTaxData(template?: TaxData | null): TaxData {
@@ -228,6 +272,243 @@ function mergeTaxData(list: Array<TaxData | null | undefined>): TaxData {
     records,
     companies: [...companyMap.values()],
   } as TaxData;
+}
+
+function TaxPeriodFilterBar({
+  startPeriod,
+  endPeriod,
+  thisMonth,
+  isEn,
+  disabled,
+  onRangeChange,
+}: {
+  startPeriod: string;
+  endPeriod: string;
+  thisMonth: string;
+  isEn: boolean;
+  disabled?: boolean;
+  onRangeChange: (nextStart: string, nextEnd: string) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [draftStart, setDraftStart] = useState<string | null>(null);
+  const [activeMode, setActiveMode] = useState<"thisMonth" | "prevMonths" | "custom">("prevMonths");
+  const [pickerYear, setPickerYear] = useState(() => {
+    const parsed = Number(endPeriod.slice(0, 4));
+    return Number.isFinite(parsed) && parsed > 2000 ? parsed : new Date().getFullYear();
+  });
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setCustomOpen(false);
+        setDraftStart(null);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const isThisMonthActive =
+    !customOpen && activeMode === "thisMonth" && startPeriod === thisMonth && endPeriod === thisMonth;
+  const isPrevMonthsActive = !customOpen && activeMode === "prevMonths";
+  const isCustomActive = customOpen || (!isThisMonthActive && !isPrevMonthsActive);
+
+  const monthLabels = isEn ? MONTH_SHORT_EN : MONTH_SHORT_ID;
+
+  function handleSelectThisMonth() {
+    setCustomOpen(false);
+    setDraftStart(null);
+    setActiveMode("thisMonth");
+    onRangeChange(thisMonth, thisMonth);
+  }
+
+  function handleSelectPrevMonths() {
+    setCustomOpen(false);
+    setDraftStart(null);
+    setActiveMode("prevMonths");
+    const anchor = startPeriod <= endPeriod ? startPeriod : endPeriod;
+    const nextStart = shiftPeriod(anchor, -3);
+    const nextEnd = shiftPeriod(anchor, -1);
+    onRangeChange(nextStart, nextEnd);
+  }
+
+  function handleToggleCustom() {
+    if (!customOpen) {
+      const parsed = Number(endPeriod.slice(0, 4));
+      if (Number.isFinite(parsed) && parsed > 2000) {
+        setPickerYear(parsed);
+      }
+      setDraftStart(null);
+      setCustomOpen(true);
+    } else {
+      setCustomOpen(false);
+      setDraftStart(null);
+    }
+  }
+
+  function handleMonthClick(monthIndex: number) {
+    const ym = `${pickerYear}-${String(monthIndex + 1).padStart(2, "0")}`;
+    if (!draftStart) {
+      setDraftStart(ym);
+      return;
+    }
+
+    const [nextStart, nextEnd] = draftStart <= ym ? [draftStart, ym] : [ym, draftStart];
+    setDraftStart(null);
+    setCustomOpen(false);
+    setActiveMode("custom");
+    onRangeChange(nextStart, nextEnd);
+  }
+
+  const displayStart = draftStart ?? startPeriod;
+  const displayEnd = draftStart ?? endPeriod;
+  const [rangeMin, rangeMax] =
+    displayStart <= displayEnd ? [displayStart, displayEnd] : [displayEnd, displayStart];
+
+  return (
+    <div ref={containerRef} className="relative inline-flex items-center">
+      <div className="inline-flex h-10 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={handleSelectThisMonth}
+          className={`h-8 cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
+            isThisMonthActive
+              ? "bg-blue-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          {isEn ? "This Month" : "Bulan Ini"}
+        </button>
+
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={handleSelectPrevMonths}
+          className={`h-8 cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
+            isPrevMonthsActive
+              ? "bg-blue-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          {isEn ? "Previous Months" : "Bulan Sebelumnya"}
+        </button>
+
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={handleToggleCustom}
+          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
+            isCustomActive
+              ? "bg-blue-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          }`}
+        >
+          <Calendar className="size-3.5" />
+          <span>{isEn ? "Custom" : "Kustom"}</span>
+        </button>
+      </div>
+
+      {customOpen && (
+        <div className="absolute left-0 top-full z-30 mt-2 w-[280px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setPickerYear((y) => y - 1)}
+              aria-label={isEn ? "Previous year" : "Tahun sebelumnya"}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="text-sm font-bold text-slate-900 tabular-nums">{pickerYear}</span>
+            <button
+              type="button"
+              onClick={() => setPickerYear((y) => y + 1)}
+              aria-label={isEn ? "Next year" : "Tahun berikutnya"}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+
+          <div className="mb-3">
+            <p className="text-xs font-semibold text-slate-700">
+              {draftStart
+                ? isEn
+                  ? "Select end month"
+                  : "Pilih bulan akhir"
+                : isEn
+                  ? "Select start month"
+                  : "Pilih bulan awal"}
+            </p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+              {draftStart
+                ? isEn
+                  ? "Click end month to apply the selected period range."
+                  : "Klik bulan akhir untuk menerapkan rentang periode."
+                : isEn
+                  ? "Click start month, then click end month to select period range."
+                  : "Klik bulan awal, lalu klik bulan akhir untuk memilih rentang periode."}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            {monthLabels.map((label, idx) => {
+              const ym = `${pickerYear}-${String(idx + 1).padStart(2, "0")}`;
+              const isStart = ym === rangeMin;
+              const isEnd = ym === rangeMax;
+              const isInRange = ym > rangeMin && ym < rangeMax;
+
+              let btnStyle = "text-slate-700 hover:bg-slate-100";
+              if (isEnd) {
+                btnStyle = "bg-blue-600 text-white font-semibold shadow-xs";
+              } else if (isStart) {
+                btnStyle = "bg-blue-200 text-blue-900 font-semibold";
+              } else if (isInRange) {
+                btnStyle = "bg-blue-50 text-blue-700 font-medium";
+              }
+
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => handleMonthClick(idx)}
+                  className={`h-8 cursor-pointer rounded-lg text-xs transition-colors ${btnStyle}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+            <div className="flex items-center gap-3 text-[11px] text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-blue-300" />
+                {isEn ? "Start" : "Awal"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-blue-600" />
+                {isEn ? "End" : "Akhir"}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCustomOpen(false);
+                setDraftStart(null);
+              }}
+              className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
+            >
+              {isEn ? "Cancel" : "Batal"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function C1TableCard<T>({
@@ -501,7 +782,7 @@ function TaxTracingSkeleton() {
         <Skeleton className="h-9 w-24 rounded-lg" />
       </div>
 
-      {/* Filter Bar Skeleton (Company + QuickPeriodFilters + Search + Reset) */}
+      {/* Filter Bar Skeleton */}
       <div className="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm sm:p-4">
         <div className="flex flex-wrap items-center gap-3">
           <Skeleton className="h-10 w-full rounded-xl sm:w-64" />
@@ -525,9 +806,12 @@ export default function TaxTracingPage() {
   const lang = language === "id" ? "id" : "en";
   const isEn = lang === "en";
 
-  const endDefault = useMemo(() => currentMonth(), []);
-  const [startPeriod, setStartPeriod] = useState(() => shiftPeriod(endDefault, -2));
-  const [endPeriod, setEndPeriod] = useState(endDefault);
+  const thisMonth = useMemo(() => currentMonth(), []);
+  const prevMonthsStart = useMemo(() => shiftPeriod(thisMonth, -3), [thisMonth]);
+  const prevMonthsEnd = useMemo(() => shiftPeriod(thisMonth, -1), [thisMonth]);
+
+  const [startPeriod, setStartPeriod] = useState(() => prevMonthsStart);
+  const [endPeriod, setEndPeriod] = useState(() => prevMonthsEnd);
 
   const filter = usePeriod("c1");
   const [company, setCompany] = useFilter("company");
@@ -544,6 +828,7 @@ export default function TaxTracingPage() {
   const [companyOpen, setCompanyOpen] = useState(false);
   const [companyDropdownSearch, setCompanyDropdownSearch] = useState("");
   const companyDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [companyOptionsByRange, setCompanyOptionsByRange] = useState<Record<string, CompanyOption[]>>({});
 
   const [rangeData, setRangeData] = useState<TaxData | null>(null);
   const [rangeLoading, setRangeLoading] = useState(false);
@@ -589,19 +874,9 @@ export default function TaxTracingPage() {
       .map((entry) => entry.raw);
   }, [periodEntries, startPeriod, endPeriod]);
 
+  const matchedPeriodKey = matchedRawPeriods.join("|");
   const singleMatchedPeriod = matchedRawPeriods.length === 1 ? matchedRawPeriods[0] : null;
   const isMultiPeriodRange = matchedRawPeriods.length > 1;
-  const optionsPeriod = matchedRawPeriods[0] ?? filter.period;
-
-  const options = useApi<CustomerData>(
-    optionsPeriod
-      ? query("/api/v1/cost-analytics/customers", {
-          period: optionsPeriod,
-          company: "ALL",
-          source: "c1",
-        })
-      : null
-  );
 
   const result = useApi<TaxData>(
     singleMatchedPeriod
@@ -614,6 +889,7 @@ export default function TaxTracingPage() {
       : null
   );
 
+  // Fetch multi-period secara berurutan (1 per 1) agar aman terhadap batas koneksi database
   useEffect(() => {
     if (filter.loading && periodEntries.length === 0) return;
 
@@ -628,32 +904,34 @@ export default function TaxTracingPage() {
     setRangeLoading(true);
     setRangeError(null);
 
-    Promise.all(
-      matchedRawPeriods.map(async (p) => {
-        const res = await fetch(
-          query("/api/v1/cost-tax/company-tracing", {
-            period: p,
-            company,
-            dest: "ALL",
-            source: "c1",
-          }),
-          { cache: "no-store", signal: controller.signal }
-        );
-        if (!res.ok) throw new Error(`Failed loading period ${p}`);
-        const json = await res.json();
-        return unwrapTaxPayload(json);
-      })
-    )
-      .then((responses) => {
+    (async () => {
+      try {
+        const responses: TaxData[] = [];
+        for (const p of matchedRawPeriods) {
+          if (controller.signal.aborted) return;
+          const res = await fetch(
+            query("/api/v1/cost-tax/company-tracing", {
+              period: p,
+              company,
+              dest: "ALL",
+              source: "c1",
+            }),
+            { cache: "no-store", signal: controller.signal }
+          );
+          if (!res.ok) throw new Error(`Failed loading period ${p}`);
+          const json = await res.json();
+          responses.push(unwrapTaxPayload(json));
+        }
+
         if (controller.signal.aborted) return;
         setRangeData(mergeTaxData(responses));
         setRangeLoading(false);
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         if (controller.signal.aborted) return;
         setRangeError(err instanceof Error ? err.message : "Failed to load selected period range");
         setRangeLoading(false);
-      });
+      }
+    })();
 
     return () => {
       controller.abort();
@@ -672,6 +950,64 @@ export default function TaxTracingPage() {
     (filter.loading && periodEntries.length === 0) ||
     (Boolean(singleMatchedPeriod) && result.loading) ||
     rangeLoading;
+
+  // Simpan daftar perusahaan lengkap dari data yang sudah dimuat saat company === "ALL"
+  useEffect(() => {
+    if (!matchedPeriodKey || company !== "ALL" || isFetchingData || !data) return;
+
+    const extracted = dedupeCompanyOptions(
+      (data.companies ?? []).map((row) => ({
+        company_name: row.company_name,
+        customer_code: row.customer_code ?? "",
+      }))
+    );
+
+    setCompanyOptionsByRange((prev) => ({
+      ...prev,
+      [matchedPeriodKey]: extracted,
+    }));
+  }, [matchedPeriodKey, company, isFetchingData, data]);
+
+  // Fallback jika user mengganti range saat satu perusahaan spesifik sedang dipilih
+  useEffect(() => {
+    if (!matchedPeriodKey || company === "ALL" || companyOptionsByRange[matchedPeriodKey]) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    (async () => {
+      try {
+        const collected: CompanyOption[] = [];
+        for (const p of matchedRawPeriods) {
+          if (controller.signal.aborted) return;
+          const res = await fetch(
+            query("/api/v1/cost-analytics/customers", {
+              period: p,
+              company: "ALL",
+              source: "c1",
+            }),
+            { cache: "no-store", signal: controller.signal }
+          );
+          if (!res.ok) continue;
+          const json = await res.json();
+          collected.push(...unwrapCompaniesPayload(json));
+        }
+
+        if (controller.signal.aborted) return;
+        setCompanyOptionsByRange((prev) => ({
+          ...prev,
+          [matchedPeriodKey]: dedupeCompanyOptions(collected),
+        }));
+      } catch {
+        // Abaikan jika request dibatalkan
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [matchedPeriodKey, matchedRawPeriods, company, companyOptionsByRange]);
 
   useEffect(() => {
     if (loadingScope === "idle") return;
@@ -709,20 +1045,31 @@ export default function TaxTracingPage() {
     };
   }, [loadingScope, isFetchingData, filter.loading]);
 
-  const loadError = filter.error || result.error || options.error || rangeError;
+  const loadError = filter.error || result.error || rangeError;
   const showFullSkeleton =
     !loadError &&
     (loadingScope === "refresh" || (loadingScope === "initial" && (isFetchingData || !data)));
   const showContentSkeleton =
     !loadError && !showFullSkeleton && (loadingScope === "filter" || isFetchingData);
-  const isSpinning = isFetchingData || options.loading || isManualSpinning;
+  const isSpinning = isFetchingData || isManualSpinning;
 
-  const companyOptions = useMemo(() => {
-    const unique = [
-      ...new Map((options.data?.companies ?? []).map((row) => [row.company_name, row])).values(),
-    ];
-    return unique.sort((a, b) => a.company_name.localeCompare(b.company_name));
-  }, [options.data?.companies]);
+  const dataCompanies = data?.companies;
+
+  // Daftar perusahaan hanya dari range yang aktif; jika range kosong -> []
+  const companyOptions = useMemo<CompanyOption[]>(() => {
+    if (matchedRawPeriods.length === 0) return [];
+    const cached = companyOptionsByRange[matchedPeriodKey];
+    if (cached) return cached;
+    if (company === "ALL" && dataCompanies) {
+      return dedupeCompanyOptions(
+        dataCompanies.map((row) => ({
+          company_name: row.company_name,
+          customer_code: row.customer_code ?? "",
+        }))
+      );
+    }
+    return [];
+  }, [matchedRawPeriods.length, companyOptionsByRange, matchedPeriodKey, company, dataCompanies]);
 
   const filteredDropdownCompanies = useMemo(() => {
     const q = companyDropdownSearch.trim().toLowerCase();
@@ -765,15 +1112,10 @@ export default function TaxTracingPage() {
       (data?.companies ?? []).map((item) => [item.company_name, item.customer_code])
     );
 
-    const periodTotalCost =
-      records.reduce(
-        (acc, row) => acc + readAmount(row as unknown as Record<string, unknown>, ["total_cost"]),
-        0
-      ) ||
-      (options.data?.records ?? []).reduce(
-        (acc, row) => acc + readAmount(row as unknown as Record<string, unknown>, ["total_cost"]),
-        0
-      );
+    const periodTotalCost = records.reduce(
+      (acc, row) => acc + readAmount(row as unknown as Record<string, unknown>, ["total_cost"]),
+      0
+    );
 
     const map = new Map<string, CompanyBreakdownRow>();
     for (const row of records) {
@@ -828,7 +1170,7 @@ export default function TaxTracingPage() {
             : 0,
       }))
       .sort((a, b) => a.customer_code.localeCompare(b.customer_code));
-  }, [filteredRecords, data?.companies, options.data?.records]);
+  }, [filteredRecords, data?.companies]);
 
   const detailRecords = useMemo(() => {
     if (!detail) return [];
@@ -838,6 +1180,7 @@ export default function TaxTracingPage() {
   function handleRefresh() {
     hasObservedFetchRef.current = false;
     setLoadingScope("refresh");
+    setCompanyOptionsByRange({});
 
     setIsManualSpinning(true);
     if (spinTimerRef.current) clearTimeout(spinTimerRef.current);
@@ -847,7 +1190,6 @@ export default function TaxTracingPage() {
       filter.reload();
     }
     result.reload();
-    options.reload();
     setRefreshNonce((prev) => prev + 1);
   }
 
@@ -856,8 +1198,8 @@ export default function TaxTracingPage() {
     setSearchQuery("");
     setCompanyDropdownSearch("");
     setDetail(null);
-    setStartPeriod(shiftPeriod(endDefault, -2));
-    setEndPeriod(endDefault);
+    setStartPeriod(prevMonthsStart);
+    setEndPeriod(prevMonthsEnd);
     triggerFilterSkeleton();
   }
 
@@ -1080,7 +1422,7 @@ export default function TaxTracingPage() {
               {/* Filter Bar (tetap tampil normal saat filter diubah) */}
               <section className="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm sm:p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                  {/* Company Dropdown (unchanged) */}
+                  {/* Company Dropdown */}
                   <div ref={companyDropdownRef} className="relative w-full sm:w-64">
                     <button
                       type="button"
@@ -1162,24 +1504,22 @@ export default function TaxTracingPage() {
                     )}
                   </div>
 
-                  {/* Period Filter (identical to Sales Overview C1) */}
-                  <QuickPeriodFilters
+                  {/* Period Filter */}
+                  <TaxPeriodFilterBar
                     startPeriod={startPeriod}
                     endPeriod={endPeriod}
-                    onStartPeriodChange={(value) => {
-                      setStartPeriod(value);
-                      setDetail(null);
-                      triggerFilterSkeleton();
-                    }}
-                    onEndPeriodChange={(value) => {
-                      setEndPeriod(value);
-                      setDetail(null);
-                      triggerFilterSkeleton();
-                    }}
+                    thisMonth={thisMonth}
+                    isEn={isEn}
                     disabled={loadingScope === "refresh"}
+                    onRangeChange={(nextStart, nextEnd) => {
+                      setStartPeriod(nextStart);
+                      setEndPeriod(nextEnd);
+                      setDetail(null);
+                      triggerFilterSkeleton();
+                    }}
                   />
 
-                  {/* Search Input (unchanged) */}
+                  {/* Search Input */}
                   <div className="relative min-w-[200px] flex-1">
                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                     <input
